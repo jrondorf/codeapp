@@ -32,6 +32,7 @@ final class WebSocketTimeHandler: ChannelInboundHandler {
     typealias OutboundOut = WebSocketFrame
 
     private var awaitingClose: Bool = false
+    private var didReportClose: Bool = false
 
     public func handlerAdded(context: ChannelHandlerContext) {
         self.checkForMessage(context: context)
@@ -42,7 +43,7 @@ final class WebSocketTimeHandler: ChannelInboundHandler {
 
         switch frame.opcode {
         case .connectionClose:
-            ws.onCloseAction?(.init(wasClean: true, code: 0, reason: "Close event received", target: ws))
+            self.reportClose(wasClean: true, reason: "Close event received")
             self.receivedClose(context: context, frame: frame)
         case .ping:
             self.pong(context: context, frame: frame)
@@ -55,13 +56,25 @@ final class WebSocketTimeHandler: ChannelInboundHandler {
             break
         default:
             // Unknown frames are errors.
-            ws.onCloseAction?(.init(wasClean: false, code: 0, reason: "Unknown frames errors", target: ws))
+            self.reportClose(wasClean: false, reason: "Unknown frames errors")
             self.closeOnError(context: context)
         }
     }
 
     public func channelReadComplete(context: ChannelHandlerContext) {
         context.flush()
+    }
+
+    /// A peer that is cancelled or terminated disconnects without sending a close frame.
+    public func channelInactive(context: ChannelHandlerContext) {
+        self.reportClose(wasClean: false, reason: "Connection lost")
+        context.fireChannelInactive()
+    }
+
+    private func reportClose(wasClean: Bool, reason: String) {
+        guard !didReportClose else { return }
+        didReportClose = true
+        ws.onCloseAction?(.init(wasClean: wasClean, code: 0, reason: reason, target: ws))
     }
 
     private func checkForMessage(context: ChannelHandlerContext) {
@@ -90,11 +103,17 @@ final class WebSocketTimeHandler: ChannelInboundHandler {
         // example so let's not worry about it.
         if !messages.isEmpty {
             for message in messages {
-                let buffer = context.channel.allocator.buffer(string: message)
+                let buffer = context.channel.allocator.buffer(string: message.text)
                 let frame = WebSocketFrame(fin: true, opcode: .text, data: buffer)
                 context.write(self.wrapOutboundOut(frame))
-                    .whenFailure { (_: Error) in
-                        context.close(promise: nil)
+                    .whenComplete { result in
+                        switch result {
+                        case .success:
+                            message.completion?(nil)
+                        case .failure(let error):
+                            message.completion?(error as NSError)
+                            context.close(promise: nil)
+                        }
                     }
             }
             context.flush()
