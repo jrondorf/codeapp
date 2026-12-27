@@ -66,6 +66,22 @@ jobs:
         if: failure() && matrix.action == 'test'
         run: xcrun xcresulttool get test-results summary --path "$RUNNER_TEMP/result.xcresult"
 
+      # Shows whether the failure is intermittent. The job stays failed either way.
+      - name: Repeat Node test
+        if: failure() && matrix.action == 'test'
+        env:
+          DESTINATION: ${{ matrix.destination }}
+        run: |
+          xcodebuild test-without-building \
+            -project Code.xcodeproj \
+            -scheme "Code UI" \
+            -destination "$DESTINATION" \
+            -only-testing:CodeUITests/NodeExtensionTests \
+            -test-iterations 5 \
+            -parallel-testing-enabled NO \
+            -resultBundlePath "$RUNNER_TEMP/repeat.xcresult" || true
+          xcrun xcresulttool get test-results summary --path "$RUNNER_TEMP/repeat.xcresult"
+
       - name: Upload result bundle
         if: failure()
         uses: actions/upload-artifact@v4

@@ -18,3 +18,9 @@ jobs:
         run: fastlane tests
         env:
           XCODE_PATH: "/Applications/Xcode_26.2.app"
+      - name: Print test failures
+        if: failure()
+        run: |
+          for result in ~/Library/Developer/Xcode/DerivedData/Code-*/Logs/Test/*.xcresult; do
+            xcrun xcresulttool get test-results summary --path "$result"
+          done
