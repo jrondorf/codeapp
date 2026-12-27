@@ -195,11 +195,15 @@ final class NodeExtensionTests: XCTestCase {
 
         fflush(stdoutFile)
         rewind(stdoutFile)
-        var output = ""
-        var buffer = [CChar](repeating: 0, count: 4096)
-        while fgets(&buffer, Int32(buffer.count), stdoutFile) != nil {
-            output += String(cString: buffer)
+        // Decode only once everything is read, so that no character is split between two reads.
+        var bytes: [UInt8] = []
+        var buffer = [UInt8](repeating: 0, count: 4096)
+        while true {
+            let count = fread(&buffer, 1, buffer.count, stdoutFile)
+            if count == 0 { break }
+            bytes += buffer[..<count]
         }
+        let output = String(decoding: bytes, as: UTF8.self)
         print("node output: \(output.prefix(200))")
         return (exitCode, output)
     }
@@ -226,5 +230,41 @@ final class NodeExtensionTests: XCTestCase {
         XCTAssertEqual(lines.count, count)
         let mismatch = lines.enumerated().first { $0.element != "line \($0.offset)" }
         XCTAssertNil(mismatch)
+    }
+
+    /// Characters of 2, 3 and 4 bytes, far more than a pipe holds, so that reads end inside them.
+    func testNodeDeliversAllMultiByteOutput() async throws {
+        let count = 20000
+        let result = try await runNode(
+            #"""
+            let text = '';
+            for (let i = 0; i < \#(count); i++) text += '\u00e9\u20ac\u{1f600} ' + i + '\n';
+            process.stdout.write(text);
+            """#)
+        XCTAssertEqual(result.exitCode, 0)
+        XCTAssertGreaterThan(result.output.utf8.count, 4 * 65536)
+
+        let lines = result.output.split(whereSeparator: \.isNewline)
+        XCTAssertEqual(lines.count, count)
+        let mismatch = lines.enumerated().first {
+            $0.element != "\u{e9}\u{20ac}\u{1f600} \($0.offset)"
+        }
+        XCTAssertNil(mismatch)
+    }
+
+    /// Writes each byte on its own, so that every character is certain to be split between reads.
+    /// Invalid bytes and a character left incomplete at the end must not drop the text around them.
+    func testNodeDeliversSplitAndInvalidCharacters() async throws {
+        let result = try await runNode(
+            #"""
+            const bytes = [...Buffer.from('a\u00e9\u20ac\u{1f600}b'), 0xff, 0x63, 0xe2, 0x82];
+            const writeNext = () => {
+                process.stdout.write(Buffer.from([bytes.shift()]));
+                if (bytes.length > 0) setTimeout(writeNext, 50);
+            };
+            writeNext();
+            """#)
+        XCTAssertEqual(result.exitCode, 0)
+        XCTAssertEqual(result.output, "a\u{e9}\u{20ac}\u{1f600}b\u{fffd}c\u{fffd}")
     }
 }
