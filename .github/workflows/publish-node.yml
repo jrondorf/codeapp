@@ -1,0 +1,56 @@
+name: Publish Node.js framework
+# Publishes an already built and tested NodeMobile.xcframework (see node-mobile.yml) as a
+# GitHub release, so that downloadFrameworks.sh has a permanent URL.
+# To publish another build, update the values under `env`. An existing release is never replaced.
+on:
+  push:
+    branches-ignore: [main]
+    paths: [".github/workflows/publish-node.yml"]
+
+permissions:
+  actions: read
+  contents: write
+
+env:
+  NODE_VERSION: 24.22.1
+  # The "Node.js framework" run that built and tested the framework, and the checksum it printed.
+  RUN_ID: 52099350398
+  SHA256: 5ff075c4a74b870f81b2db765c82cc90f573b6fc2545f9e9198334b6f506eb8f
+  RECIPE: https://github.com/fogtape/nodejs-mobile/tree/d4aedf536d035bf4eeab7a7a6e18b73d154d0ea5
+
+jobs:
+  publish:
+    name: Publish release
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Download and verify
+        run: |
+          gh run download "$RUN_ID" --name NodeMobile.xcframework
+          echo "$SHA256  NodeMobile.xcframework.zip" | sha256sum --check
+          curl -fsSL -o LICENSE-nodejs.txt \
+            "https://raw.githubusercontent.com/nodejs/node/v$NODE_VERSION/LICENSE"
+
+      - name: Create release
+        run: |
+          cat > notes.md <<EOF
+          Node.js $NODE_VERSION for iOS 14 and later (arm64 devices and arm64 simulators), used by Code App.
+
+          - Built from the official Node.js source with the iOS patches from $RECIPE
+          - Build and test log: https://github.com/$GH_REPO/actions/runs/$RUN_ID
+          - SHA-256: \`$SHA256\`
+
+          Tested in the iOS 26.2 simulator only, not yet on a physical device.
+          Does not include the security fixes from Node.js 24.22.3 and 24.24.0.
+
+          Node.js is distributed under the terms in LICENSE-nodejs.txt.
+          EOF
+          gh release create "node-$NODE_VERSION-ios" \
+            NodeMobile.xcframework.zip LICENSE-nodejs.txt \
+            --target "$GITHUB_SHA" \
+            --title "Node.js $NODE_VERSION for iOS" \
+            --notes-file notes.md \
+            --latest=false
