@@ -23,7 +23,7 @@ xcodebuild test ... -only-testing:CodeUITests/CodeUITests/testAppendAndFocusNewE
 - `fastlane tests` is what PR CI runs. It re-runs `downloadFrameworks.sh` and needs `XCODE_PATH` set.
 - App builds run `swift-format format -i` on the source tree when it is installed, so building can modify files. `NodeExtension/` is not formatted or linted.
 - Despite its name, `CodeUITests` is a unit test bundle (`@testable import CodeUI`). All tests are in `CodeUITests/CodeUITests.swift`.
-- Pushing to `main` deploys to TestFlight (`fastlane beta`).
+- In `thebaselab/codeapp`, pushing to `main` deploys to TestFlight (`fastlane beta`). In forks the workflow is skipped.
 
 ### Targets
 

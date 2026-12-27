@@ -10,6 +10,8 @@ concurrency:
 jobs:
   deploy:
     name: Deploying to TestFlight
+    # Forks have no signing secrets, so this would only fail there.
+    if: github.repository == 'thebaselab/codeapp'
     runs-on: macOS-26
 
     steps:
