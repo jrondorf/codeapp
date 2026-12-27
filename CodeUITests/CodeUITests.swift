@@ -200,7 +200,7 @@ final class NodeExtensionTests: XCTestCase {
         while fgets(&buffer, Int32(buffer.count), stdoutFile) != nil {
             output += String(cString: buffer)
         }
-        print("node output: \(output)")
+        print("node output: \(output.prefix(200))")
         return (exitCode, output)
     }
 
@@ -213,5 +213,18 @@ final class NodeExtensionTests: XCTestCase {
         let second = try await runNode("console.log('second-ok'); process.exitCode = 3")
         XCTAssertEqual(second.exitCode, 3)
         XCTAssertTrue(second.output.contains("second-ok"), second.output)
+    }
+
+    /// The connection closes when the command ends, which must not drop or reorder its output.
+    func testNodeDeliversAllOutput() async throws {
+        let count = 20000
+        let result = try await runNode(
+            "for (let i = 0; i < \(count); i++) console.log('line ' + i)")
+        XCTAssertEqual(result.exitCode, 0)
+
+        let lines = result.output.split(whereSeparator: \.isNewline)
+        XCTAssertEqual(lines.count, count)
+        let mismatch = lines.enumerated().first { $0.element != "line \($0.offset)" }
+        XCTAssertNil(mismatch)
     }
 }

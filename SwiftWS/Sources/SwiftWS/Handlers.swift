@@ -70,7 +70,14 @@ final class WebSocketTimeHandler: ChannelInboundHandler {
         // We can't send if we sent a close message.
         guard !self.awaitingClose else { return }
 
-        if ws.isClosing {
+        ws.messageStackLock.lock()
+        let messages = ws.messageStack
+        ws.messageStack.removeAll()
+        let isClosing = ws.isClosing
+        ws.messageStackLock.unlock()
+
+        // Pending messages go out first; the close frame follows on a later pass.
+        if messages.isEmpty && isClosing {
             var buffer = context.channel.allocator.buffer(capacity: 2)
             buffer.writeInteger(UInt16(ws.closeCode))
             buffer.writeString(ws.closeReason)
@@ -81,9 +88,8 @@ final class WebSocketTimeHandler: ChannelInboundHandler {
         }
         // We can't really check for error here, but it's also not the purpose of the
         // example so let's not worry about it.
-        ws.messageStackLock.lock()
-        if !ws.messageStack.isEmpty{
-            for message in ws.messageStack {
+        if !messages.isEmpty {
+            for message in messages {
                 let buffer = context.channel.allocator.buffer(string: message)
                 let frame = WebSocketFrame(fin: true, opcode: .text, data: buffer)
                 context.write(self.wrapOutboundOut(frame))
@@ -91,10 +97,8 @@ final class WebSocketTimeHandler: ChannelInboundHandler {
                         context.close(promise: nil)
                     }
             }
-            ws.messageStack.removeAll()
             context.flush()
         }
-        ws.messageStackLock.unlock()
 
         context.eventLoop.scheduleTask(in: .milliseconds(100), { self.checkForMessage(context: context) })
     }

@@ -61,7 +61,10 @@ extension SwiftWS {
             messageStackLock.unlock()
         }
         
+        /// Messages sent before this call are still delivered before the connection closes.
         public func close(code: Int, reason: String){
+            messageStackLock.lock()
+            defer { messageStackLock.unlock() }
             self.closeCode = code
             self.closeReason = reason
             self.isClosing = true

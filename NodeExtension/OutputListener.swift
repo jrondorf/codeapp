@@ -17,31 +17,35 @@ class OutputListener {
     private let stderrFileDescriptor = FileHandle.standardError.fileDescriptor
     private let stdinFileDescriptor = FileHandle.standardInput.fileDescriptor
     private let coordinator = NSFileCoordinator(filePresenter: nil)
+    /// Signaled once per intercepted stream, when everything written to it has been read.
+    private let streamDrained = DispatchSemaphore(value: 0)
     
     public var onStdout: ((String) -> Void)? = nil
     public var onStderr: ((String) -> Void)? = nil
     
     init() {
-        // Set up a read handler which fires when data is written to our inputPipe
-        inputPipe.fileHandleForReading.readabilityHandler = { [weak self] fileHandle in            
-            guard let strongSelf = self else { return }
-            let availableData = fileHandle.availableData
-            if let str = String(data: availableData, encoding: String.Encoding.utf8) {
-                strongSelf.onStdout?(str)
+        forward(inputPipe, to: outputPipe) { $0.onStdout }
+        forward(inputErrorPipe, to: outputErrorPipe) { $0.onStderr }
+    }
+    
+    /// Passes everything written to `source` to the callback and on to `destination`, until end of file.
+    private func forward(_ source: Pipe, to destination: Pipe, callback: @escaping (OutputListener) -> ((String) -> Void)?) {
+        let streamDrained = self.streamDrained
+        // A thread of its own, so that the output keeps flowing while the dispatch queues are busy
+        let thread = Thread { [weak self] in
+            while true {
+                let availableData = source.fileHandleForReading.availableData
+                if availableData.isEmpty { break }
+                if let self, let str = String(data: availableData, encoding: String.Encoding.utf8) {
+                    callback(self)?(str)
+                }
+                // Write input back to stdout
+                destination.fileHandleForWriting.write(availableData)
             }
-            // Write input back to stdout
-            strongSelf.outputPipe.fileHandleForWriting.write(availableData)
+            streamDrained.signal()
         }
-        
-        inputErrorPipe.fileHandleForReading.readabilityHandler = { [weak self] fileHandle in
-            guard let strongSelf = self else { return }
-            let availableData = fileHandle.availableData
-            if let str = String(data: availableData, encoding: String.Encoding.utf8) {
-                strongSelf.onStderr?(str)
-            }
-            // Write input back to stdout
-            strongSelf.outputErrorPipe.fileHandleForWriting.write(availableData)
-        }
+        thread.qualityOfService = .userInitiated
+        thread.start()
     }
     
     deinit {
@@ -67,14 +71,22 @@ class OutputListener {
         dup2(stdinPipe.fileHandleForReading.fileDescriptor, stdinFileDescriptor)
     }
     
-    /// Tears down the "tee" of piped output.
+    /// Tears down the "tee" of piped output, and waits until all output has been passed to the callbacks.
+    /// Must not be called from the callbacks.
     public func closeConsolePipe() {
-        // Restore stdout
-        freopen("/dev/stdout", "a", stdout)
-        freopen("/dev/stderr", "a", stdout)
+        fflush(stdout)
+        fflush(stderr)
         
-        [inputPipe.fileHandleForReading, outputPipe.fileHandleForWriting].forEach { file in
-            file.closeFile()
+        // Restoring the original descriptors and closing our write ends makes the readers reach end of file
+        dup2(outputPipe.fileHandleForWriting.fileDescriptor, STDOUT_FILENO)
+        dup2(outputErrorPipe.fileHandleForWriting.fileDescriptor, STDERR_FILENO)
+        inputPipe.fileHandleForWriting.closeFile()
+        inputErrorPipe.fileHandleForWriting.closeFile()
+        
+        // The timeout only matters if something else still holds a write end
+        let deadline = DispatchTime.now() + 10
+        for _ in 0..<2 {
+            _ = streamDrained.wait(timeout: deadline)
         }
     }
     

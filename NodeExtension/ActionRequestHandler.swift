@@ -76,10 +76,9 @@ class BinaryExecutor {
         
         self.needFrameAdaptor = isLanguageService
         
+        // `ws.send` only appends to a queue. Calling it directly keeps the output in order.
         frameAdaptor.onSendToWebSocket = { data in
-            DispatchQueue.global(qos: .utility).async {
-                ws.send(data)
-            }
+            ws.send(data)
         }
         frameAdaptor.onWriteToStdin = { [weak self] data in
             self?.listener.write(text: data)
@@ -93,16 +92,12 @@ class BinaryExecutor {
                 if self.needFrameAdaptor {
                     self.frameAdaptor.receiveStdout(data: text)
                 }else {
-                    DispatchQueue.global(qos: .utility).async {
-                        ws.send(text)
-                    }
+                    ws.send(text)
                 }
             }
             if !redirectStderr { return }
             self.listener.onStderr = { text in
-                DispatchQueue.global(qos: .utility).async {
-                    ws.send(text)
-                }
+                ws.send(text)
             }
         }
         
@@ -116,8 +111,7 @@ class BinaryExecutor {
             default:
                 SystemCommandLauncher.shared.launchSystemCommand(args: args, pythonLibraryDirectoryURL: pythonLibraryDirectory)
             }
-            DispatchQueue.main.asyncAfter(deadline: .now() + 1) {
-                self.listener.onStdout = nil
+            DispatchQueue.global().asyncAfter(deadline: .now() + 1) {
                 self.listener.closeConsolePipe()
                 // Close codes 4000-4999 are application-defined; the app decodes the exit status from them.
                 let closeCode = exitCode == 0 ? 1000 : 4000 + Int(min(max(exitCode, 1), 999))
