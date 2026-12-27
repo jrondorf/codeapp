@@ -39,5 +39,5 @@ The source code of the built-in languages are hosted on these repositories.
 | Python 3.9.2 | [cpython](https://github.com/holzschu/cpython/tree/3.9)|
 | Clang 14.0.0 | [llvm-project](https://github.com/holzschu/llvm-project)|
 | PHP 8.3.2 | [php-src](https://github.com/bummoblizard/php-src/tree/PHP-8.3.2)|
-| Node.js 18.19.0 | [nodejs-mobile](https://github.com/1Conan/nodejs-mobile)|
+| Node.js 24.22.1 | [nodejs-mobile](https://github.com/fogtape/nodejs-mobile)|
 | OpenJDK 8 | [android-openjdk-build-multiarch](https://github.com/thebaselab/android-openjdk-build-multiarch)|

@@ -208,7 +208,7 @@ final class NodeExtensionTests: XCTestCase {
     func testNodeRunsConsecutiveCommands() async throws {
         let first = try await runNode("console.log('node-ok ' + process.version)")
         XCTAssertEqual(first.exitCode, 0)
-        XCTAssertTrue(first.output.contains("node-ok v"), first.output)
+        XCTAssertTrue(first.output.contains("node-ok v24."), first.output)
 
         let second = try await runNode("console.log('second-ok'); process.exitCode = 3")
         XCTAssertEqual(second.exitCode, 3)
