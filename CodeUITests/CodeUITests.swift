@@ -175,3 +175,43 @@ final class NpmScriptParsingTests: XCTestCase {
         XCTAssertEqual(shellQuoted("it's"), #"'it'\''s'"#)
     }
 }
+
+/// Runs Node in the app extension, the same way the `node` and `npm` commands do.
+final class NodeExtensionTests: XCTestCase {
+
+    private func runNode(_ script: String) async throws -> (exitCode: Int32, output: String) {
+        // Keep the write end open: a closed stdin would make its reader fire continuously.
+        let input = Pipe()
+        let stdinFile = try XCTUnwrap(fdopen(dup(input.fileHandleForReading.fileDescriptor), "r"))
+        let stdoutFile = try XCTUnwrap(tmpfile())
+        defer {
+            fclose(stdinFile)
+            fclose(stdoutFile)
+            try? input.fileHandleForWriting.close()
+        }
+
+        let exitCode = try await AppExtensionService.shared.call(
+            args: ["node", "-e", script], t_stdin: stdinFile, t_stdout: stdoutFile)
+
+        fflush(stdoutFile)
+        rewind(stdoutFile)
+        var output = ""
+        var buffer = [CChar](repeating: 0, count: 4096)
+        while fgets(&buffer, Int32(buffer.count), stdoutFile) != nil {
+            output += String(cString: buffer)
+        }
+        print("node output: \(output)")
+        return (exitCode, output)
+    }
+
+    /// The extension exits after each command, so this also covers its relaunch.
+    func testNodeRunsConsecutiveCommands() async throws {
+        let first = try await runNode("console.log('node-ok ' + process.version)")
+        XCTAssertEqual(first.exitCode, 0)
+        XCTAssertTrue(first.output.contains("node-ok v"), first.output)
+
+        let second = try await runNode("console.log('second-ok'); process.exitCode = 3")
+        XCTAssertEqual(second.exitCode, 3)
+        XCTAssertTrue(second.output.contains("second-ok"), second.output)
+    }
+}
