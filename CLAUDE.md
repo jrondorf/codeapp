@@ -73,6 +73,7 @@ Monaco's web bundle is built in a separate repo (`thebaselab/codeapp-monaco`) an
 - **Localization**: strings are in `CodeApp/Localization/*.lproj/Localizable.strings` (9 languages). Two key styles coexist: English text as the key (not listed in `en`) and symbolic keys such as `errors.fs.unknown`, which must be defined in `en`. Add new keys to every language.
 - **Version bump**: change `MARKETING_VERSION` for Code and CodeUI (4 entries in `project.pbxproj`; the extension is versioned separately) and the version in `"Welcome Message"` in every language. Release notes go in `"Changelog.message"`.
 - **Themes**: VS Code theme JSON files in `Themes/` load automatically, but need top-level `name`, `type` and `colors`, and must be strict JSON (no comments).
+- **App identity**: bundle ID, app group and signing team are set only in `Signing.xcconfig`. Code reads the app group through `ExtensionCommunicationHelper.appGroupIdentifier`.
 - **Secrets**: `CodeApp/Constants/Secrets.swift` is committed with empty values and filled in by CI. Never commit real values.
 - **Vendored content**: `LanguageResources/` and `Dependencies/` make up nearly all of the ~17,000 tracked files. Exclude them from searches. The files maintained here are `Dependencies/terminal.bundle/index.html` and the wasm HTML/JS in `LanguageResources/ClangLib/`.
 - **Commits**: mostly `fix:`, `feat(scope):`, `chore:` prefixes.

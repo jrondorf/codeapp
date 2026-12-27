@@ -8,8 +8,12 @@
 import Foundation
 
 class ExtensionCommunicationHelper {
+    /// Shared by the app and its extension. Set in Signing.xcconfig.
+    static let appGroupIdentifier =
+        Bundle.main.object(forInfoDictionaryKey: "AppGroupIdentifier") as! String
+
     static let containerURL = FileManager.default.containerURL(
-        forSecurityApplicationGroupIdentifier: "group.com.thebaselab.code")
+        forSecurityApplicationGroupIdentifier: appGroupIdentifier)
 
     static func writeToStdin(data: String) {
         let coordinator = NSFileCoordinator(filePresenter: nil)
@@ -17,7 +21,7 @@ class ExtensionCommunicationHelper {
 
         var error: NSError?
         let sharedURL = FileManager.default.containerURL(
-            forSecurityApplicationGroupIdentifier: "group.com.thebaselab.code")!
+            forSecurityApplicationGroupIdentifier: appGroupIdentifier)!
         coordinator.coordinate(
             writingItemAt: sharedURL.appendingPathComponent("stdin"), options: .forReplacing,
             error: &error,
@@ -38,7 +42,7 @@ class ExtensionCommunicationHelper {
 
         var error: NSError?
         let sharedURL = FileManager.default.containerURL(
-            forSecurityApplicationGroupIdentifier: "group.com.thebaselab.code")!
+            forSecurityApplicationGroupIdentifier: appGroupIdentifier)!
         coordinator.coordinate(
             writingItemAt: sharedURL.appendingPathComponent("stdout"), options: .forReplacing,
             error: &error,

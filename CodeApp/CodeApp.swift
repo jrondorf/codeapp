@@ -274,8 +274,7 @@ private func setupExtensionListener() {
                 userInfo: CFDictionary?
             ) in
 
-            let sharedURL = FileManager.default.containerURL(
-                forSecurityApplicationGroupIdentifier: "group.com.thebaselab.code")!
+            let sharedURL = ExtensionCommunicationHelper.containerURL!
             let stdoutURL = sharedURL.appendingPathComponent("stdout")
 
             guard let data = try? Data(contentsOf: stdoutURL),
