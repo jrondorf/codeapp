@@ -176,6 +176,65 @@ final class NpmScriptParsingTests: XCTestCase {
     }
 }
 
+final class LSPFrameAdaptorTests: XCTestCase {
+
+    private func frame(_ message: String) -> String {
+        "Content-Length: \(message.utf8.count)\r\n\r\n\(message)"
+    }
+
+    /// Returns the messages sent after receiving each of the pieces.
+    private func receive(_ pieces: [String]) -> [[String]] {
+        let adaptor = LSPFrameAdaptor()
+        var messages: [String] = []
+        adaptor.onSendToWebSocket = { messages.append($0) }
+        return pieces.map { piece in
+            messages = []
+            adaptor.receiveStdout(data: piece)
+            return messages
+        }
+    }
+
+    /// Covers log lines around messages, another header field, and lengths that count bytes.
+    func testMessagesSplitAtAnyPoint() {
+        let messages = [
+            #"{"id":1,"result":{"text":"a {b} c"}}"#,
+            #"{"id":2,"result":"\#u{e9}\#u{20ac}\#u{1f600}"}"#,
+            #"[{"id":3},{"id":4}]"#,
+            #"{"id":5,"result":"Content-Length: 3\r\n"}"#,
+        ]
+        let stream =
+            "Starting {server}\n" + frame(messages[0])
+            + "Content-Length: \(messages[1].utf8.count)\r\nContent-Type: application/vscode-jsonrpc; charset=utf-8\r\n\r\n"
+            + messages[1] + frame(messages[2]) + "done\r\n\r\n" + frame(messages[3])
+        // Splitting by scalars also separates "\r" from "\n", which form a single Character
+        let scalars = stream.unicodeScalars
+
+        XCTAssertEqual(receive([stream]), [messages])
+        XCTAssertEqual(receive(scalars.map { String($0) }).flatMap { $0 }, messages)
+        for index in scalars.indices {
+            let pieces = [String(scalars[..<index]), String(scalars[index...])]
+            XCTAssertEqual(receive(pieces).flatMap { $0 }, messages, "split: \(pieces)")
+        }
+    }
+
+    func testMessageIsSentOnceComplete() {
+        let message = #"{"text":"\#u{20ac}"}"#
+        let framed = frame(message)
+        XCTAssertEqual(
+            receive([String(framed.dropLast()), "}" + frame("{}"), "log\n", frame("[]")]),
+            [[], [message, "{}"], [], ["[]"]])
+    }
+
+    func testInvalidLengthIsSkipped() {
+        for value in ["", "abc", "-5", "99999999999999999999", "5\nlog"] {
+            XCTAssertEqual(
+                receive(["Content-Length: \(value)\r\n\r\n{}" + frame("[1]")]), [["[1]"]], value)
+        }
+        // A header directly after an unfinished one
+        XCTAssertEqual(receive(["Content-Length: 12" + frame("[1]")]), [["[1]"]])
+    }
+}
+
 /// Runs Node in the app extension, the same way the `node` and `npm` commands do.
 final class NodeExtensionTests: XCTestCase {
 
