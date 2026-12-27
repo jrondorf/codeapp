@@ -237,14 +237,14 @@ final class NodeExtensionTests: XCTestCase {
     /// Prints everything it receives on stdin once that contains "finish", then exits with code 5.
     private let waitForFinishScript = """
         let received = ''
-        const timeout = setTimeout(() => process.stdin.pause(), 60000)
+        const timeout = setTimeout(() => process.stdin.unref(), 60000)
         process.stdin.on('data', (data) => {
           received += data
           if (!received.includes('finish')) return
           console.log('received ' + JSON.stringify(received.trim()))
           process.exitCode = 5
           clearTimeout(timeout)
-          process.stdin.pause()
+          process.stdin.unref()
         })
         console.log('first-started')
         """
