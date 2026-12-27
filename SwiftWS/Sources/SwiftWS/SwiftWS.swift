@@ -37,7 +37,7 @@ extension SwiftWS.WebSocket {
 
 extension SwiftWS {
     public class WebSocket {
-        internal var messageStack: [String] = []
+        internal var messageStack: [(text: String, completion: ((NSError?) -> Void)?)] = []
         
         internal var onMessageAction: ((WebSocket.MessageEvent) -> Void)?
         internal var onCloseAction: ((WebSocket.CloseEvent) -> Void)?
@@ -55,9 +55,10 @@ extension SwiftWS {
             self.onCloseAction = action
         }
         
+        /// The callback runs on the connection's event loop, once the message is written or has failed.
         public func send(_ data: String, _ cb: ((NSError?) -> Void)? = nil){
             messageStackLock.lock()
-            self.messageStack.append(data)
+            self.messageStack.append((data, cb))
             messageStackLock.unlock()
         }
         

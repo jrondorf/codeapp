@@ -53,7 +53,8 @@ class BinaryExecutor {
         redirectStderr: Bool,
         ws: SwiftWS.WebSocket,
         isLanguageService: Bool,
-        environment: [String: String]
+        environment: [String: String],
+        onFinish: @escaping () -> Void
     ){
         atexit {
             // Allow stdout to properly print before exit
@@ -111,11 +112,10 @@ class BinaryExecutor {
             default:
                 SystemCommandLauncher.shared.launchSystemCommand(args: args, pythonLibraryDirectoryURL: pythonLibraryDirectory)
             }
+            onFinish()
             DispatchQueue.global().asyncAfter(deadline: .now() + 1) {
                 self.listener.closeConsolePipe()
-                // Close codes 4000-4999 are application-defined; the app decodes the exit status from them.
-                let closeCode = exitCode == 0 ? 1000 : 4000 + Int(min(max(exitCode, 1), 999))
-                ws.close(code: closeCode, reason: "finished")
+                ws.close(code: ExtensionServiceReply.closeCode(forExitCode: exitCode), reason: "finished")
             }
         }
     }
@@ -125,7 +125,15 @@ class ActionRequestHandler: NSObject, NSExtensionRequestHandling {
     
     var wss: SwiftWS? = nil
     let queue = DispatchQueue(label: "extension.wss")
-    var executing: Bool = false
+    /// The one request this process runs. Only accessed on the server's event loop.
+    private var running: (connection: SwiftWS.WebSocket, isLanguageService: Bool)? = nil
+    private let exitingLock = NSLock()
+    private var _isExiting = false
+    /// The process exits after its request and the app launches a new one, which can take new requests.
+    private var isExiting: Bool {
+        get { exitingLock.withLock { _isExiting } }
+        set { exitingLock.withLock { _isExiting = newValue } }
+    }
     
     func beginRequest(with context: NSExtensionContext) {
         installNotificationObserver()
@@ -159,39 +167,77 @@ class ActionRequestHandler: NSObject, NSExtensionRequestHandling {
         let binaryExecutor = BinaryExecutor()
         
         wss.onConnection { ws, head in
-            
-            if self.executing {
-                ws.send("extension service busy")
-                ws.close(code: 4000, reason: "server busy")
+            if self.isExiting {
+                ws.close(code: ExtensionServiceReply.restartingCloseCode, reason: "restarting")
+                return
             }
             
+            var isRejected = false
+            
             ws.onMessage { message in
-                if self.executing {
-                   binaryExecutor.writeToStdin(data: message.data)
-                }else {
-                    let jsonData = message.data.data(using: .utf8)!
-                    guard let request: ExecutionRequestFrame = try? JSONDecoder().decode(ExecutionRequestFrame.self, from: jsonData) else {
-                        ws.send("malformed message")
+                let ws = message.target
+                
+                if isRejected { return }
+                if self.running?.connection === ws {
+                    binaryExecutor.writeToStdin(data: message.data)
+                    return
+                }
+                
+                let jsonData = message.data.data(using: .utf8)!
+                guard let request: ExecutionRequestFrame = try? JSONDecoder().decode(ExecutionRequestFrame.self, from: jsonData) else {
+                    ws.send("malformed message")
+                    return
+                }
+                
+                if let running = self.running {
+                    isRejected = true
+                    if !self.isExiting && !running.isLanguageService {
+                        ws.close(code: ExtensionServiceReply.busyCloseCode, reason: "server busy")
                         return
                     }
-                    
-                    self.executing = true
-                    
-                    var workingDirectoryUrl: URL = URL(fileURLWithPath: FileManager.default.currentDirectoryPath)
-                    
-                    if let workingDirectoryBookmark = request.workingDirectoryBookmark,
-                       let workingDirectoryURL = try? URL(resolvingBookmarkData: workingDirectoryBookmark, bookmarkDataIsStale: &isStale){
-                        _ = workingDirectoryURL.startAccessingSecurityScopedResource()
-                        workingDirectoryUrl = workingDirectoryURL
+                    ws.close(code: ExtensionServiceReply.restartingCloseCode, reason: "restarting")
+                    if !self.isExiting {
+                        // Any request replaces a language server: a command, or another language server when
+                        // the editor connects without having closed its previous connection.
+                        self.isExiting = true
+                        // Leaves time for the close frame to go out
+                        DispatchQueue.global().asyncAfter(deadline: .now() + 0.3) {
+                            exit(0)
+                        }
                     }
-                    
+                    return
+                }
+                
+                self.running = (ws, request.isLanguageService)
+                
+                var workingDirectoryUrl: URL = URL(fileURLWithPath: FileManager.default.currentDirectoryPath)
+                
+                if let workingDirectoryBookmark = request.workingDirectoryBookmark,
+                   let workingDirectoryURL = try? URL(resolvingBookmarkData: workingDirectoryBookmark, bookmarkDataIsStale: &isStale){
+                    _ = workingDirectoryURL.startAccessingSecurityScopedResource()
+                    workingDirectoryUrl = workingDirectoryURL
+                }
+                
+                let execute = {
                     binaryExecutor.executeBinary(args: request.args, workingDirectory: workingDirectoryUrl, sharedFrameworksDirectory: frameworkDirectoryURL,
-                                                 pythonLibraryDirectory: pythonLibraryDirectoryURL ,redirectStderr: request.redirectStderr, ws: message.target, isLanguageService: request.isLanguageService,
-                                                 environment: request.environment ?? [:])
+                                                 pythonLibraryDirectory: pythonLibraryDirectoryURL ,redirectStderr: request.redirectStderr, ws: ws, isLanguageService: request.isLanguageService,
+                                                 environment: request.environment ?? [:], onFinish: { self.isExiting = true })
+                }
+                
+                if request.isLanguageService {
+                    // The language client only understands JSON-RPC
+                    execute()
+                } else {
+                    // The app repeats a request that was not accepted, so the command must not start before this is sent
+                    ws.send(ExtensionServiceReply.accepted) { error in
+                        if error == nil { execute() }
+                    }
                 }
             }
             
-            ws.onClose { _ in
+            ws.onClose { event in
+                // Rejected connections must not end the running request
+                guard event.target === self.running?.connection else { return }
                 wss.close()
                 exit(0)
             }
