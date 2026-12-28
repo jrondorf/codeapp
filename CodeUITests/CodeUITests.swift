@@ -245,7 +245,11 @@ final class NodeExtensionTests: XCTestCase {
         private let stdoutFile: UnsafeMutablePointer<FILE>
         private var task: Task<Int32, Error>!
 
-        init(_ script: String) throws {
+        convenience init(_ script: String) throws {
+            try self.init(arguments: ["-e", script])
+        }
+
+        init(arguments: [String]) throws {
             // Keep the write end open: a closed stdin would make its reader fire continuously.
             let stdinFile = try XCTUnwrap(
                 fdopen(dup(input.fileHandleForReading.fileDescriptor), "r"))
@@ -256,7 +260,7 @@ final class NodeExtensionTests: XCTestCase {
             // Captures `self`, which keeps the files open until the command ends
             task = Task {
                 try await AppExtensionService.shared.call(
-                    args: ["node", "-e", script],
+                    args: ["node"] + arguments,
                     t_stdin: self.stdinFile, t_stdout: self.stdoutFile)
             }
         }
@@ -434,6 +438,73 @@ final class NodeExtensionTests: XCTestCase {
         let second = try await runNode("console.log('second-ok'); process.exitCode = 3")
         XCTAssertEqual(second.exitCode, 3)
         XCTAssertTrue(second.output.contains("second-ok"), second.output)
+    }
+
+    private func runNpm(_ arguments: String..., in directory: URL) async throws -> (
+        exitCode: Int32, output: String
+    ) {
+        try await NodeCommand(
+            arguments: ["--optimize-for-size", Resources.npmCLI.path] + arguments
+                + ["--prefix", directory.path, "--no-audit", "--no-fund"]
+        ).waitUntilExit()
+    }
+
+    private func makePackageDirectory() throws -> URL {
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(
+            at: directory.appendingPathComponent("local"), withIntermediateDirectories: true)
+        try "{}".write(
+            to: directory.appendingPathComponent("package.json"), atomically: true, encoding: .utf8)
+        try #"{ "name": "local-package", "version": "1.2.3" }"#.write(
+            to: directory.appendingPathComponent("local/package.json"), atomically: true,
+            encoding: .utf8)
+        addTeardownBlock { try? FileManager.default.removeItem(at: directory) }
+        return directory
+    }
+
+    /// Works without a network connection.
+    func testNpmInstallsLocalPackage() async throws {
+        let directory = try makePackageDirectory()
+        let installed = directory.appendingPathComponent("node_modules/local-package/package.json")
+
+        let install = try await runNpm(
+            "install", directory.appendingPathComponent("local").path, "--install-links",
+            in: directory)
+        XCTAssertEqual(install.exitCode, 0, install.output)
+        XCTAssertTrue(install.output.contains("added 1 package"), install.output)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: installed.path))
+
+        let uninstall = try await runNpm("uninstall", "local-package", in: directory)
+        XCTAssertEqual(uninstall.exitCode, 0, uninstall.output)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: installed.path))
+    }
+
+    /// The process must not exit before it has delivered the error and the exit code.
+    func testNpmReportsFailure() async throws {
+        let directory = try makePackageDirectory()
+        let result = try await runNpm(
+            "install", directory.appendingPathComponent("missing").path, "--install-links",
+            in: directory)
+        XCTAssertNotEqual(result.exitCode, 0)
+        XCTAssertTrue(result.output.contains("ENOENT"), result.output)
+    }
+
+    func testNpmInstallsFromRegistry() async throws {
+        let registry = URL(string: "https://registry.npmjs.org/is-odd")!
+        do {
+            _ = try await URLSession.shared.data(from: registry)
+        } catch {
+            throw XCTSkip("The npm registry is not reachable: \(error)")
+        }
+
+        let directory = try makePackageDirectory()
+        let install = try await runNpm("install", "is-odd@3.0.1", in: directory)
+        XCTAssertEqual(install.exitCode, 0, install.output)
+
+        let module = directory.appendingPathComponent("node_modules/is-odd").path
+        let result = try await runNode("console.log('is-odd', require('\(module)')(3))")
+        XCTAssertTrue(result.output.contains("is-odd true"), result.output)
     }
 
     /// The connection closes when the command ends, which must not drop or reorder its output.

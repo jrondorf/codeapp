@@ -28,4 +28,7 @@ class Resources {
     static let carcert = Bundle.main.url(forResource: "cacert", withExtension: "pem")!
 
     static let npm = Bundle.main.url(forResource: "npm", withExtension: "bundle")!
+
+    /// Adapts npm to the app extension and then runs it
+    static let npmCLI = npm.appendingPathComponent("npm-cli.js")
 }

@@ -114,8 +114,7 @@ public func npm(argc: Int32, argv: UnsafeMutablePointer<UnsafeMutablePointer<Int
         try? "{}".write(to: packagejson, atomically: true, encoding: .utf8)
     }
 
-    let npmURL = Resources.npm.appendingPathComponent("node_modules/.bin/npm")
-    args = ["node", "--optimize-for-size", npmURL.path] + args
+    args = ["node", "--optimize-for-size", Resources.npmCLI.path] + args
 
     return launchCommandInExtension(args: args)
 }
