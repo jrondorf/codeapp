@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
   push:
     branches-ignore: [main]
-    paths: [".github/workflows/node-mobile.yml"]
+    paths: [".github/workflows/node-mobile.yml", ".github/scripts/prepare-node.sh"]
 
 permissions:
   contents: read
@@ -15,8 +15,11 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  # Node 24.22.1. The recipe clones the official nodejs/node tag, applies its iOS patches
-  # and checks the resulting tree hash. Review the patches before changing this commit.
+  NODE_VERSION: 24.24.0
+  # Git tree hash of the prepared source. prepare-node.sh prints the new one after a change.
+  NODE_TREE: 8ab1e4a27185648c8acea36e76ec571de69c65ca
+  # The iOS patches and build script, made for Node 24.22.1. prepare-node.sh applies them to
+  # NODE_VERSION. Review the patches before changing this commit.
   RECIPE_REPOSITORY: fogtape/nodejs-mobile
   RECIPE_COMMIT: d4aedf536d035bf4eeab7a7a6e18b73d154d0ea5
   DEVELOPER_DIR: /Applications/Xcode_26.2.app/Contents/Developer
@@ -40,7 +43,12 @@ jobs:
         uses: actions/cache@v4
         with:
           path: framework-${{ matrix.arch }}.tar
-          key: node-mobile-${{ env.RECIPE_COMMIT }}-xcode26.2-${{ matrix.arch }}
+          key: node-mobile-${{ env.NODE_VERSION }}-${{ env.NODE_TREE }}-xcode26.2-${{ matrix.arch }}
+
+      - uses: actions/checkout@v4
+        if: steps.cache.outputs.cache-hit != 'true'
+        with:
+          persist-credentials: false
 
       - name: Checkout build recipe
         if: steps.cache.outputs.cache-hit != 'true'
@@ -57,7 +65,7 @@ jobs:
           ARCH: ${{ matrix.arch }}
           FRAMEWORK: ${{ matrix.framework }}
         run: |
-          recipe/scripts/prepare.sh "$PWD/node"
+          .github/scripts/prepare-node.sh recipe "$NODE_VERSION" "$NODE_TREE" node
           python3.12 -m venv "$RUNNER_TEMP/venv"
           source "$RUNNER_TEMP/venv/bin/activate"
           python -m pip install setuptools
@@ -129,6 +137,7 @@ jobs:
             -project Code.xcodeproj \
             -scheme "Code UI" \
             -destination "platform=iOS Simulator,name=iPad (A16),OS=26.2" \
+            -parallel-testing-enabled NO \
             -resultBundlePath "$RUNNER_TEMP/result.xcresult"
 
       - name: Upload result bundle
