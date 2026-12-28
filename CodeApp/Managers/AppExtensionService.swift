@@ -23,7 +23,25 @@ class AppExtensionService: NSObject {
     private var calls: [Call] = []
     private let callsLock = NSLock()
 
-    func startServer() {
+    /// Launches the extension, and launches it again whenever its process ends.
+    ///
+    /// A launch fails if the system has not finished cleaning up the previous process,
+    /// which happens now and then because the extension exits after every command.
+    func startServer(failedAttempts: Int = 0) {
+        // A failed launch may also be reported as interrupted, but must only be repeated once
+        let lock = NSLock()
+        var hasEnded = false
+        let relaunch = { (delay: TimeInterval, failedAttempts: Int) in
+            let isFirst = lock.withLock {
+                defer { hasEnded = true }
+                return !hasEnded
+            }
+            guard isFirst else { return }
+            DispatchQueue.global().asyncAfter(deadline: .now() + delay) {
+                self.startServer(failedAttempts: failedAttempts)
+            }
+        }
+
         let BLE: AnyClass = (NSClassFromString("TlNFeHRlbnNpb24=".base64Decoded()!)!)
         let ext = Dynamic(BLE).extensionWithIdentifier(
             Bundle.main.bundleIdentifier! + ".extension", error: nil)
@@ -42,17 +60,21 @@ class AppExtensionService: NSObject {
         }
         ext.setRequestInterruptionBlock(
             { uuid in
-                print("Extension server crashed, attempting to restart")
-                self.startServer()
+                print("Extension process ended, starting it again")
+                relaunch(0, 0)
             } as RequestInterruptionBlock)
 
         ext.beginExtensionRequestWithInputItems(
             [item],
             completion: { uuid in
-                let pid = ext.pid(forRequestIdentifier: uuid)
-                if let uuid = uuid {
-                    print("Started extension request: \(uuid). Extension PID is \(pid)")
+                guard let uuid else {
+                    let delay = min(0.25 * pow(2, Double(failedAttempts)), 5)
+                    print("Extension failed to start, trying again in \(delay) seconds")
+                    relaunch(delay, failedAttempts + 1)
+                    return
                 }
+                let pid = ext.pid(forRequestIdentifier: uuid)
+                print("Started extension request: \(uuid). Extension PID is \(pid)")
                 print("Extension server listening on 127.0.0.1:\(AppExtensionService.PORT)")
             } as RequestBeginBlock)
 

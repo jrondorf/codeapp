@@ -66,12 +66,13 @@ jobs:
         if: failure() && matrix.action == 'test'
         run: xcrun xcresulttool get test-results summary --path "$RUNNER_TEMP/result.xcresult"
 
-      # Shows whether the failure is intermittent. The job stays failed either way.
-      - name: Repeat Node test
-        if: failure() && matrix.action == 'test'
+      # The extension is relaunched after every command, which can fail intermittently.
+      - name: Repeat Node tests
+        if: ${{ !cancelled() && matrix.action == 'test' }}
         env:
           DESTINATION: ${{ matrix.destination }}
         run: |
+          status=0
           xcodebuild test-without-building \
             -project Code.xcodeproj \
             -scheme "Code UI" \
@@ -79,8 +80,9 @@ jobs:
             -only-testing:CodeUITests/NodeExtensionTests \
             -test-iterations 5 \
             -parallel-testing-enabled NO \
-            -resultBundlePath "$RUNNER_TEMP/repeat.xcresult" || true
+            -resultBundlePath "$RUNNER_TEMP/repeat.xcresult" || status=$?
           xcrun xcresulttool get test-results summary --path "$RUNNER_TEMP/repeat.xcresult"
+          exit $status
 
       - name: Upload result bundle
         if: failure()

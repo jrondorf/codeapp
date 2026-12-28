@@ -202,7 +202,7 @@ class ActionRequestHandler: NSObject, NSExtensionRequestHandling {
                         self.isExiting = true
                         // Leaves time for the close frame to go out
                         DispatchQueue.global().asyncAfter(deadline: .now() + 0.3) {
-                            exit(0)
+                            _exit(0)
                         }
                     }
                     return
@@ -238,8 +238,9 @@ class ActionRequestHandler: NSObject, NSExtensionRequestHandling {
             ws.onClose { event in
                 // Rejected connections must not end the running request
                 guard event.target === self.running?.connection else { return }
-                wss.close()
-                exit(0)
+                // Not `wss.close()`, which crashes when called on the event loop. `_exit` skips the exit
+                // handlers and destructors, which must not run while a command is still using them.
+                _exit(0)
             }
         }
     }
