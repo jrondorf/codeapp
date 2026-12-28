@@ -19,6 +19,37 @@ class AppExtensionService: NSObject {
         var isCancelled = false
     }
 
+    /// One launch of the extension, until its process has ended.
+    class Launch {
+        private let lock = NSLock()
+        private var _isRunning = false
+        private var hasEnded = false
+        /// Reports the end of the process, so it has to stay alive until then
+        fileprivate var ext: Dynamic? = nil
+        /// Lets tests simulate that the system does not report the end of the process
+        var ignoresInterruption = false
+
+        var isRunning: Bool {
+            get { lock.withLock { _isRunning && !hasEnded } }
+            set { lock.withLock { _isRunning = newValue } }
+        }
+
+        /// The end can be noticed in several ways. Returns true only for the first one.
+        func end() -> Bool {
+            lock.withLock {
+                defer { hasEnded = true }
+                return !hasEnded
+            }
+        }
+    }
+
+    private let launchLock = NSLock()
+    private var _currentLaunch: Launch? = nil
+    private(set) var currentLaunch: Launch? {
+        get { launchLock.withLock { _currentLaunch } }
+        set { launchLock.withLock { _currentLaunch = newValue } }
+    }
+
     /// More than one while a command is being rejected because another one is running.
     private var calls: [Call] = []
     private let callsLock = NSLock()
@@ -28,19 +59,7 @@ class AppExtensionService: NSObject {
     /// A launch fails if the system has not finished cleaning up the previous process,
     /// which happens now and then because the extension exits after every command.
     func startServer(failedAttempts: Int = 0) {
-        // A failed launch may also be reported as interrupted, but must only be repeated once
-        let lock = NSLock()
-        var hasEnded = false
-        let relaunch = { (delay: TimeInterval, failedAttempts: Int) in
-            let isFirst = lock.withLock {
-                defer { hasEnded = true }
-                return !hasEnded
-            }
-            guard isFirst else { return }
-            DispatchQueue.global().asyncAfter(deadline: .now() + delay) {
-                self.startServer(failedAttempts: failedAttempts)
-            }
-        }
+        let launch = Launch()
 
         let BLE: AnyClass = (NSClassFromString("TlNFeHRlbnNpb24=".base64Decoded()!)!)
         let ext = Dynamic(BLE).extensionWithIdentifier(
@@ -59,10 +78,13 @@ class AppExtensionService: NSObject {
             item.userInfo?["pythonLibraryDirectoryBookmark"] = pythonLibraryDirBookmark
         }
         ext.setRequestInterruptionBlock(
-            { uuid in
+            { [weak launch] uuid in
+                guard let launch, !launch.ignoresInterruption else { return }
                 print("Extension process ended, starting it again")
-                relaunch(0, 0)
+                self.relaunch(after: launch)
             } as RequestInterruptionBlock)
+        launch.ext = ext
+        currentLaunch = launch
 
         ext.beginExtensionRequestWithInputItems(
             [item],
@@ -70,14 +92,23 @@ class AppExtensionService: NSObject {
                 guard let uuid else {
                     let delay = min(0.25 * pow(2, Double(failedAttempts)), 1)
                     print("Extension failed to start, trying again in \(delay) seconds")
-                    relaunch(delay, failedAttempts + 1)
+                    self.relaunch(after: launch, delay: delay, failedAttempts: failedAttempts + 1)
                     return
                 }
+                launch.isRunning = true
                 let pid = ext.pid(forRequestIdentifier: uuid)
                 print("Started extension request: \(uuid). Extension PID is \(pid)")
                 print("Extension server listening on 127.0.0.1:\(AppExtensionService.PORT)")
             } as RequestBeginBlock)
 
+    }
+
+    /// A failed launch may also be reported as interrupted, but is only repeated once.
+    private func relaunch(after launch: Launch, delay: TimeInterval = 0, failedAttempts: Int = 0) {
+        guard launch.end() else { return }
+        DispatchQueue.global().asyncAfter(deadline: .now() + delay) {
+            self.startServer(failedAttempts: failedAttempts)
+        }
     }
 
     func stopServer() {
@@ -105,6 +136,8 @@ class AppExtensionService: NSObject {
     private func connect(_ call: Call, request: String) async throws -> URLSessionWebSocketTask {
         let url = URL(string: "ws://127.0.0.1:\(String(AppExtensionService.PORT))/websocket")!
         var attempt = 0
+        var unreachableLaunch: Launch? = nil
+        var refusedAttempts = 0
         while true {
             let task = URLSession.shared.webSocketTask(with: url)
             try callsLock.withLock {
@@ -123,6 +156,23 @@ class AppExtensionService: NSObject {
                     throw AppExtensionError.serverBusy
                 }
                 task.cancel()
+
+                // In rare cases the system does not report that the process has ended. Nothing
+                // would launch it again then, so do it after about 3 seconds without a server.
+                let launch = currentLaunch
+                if (error as? URLError)?.code == .cannotConnectToHost, let launch,
+                    launch.isRunning
+                {
+                    refusedAttempts = launch === unreachableLaunch ? refusedAttempts + 1 : 1
+                    unreachableLaunch = launch
+                    if refusedAttempts == 12 {
+                        print("Extension is not reachable, starting it again")
+                        relaunch(after: launch)
+                    }
+                } else {
+                    unreachableLaunch = nil
+                }
+
                 guard attempt < 40 else { throw error }
                 attempt += 1
                 try await Task.sleep(nanoseconds: 250_000_000)

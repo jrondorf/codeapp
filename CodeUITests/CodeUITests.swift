@@ -503,8 +503,26 @@ final class NodeExtensionTests: XCTestCase {
         XCTAssertEqual(install.exitCode, 0, install.output)
 
         let module = directory.appendingPathComponent("node_modules/is-odd").path
-        let result = try await runNode("console.log('is-odd', require('\(module)')(3))")
+        let result = try await runNode("console.log('is-odd ' + require('\(module)')(3))")
         XCTAssertTrue(result.output.contains("is-odd true"), result.output)
+    }
+
+    /// The system occasionally does not report that the process of the extension has ended.
+    func testNodeRecoversWhenProcessEndIsNotReported() async throws {
+        let first = try await runNode("console.log('first-ok')")
+        XCTAssertEqual(first.exitCode, 0)
+
+        // The next command runs in the process that is launched after the first one
+        let second = try NodeCommand(waitForFinishScript)
+        try await second.waitForOutput("first-started")
+        try XCTUnwrap(AppExtensionService.shared.currentLaunch).ignoresInterruption = true
+        second.write("finish")
+        let secondResult = try await second.waitUntilExit()
+        XCTAssertEqual(secondResult.exitCode, 5)
+
+        let third = try await runNode("console.log('third-ok')")
+        XCTAssertEqual(third.exitCode, 0)
+        XCTAssertTrue(third.output.contains("third-ok"), third.output)
     }
 
     /// The connection closes when the command ends, which must not drop or reorder its output.
