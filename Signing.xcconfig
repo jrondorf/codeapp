@@ -1,0 +1,9 @@
+// The identity the app is built and signed with. This is the only place to change it.
+// The extension uses APP_BUNDLE_IDENTIFIER with ".extension" appended.
+
+APP_BUNDLE_IDENTIFIER = de.futural.codeapp
+APP_GROUP_IDENTIFIER = group.de.futural.codeapp
+
+// The 10-character team ID from https://developer.apple.com/account (Membership details).
+// Not needed for the simulator.
+DEVELOPMENT_TEAM =

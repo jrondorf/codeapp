@@ -12,12 +12,39 @@ import ios_system
 class AppExtensionService: NSObject {
     static let PORT = 50002
     static let shared = AppExtensionService()
-    private var task: URLSessionWebSocketTask? = nil
 
-    func startServer() {
+    /// A command from the request until its result, including the wait for the extension.
+    private class Call {
+        var task: URLSessionWebSocketTask? = nil
+        var isCancelled = false
+    }
+
+    /// More than one while a command is being rejected because another one is running.
+    private var calls: [Call] = []
+    private let callsLock = NSLock()
+
+    /// Launches the extension, and launches it again whenever its process ends.
+    ///
+    /// A launch fails if the system has not finished cleaning up the previous process,
+    /// which happens now and then because the extension exits after every command.
+    func startServer(failedAttempts: Int = 0) {
+        // A failed launch may also be reported as interrupted, but must only be repeated once
+        let lock = NSLock()
+        var hasEnded = false
+        let relaunch = { (delay: TimeInterval, failedAttempts: Int) in
+            let isFirst = lock.withLock {
+                defer { hasEnded = true }
+                return !hasEnded
+            }
+            guard isFirst else { return }
+            DispatchQueue.global().asyncAfter(deadline: .now() + delay) {
+                self.startServer(failedAttempts: failedAttempts)
+            }
+        }
+
         let BLE: AnyClass = (NSClassFromString("TlNFeHRlbnNpb24=".base64Decoded()!)!)
         let ext = Dynamic(BLE).extensionWithIdentifier(
-            "thebaselab.VS-Code.extension", error: nil)
+            Bundle.main.bundleIdentifier! + ".extension", error: nil)
         let frameworkDir = Bundle.main.privateFrameworksPath!
         let frameworkDirBookmark = try! URL(fileURLWithPath: frameworkDir).bookmarkData()
         let pythonLibraryDirBookmark = try? FileManager().url(
@@ -33,17 +60,21 @@ class AppExtensionService: NSObject {
         }
         ext.setRequestInterruptionBlock(
             { uuid in
-                print("Extension server crashed, attempting to restart")
-                self.startServer()
+                print("Extension process ended, starting it again")
+                relaunch(0, 0)
             } as RequestInterruptionBlock)
 
         ext.beginExtensionRequestWithInputItems(
             [item],
             completion: { uuid in
-                let pid = ext.pid(forRequestIdentifier: uuid)
-                if let uuid = uuid {
-                    print("Started extension request: \(uuid). Extension PID is \(pid)")
+                guard let uuid else {
+                    let delay = min(0.25 * pow(2, Double(failedAttempts)), 1)
+                    print("Extension failed to start, trying again in \(delay) seconds")
+                    relaunch(delay, failedAttempts + 1)
+                    return
                 }
+                let pid = ext.pid(forRequestIdentifier: uuid)
+                print("Started extension request: \(uuid). Extension PID is \(pid)")
                 print("Extension server listening on 127.0.0.1:\(AppExtensionService.PORT)")
             } as RequestBeginBlock)
 
@@ -57,33 +88,42 @@ class AppExtensionService: NSObject {
             notificationCenter, notificationName, nil, nil, false)
     }
 
+    /// Ends the most recent command.
     func terminate() {
-        self.task?.cancel()
+        callsLock.withLock {
+            guard let call = calls.last else { return }
+            call.isCancelled = true
+            call.task?.cancel()
+        }
     }
 
-    func prepareServer() async {
-        if LanguageService.shared.candidateLanguageIdentifier == nil { return }
-        stopServer()
-
-        try? await Task.sleep(nanoseconds: 1 * 1_000_000_000)
-    }
-
-    /// The extension exits after every command and is relaunched by the interruption handler,
-    /// so a command started right after another one has to wait for the server to listen again.
-    private func connect(sending firstMessage: String) async throws -> URLSessionWebSocketTask {
+    /// Returns once the extension has accepted the request and starts the command.
+    ///
+    /// The extension exits after every command and is relaunched by the interruption handler.
+    /// Until it listens again, connections fail or are closed with `restartingCloseCode`.
+    /// The command has not started in these cases, so it is safe to retry.
+    private func connect(_ call: Call, request: String) async throws -> URLSessionWebSocketTask {
         let url = URL(string: "ws://127.0.0.1:\(String(AppExtensionService.PORT))/websocket")!
         var attempt = 0
         while true {
             let task = URLSession.shared.webSocketTask(with: url)
-            self.task = task
+            try callsLock.withLock {
+                if call.isCancelled { throw CancellationError() }
+                call.task = task
+            }
             task.resume()
             do {
-                try await task.send(.string(firstMessage))
+                try await task.send(.string(request))
+                guard case .string(ExtensionServiceReply.accepted) = try await task.receive() else {
+                    throw URLError(.badServerResponse)
+                }
                 return task
-            } catch let error as URLError
-                where error.code == .cannotConnectToHost && attempt < 40
-            {
+            } catch {
+                if task.closeCode.rawValue == ExtensionServiceReply.busyCloseCode {
+                    throw AppExtensionError.serverBusy
+                }
                 task.cancel()
+                guard attempt < 40 else { throw error }
                 attempt += 1
                 try await Task.sleep(nanoseconds: 250_000_000)
             }
@@ -96,11 +136,15 @@ class AppExtensionService: NSObject {
         t_stdout: UnsafeMutablePointer<FILE>,
         environment: [String: String] = [:]
     ) async throws -> Int32 {
-        await prepareServer()
+        let call = Call()
+        callsLock.withLock { calls.append(call) }
 
         defer {
-            self.task = nil
-            signal(SIGINT, SIG_DFL)
+            callsLock.withLock {
+                calls.removeAll { $0 === call }
+                // Another command may still be running and has to stay interruptible
+                if calls.isEmpty { signal(SIGINT, SIG_DFL) }
+            }
         }
 
         let signalCallback: sig_t = { signal in
@@ -119,7 +163,13 @@ class AppExtensionService: NSObject {
             environment: environment
         )
 
-        let task = try await connect(sending: frame.stringRepresentation)
+        let task: URLSessionWebSocketTask
+        do {
+            task = try await connect(call, request: frame.stringRepresentation)
+        } catch AppExtensionError.serverBusy {
+            fputs("\(AppExtensionError.serverBusy.rawValue)\n", t_stdout)
+            return 1
+        }
 
         let handle = FileHandle(fileDescriptor: fileno(t_stdin), closeOnDealloc: false)
         handle.readabilityHandler = { fileHandle in
@@ -129,6 +179,8 @@ class AppExtensionService: NSObject {
                 }
             }
         }
+        // Otherwise it would take the input of the next command that reads from the same file
+        defer { handle.readabilityHandler = nil }
 
         while let message = try? await task.receive() {
             switch message {
@@ -139,7 +191,6 @@ class AppExtensionService: NSObject {
             }
         }
 
-        let closeCode = task.closeCode.rawValue
-        return (4000..<5000).contains(closeCode) ? Int32(closeCode - 4000) : 0
+        return ExtensionServiceReply.exitCode(forCloseCode: task.closeCode.rawValue)
     }
 }

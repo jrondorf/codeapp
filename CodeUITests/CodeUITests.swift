@@ -175,3 +175,313 @@ final class NpmScriptParsingTests: XCTestCase {
         XCTAssertEqual(shellQuoted("it's"), #"'it'\''s'"#)
     }
 }
+
+final class LSPFrameAdaptorTests: XCTestCase {
+
+    private func frame(_ message: String) -> String {
+        "Content-Length: \(message.utf8.count)\r\n\r\n\(message)"
+    }
+
+    /// Returns the messages sent after receiving each of the pieces.
+    private func receive(_ pieces: [String]) -> [[String]] {
+        let adaptor = LSPFrameAdaptor()
+        var messages: [String] = []
+        adaptor.onSendToWebSocket = { messages.append($0) }
+        return pieces.map { piece in
+            messages = []
+            adaptor.receiveStdout(data: piece)
+            return messages
+        }
+    }
+
+    /// Covers log lines around messages, another header field, and lengths that count bytes.
+    func testMessagesSplitAtAnyPoint() {
+        let messages = [
+            #"{"id":1,"result":{"text":"a {b} c"}}"#,
+            #"{"id":2,"result":"\#u{e9}\#u{20ac}\#u{1f600}"}"#,
+            #"[{"id":3},{"id":4}]"#,
+            #"{"id":5,"result":"Content-Length: 3\r\n"}"#,
+        ]
+        let stream =
+            "Starting {server}\n" + frame(messages[0])
+            + "Content-Length: \(messages[1].utf8.count)\r\nContent-Type: application/vscode-jsonrpc; charset=utf-8\r\n\r\n"
+            + messages[1] + frame(messages[2]) + "done\r\n\r\n" + frame(messages[3])
+        // Splitting by scalars also separates "\r" from "\n", which form a single Character
+        let scalars = stream.unicodeScalars
+
+        XCTAssertEqual(receive([stream]), [messages])
+        XCTAssertEqual(receive(scalars.map { String($0) }).flatMap { $0 }, messages)
+        for index in scalars.indices {
+            let pieces = [String(scalars[..<index]), String(scalars[index...])]
+            XCTAssertEqual(receive(pieces).flatMap { $0 }, messages, "split: \(pieces)")
+        }
+    }
+
+    func testMessageIsSentOnceComplete() {
+        let message = #"{"text":"\#u{20ac}"}"#
+        let framed = frame(message)
+        XCTAssertEqual(
+            receive([String(framed.dropLast()), "}" + frame("{}"), "log\n", frame("[]")]),
+            [[], [message, "{}"], [], ["[]"]])
+    }
+
+    func testInvalidLengthIsSkipped() {
+        for value in ["", "abc", "-5", "99999999999999999999", "5\nlog"] {
+            XCTAssertEqual(
+                receive(["Content-Length: \(value)\r\n\r\n{}" + frame("[1]")]), [["[1]"]], value)
+        }
+        // A header directly after an unfinished one
+        XCTAssertEqual(receive(["Content-Length: 12" + frame("[1]")]), [["[1]"]])
+    }
+}
+
+/// Runs Node in the app extension, the same way the `node` and `npm` commands do.
+final class NodeExtensionTests: XCTestCase {
+
+    /// A running command whose output can be read before it ends.
+    private class NodeCommand {
+        private let input = Pipe()
+        private let stdinFile: UnsafeMutablePointer<FILE>
+        private let stdoutFile: UnsafeMutablePointer<FILE>
+        private var task: Task<Int32, Error>!
+
+        init(_ script: String) throws {
+            // Keep the write end open: a closed stdin would make its reader fire continuously.
+            let stdinFile = try XCTUnwrap(
+                fdopen(dup(input.fileHandleForReading.fileDescriptor), "r"))
+            let stdoutFile = try XCTUnwrap(tmpfile())
+            setvbuf(stdoutFile, nil, _IONBF, 0)
+            self.stdinFile = stdinFile
+            self.stdoutFile = stdoutFile
+            // Captures `self`, which keeps the files open until the command ends
+            task = Task {
+                try await AppExtensionService.shared.call(
+                    args: ["node", "-e", script],
+                    t_stdin: self.stdinFile, t_stdout: self.stdoutFile)
+            }
+        }
+
+        deinit {
+            fclose(stdinFile)
+            fclose(stdoutFile)
+        }
+
+        var output: String {
+            var info = stat()
+            fstat(fileno(stdoutFile), &info)
+            var buffer = [UInt8](repeating: 0, count: Int(info.st_size))
+            let count = pread(fileno(stdoutFile), &buffer, buffer.count, 0)
+            return String(decoding: buffer.prefix(max(count, 0)), as: UTF8.self)
+        }
+
+        func write(_ text: String) {
+            input.fileHandleForWriting.write(Data(text.utf8))
+        }
+
+        func waitForOutput(_ text: String) async throws {
+            for _ in 0..<300 {
+                if output.contains(text) { return }
+                try await Task.sleep(nanoseconds: 100_000_000)
+            }
+            XCTFail("No '\(text)' in: \(output)")
+        }
+
+        func waitUntilExit() async throws -> (exitCode: Int32, output: String) {
+            let exitCode = try await task.value
+            print("node output: \(output.prefix(200))")
+            return (exitCode, output)
+        }
+    }
+
+    /// Prints everything it receives on stdin once that contains "finish", then exits with code 5.
+    private let waitForFinishScript = """
+        let received = ''
+        const timeout = setTimeout(() => process.stdin.unref(), 60000)
+        process.stdin.on('data', (data) => {
+          received += data
+          if (!received.includes('finish')) return
+          console.log('received ' + JSON.stringify(received.trim()))
+          process.exitCode = 5
+          clearTimeout(timeout)
+          process.stdin.unref()
+        })
+        console.log('first-started')
+        """
+
+    private func runNode(_ script: String) async throws -> (exitCode: Int32, output: String) {
+        try await NodeCommand(script).waitUntilExit()
+    }
+
+    /// Sends the request that the language client in the editor's web view sends.
+    /// Node stands in for the language servers, which are not part of the simulator build.
+    private func requestLanguageServer(_ script: String) async throws -> URLSessionWebSocketTask {
+        let url = URL(string: "ws://127.0.0.1:\(AppExtensionService.PORT)/websocket")!
+        let task = URLSession.shared.webSocketTask(with: url)
+        task.resume()
+        let frame = ExecutionRequestFrame(
+            args: ["node", "-e", script], redirectStderr: false, isLanguageService: true)
+        try await task.send(.string(frame.stringRepresentation))
+        return task
+    }
+
+    /// Repeats the request until the server answers, like the editor does over time.
+    private func startLanguageServer(name: String) async throws -> URLSessionWebSocketTask {
+        let script = """
+            const message = JSON.stringify({ name: '\(name)' })
+            process.stdout.write('Content-Length: ' + message.length + '\\r\\n\\r\\n' + message)
+            setTimeout(() => {}, 60000)
+            """
+        var lastError: Error = URLError(.unknown)
+        for _ in 0..<40 {
+            do {
+                let task = try await requestLanguageServer(script)
+                guard case .string(let message) = try await task.receive() else {
+                    throw URLError(.badServerResponse)
+                }
+                XCTAssertTrue(message.contains(name), message)
+                return task
+            } catch {
+                lastError = error
+                try await Task.sleep(nanoseconds: 250_000_000)
+            }
+        }
+        throw lastError
+    }
+
+    private func assertDisconnected(_ languageServer: URLSessionWebSocketTask) async {
+        do {
+            let message = try await languageServer.receive()
+            XCTFail("Still connected, received \(message)")
+        } catch {
+            // The process of the language server has ended
+        }
+    }
+
+    func testNodeRejectsSecondCommandWhileRunning() async throws {
+        let first = try NodeCommand(waitForFinishScript)
+        try await first.waitForOutput("first-started")
+
+        let second = try await runNode("console.log('second-ran')")
+        XCTAssertNotEqual(second.exitCode, 0)
+        XCTAssertTrue(second.output.contains("extension service busy"), second.output)
+        XCTAssertFalse(second.output.contains("second-ran"), second.output)
+
+        // A language server is rejected as well
+        let languageServer = try await requestLanguageServer("")
+        await assertDisconnected(languageServer)
+        XCTAssertEqual(
+            languageServer.closeCode.rawValue, ExtensionServiceReply.busyCloseCode)
+
+        first.write("finish")
+        let result = try await first.waitUntilExit()
+        XCTAssertEqual(result.exitCode, 5)
+        // Nothing of the rejected requests was written to stdin
+        XCTAssertTrue(result.output.contains(#"received "finish""#), result.output)
+    }
+
+    func testNodeCanBeInterruptedAfterRejectingACommand() async throws {
+        let first = try NodeCommand(waitForFinishScript)
+        try await first.waitForOutput("first-started")
+        let second = try await runNode("console.log('second-ran')")
+        XCTAssertNotEqual(second.exitCode, 0)
+
+        AppExtensionService.shared.terminate()
+        let result = try await first.waitUntilExit()
+        XCTAssertFalse(result.output.contains("received"), result.output)
+
+        let third = try await runNode("console.log('third-ok')")
+        XCTAssertEqual(third.exitCode, 0)
+        XCTAssertTrue(third.output.contains("third-ok"), third.output)
+    }
+
+    /// The process of a finished command stays for about a second to deliver the remaining output.
+    func testNodeRetriesCommandWhileExtensionExits() async throws {
+        let first = try NodeCommand("console.log('first-ok')")
+        try await first.waitForOutput("first-ok")
+        try await Task.sleep(nanoseconds: 500_000_000)
+
+        let second = try await runNode("console.log('second-ok')")
+        XCTAssertEqual(second.exitCode, 0)
+        XCTAssertTrue(second.output.contains("second-ok"), second.output)
+
+        let result = try await first.waitUntilExit()
+        XCTAssertEqual(result.exitCode, 0)
+    }
+
+    func testCommandReplacesLanguageServer() async throws {
+        let languageServer = try await startLanguageServer(name: "python")
+
+        let command = try await runNode("console.log('command-ok')")
+        XCTAssertEqual(command.exitCode, 0)
+        XCTAssertTrue(command.output.contains("command-ok"), command.output)
+        await assertDisconnected(languageServer)
+    }
+
+    /// The editor can connect to another language server without closing its previous connection.
+    func testLanguageServerReplacesLanguageServer() async throws {
+        let python = try await startLanguageServer(name: "python")
+        let java = try await startLanguageServer(name: "java")
+        await assertDisconnected(python)
+        java.cancel(with: .normalClosure, reason: nil)
+    }
+
+    /// The extension exits after each command, so this also covers its relaunch.
+    func testNodeRunsConsecutiveCommands() async throws {
+        let first = try await runNode("console.log('node-ok ' + process.version)")
+        XCTAssertEqual(first.exitCode, 0)
+        XCTAssertTrue(first.output.contains("node-ok v24."), first.output)
+
+        let second = try await runNode("console.log('second-ok'); process.exitCode = 3")
+        XCTAssertEqual(second.exitCode, 3)
+        XCTAssertTrue(second.output.contains("second-ok"), second.output)
+    }
+
+    /// The connection closes when the command ends, which must not drop or reorder its output.
+    func testNodeDeliversAllOutput() async throws {
+        let count = 20000
+        let result = try await runNode(
+            "for (let i = 0; i < \(count); i++) console.log('line ' + i)")
+        XCTAssertEqual(result.exitCode, 0)
+
+        let lines = result.output.split(whereSeparator: \.isNewline)
+        XCTAssertEqual(lines.count, count)
+        let mismatch = lines.enumerated().first { $0.element != "line \($0.offset)" }
+        XCTAssertNil(mismatch)
+    }
+
+    /// Characters of 2, 3 and 4 bytes, far more than a pipe holds, so that reads end inside them.
+    func testNodeDeliversAllMultiByteOutput() async throws {
+        let count = 20000
+        let result = try await runNode(
+            #"""
+            let text = '';
+            for (let i = 0; i < \#(count); i++) text += '\u00e9\u20ac\u{1f600} ' + i + '\n';
+            process.stdout.write(text);
+            """#)
+        XCTAssertEqual(result.exitCode, 0)
+        XCTAssertGreaterThan(result.output.utf8.count, 4 * 65536)
+
+        let lines = result.output.split(whereSeparator: \.isNewline)
+        XCTAssertEqual(lines.count, count)
+        let mismatch = lines.enumerated().first {
+            $0.element != "\u{e9}\u{20ac}\u{1f600} \($0.offset)"
+        }
+        XCTAssertNil(mismatch)
+    }
+
+    /// Writes each byte on its own, so that every character is certain to be split between reads.
+    /// Invalid bytes and a character left incomplete at the end must not drop the text around them.
+    func testNodeDeliversSplitAndInvalidCharacters() async throws {
+        let result = try await runNode(
+            #"""
+            const bytes = [...Buffer.from('a\u00e9\u20ac\u{1f600}b'), 0xff, 0x63, 0xe2, 0x82];
+            const writeNext = () => {
+                process.stdout.write(Buffer.from([bytes.shift()]));
+                if (bytes.length > 0) setTimeout(writeNext, 50);
+            };
+            writeNext();
+            """#)
+        XCTAssertEqual(result.exitCode, 0)
+        XCTAssertEqual(result.output, "a\u{e9}\u{20ac}\u{1f600}b\u{fffd}c\u{fffd}")
+    }
+}

@@ -1,0 +1,140 @@
+name: Node.js framework
+# Builds NodeMobile.xcframework from source and runs the app's tests against it.
+# Uses no secrets and publishes nothing except workflow artifacts.
+on:
+  workflow_dispatch:
+  push:
+    branches-ignore: [main]
+    paths: [".github/workflows/node-mobile.yml"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: node-mobile-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # Node 24.22.1. The recipe clones the official nodejs/node tag, applies its iOS patches
+  # and checks the resulting tree hash. Review the patches before changing this commit.
+  RECIPE_REPOSITORY: fogtape/nodejs-mobile
+  RECIPE_COMMIT: d4aedf536d035bf4eeab7a7a6e18b73d154d0ea5
+  DEVELOPER_DIR: /Applications/Xcode_26.2.app/Contents/Developer
+
+jobs:
+  build:
+    name: Build ${{ matrix.arch }}
+    runs-on: macos-26
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: arm64
+            framework: iphoneos-arm64/Release-iphoneos
+          - arch: arm64-simulator
+            framework: iphonesimulator-arm64/Release-iphonesimulator
+    steps:
+      - name: Restore built framework
+        id: cache
+        uses: actions/cache@v4
+        with:
+          path: framework-${{ matrix.arch }}.tar
+          key: node-mobile-${{ env.RECIPE_COMMIT }}-xcode26.2-${{ matrix.arch }}
+
+      - name: Checkout build recipe
+        if: steps.cache.outputs.cache-hit != 'true'
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ env.RECIPE_REPOSITORY }}
+          ref: ${{ env.RECIPE_COMMIT }}
+          path: recipe
+          persist-credentials: false
+
+      - name: Build
+        if: steps.cache.outputs.cache-hit != 'true'
+        env:
+          ARCH: ${{ matrix.arch }}
+          FRAMEWORK: ${{ matrix.framework }}
+        run: |
+          recipe/scripts/prepare.sh "$PWD/node"
+          python3.12 -m venv "$RUNNER_TEMP/venv"
+          source "$RUNNER_TEMP/venv/bin/activate"
+          python -m pip install setuptools
+          (cd node && ./tools/ios_framework_prepare.sh "$ARCH")
+          tar -cf "framework-$ARCH.tar" -C "node/out_ios_$ARCH/$FRAMEWORK" NodeMobile.framework
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: framework-${{ matrix.arch }}
+          path: framework-${{ matrix.arch }}.tar
+
+  combine:
+    name: Create xcframework
+    needs: build
+    runs-on: macos-26
+    timeout-minutes: 20
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: framework-*
+          merge-multiple: true
+
+      - name: Combine and check
+        run: |
+          mkdir device simulator
+          tar -xf framework-arm64.tar -C device
+          tar -xf framework-arm64-simulator.tar -C simulator
+          xcodebuild -create-xcframework \
+            -framework device/NodeMobile.framework \
+            -framework simulator/NodeMobile.framework \
+            -output NodeMobile.xcframework
+
+          binary=device/NodeMobile.framework/NodeMobile
+          ls -lh "$binary"
+          xcrun vtool -show-build "$binary"
+          nm -gU "$binary" | grep -w _node_start
+
+          # Same layout as the zip that downloadFrameworks.sh expects.
+          ditto -c -k --keepParent NodeMobile.xcframework NodeMobile.xcframework.zip
+          shasum -a 256 NodeMobile.xcframework.zip
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: NodeMobile.xcframework
+          path: NodeMobile.xcframework.zip
+
+  app-tests:
+    name: App tests with new framework
+    needs: combine
+    runs-on: macos-26
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download frameworks
+        run: |
+          sh ./downloadFrameworks.sh
+          rm -rf Resources/NodeJS/NodeMobile.xcframework
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: NodeMobile.xcframework
+          path: Resources/NodeJS
+
+      - name: Run tests
+        run: |
+          (cd Resources/NodeJS && unzip -q NodeMobile.xcframework.zip && rm NodeMobile.xcframework.zip)
+          xcodebuild test \
+            -project Code.xcodeproj \
+            -scheme "Code UI" \
+            -destination "platform=iOS Simulator,name=iPad (A16),OS=26.2" \
+            -resultBundlePath "$RUNNER_TEMP/result.xcresult"
+
+      - name: Upload result bundle
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: xcresult-node
+          path: ${{ runner.temp }}/result.xcresult
+          if-no-files-found: ignore

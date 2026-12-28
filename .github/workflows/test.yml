@@ -18,3 +18,12 @@ jobs:
         run: fastlane tests
         env:
           XCODE_PATH: "/Applications/Xcode_26.2.app"
+      - name: Print test failures
+        if: failure()
+        run: |
+          for result in ~/Library/Developer/Xcode/DerivedData/Code-*/Logs/Test/*.xcresult; do
+            xcrun xcresulttool get test-results summary --path "$result"
+          done
+          # fastlane hides the output of the app, which shows how the extension was launched
+          grep -hE "Test Case .*NodeExtensionTests|Extension (process|failed|server)|Started extension|NSExtension|node output|Code=-1001" \
+            ~/Library/Logs/scan/*.log | cut -c1-400

@@ -1,0 +1,93 @@
+name: Xcode 27
+on:
+  workflow_dispatch:
+  push:
+    branches-ignore: [main]
+    paths-ignore: ["**.md"]
+
+# Unsigned builds only: this workflow uses no secrets and never deploys.
+permissions:
+  contents: read
+
+concurrency:
+  group: xcode27-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
+
+jobs:
+  build:
+    name: ${{ matrix.name }}
+    runs-on: xcode-27
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Unit tests (simulator)
+            scheme: Code UI
+            action: test
+            destination: platform=iOS Simulator,name=iPad (A16),OS=27.2
+            # Cloned simulators are slow to start on hosted runners.
+            flags: -parallel-testing-enabled NO
+          - name: Device build
+            scheme: Code App
+            action: build
+            destination: generic/platform=iOS
+            flags: CODE_SIGNING_ALLOWED=NO
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Download frameworks
+        run: |
+          sh ./downloadFrameworks.sh
+          # The script does not stop on a failed download, so check the Node framework here.
+          plutil -p Resources/NodeJS/NodeMobile.xcframework/Info.plist
+
+      - name: Run xcodebuild
+        env:
+          SCHEME: ${{ matrix.scheme }}
+          ACTION: ${{ matrix.action }}
+          DESTINATION: ${{ matrix.destination }}
+          FLAGS: ${{ matrix.flags }}
+        run: |
+          xcodebuild "$ACTION" \
+            -project Code.xcodeproj \
+            -scheme "$SCHEME" \
+            -configuration Debug \
+            -destination "$DESTINATION" \
+            -resultBundlePath "$RUNNER_TEMP/result.xcresult" \
+            $FLAGS
+
+      - name: Print test failures
+        if: failure() && matrix.action == 'test'
+        run: xcrun xcresulttool get test-results summary --path "$RUNNER_TEMP/result.xcresult"
+
+      # The extension is relaunched after every command, which can fail intermittently.
+      - name: Repeat Node tests
+        if: ${{ !cancelled() && matrix.action == 'test' }}
+        env:
+          DESTINATION: ${{ matrix.destination }}
+        run: |
+          status=0
+          xcodebuild test-without-building \
+            -project Code.xcodeproj \
+            -scheme "Code UI" \
+            -destination "$DESTINATION" \
+            -only-testing:CodeUITests/NodeExtensionTests \
+            -test-iterations 5 \
+            -parallel-testing-enabled NO \
+            -resultBundlePath "$RUNNER_TEMP/repeat.xcresult" || status=$?
+          xcrun xcresulttool get test-results summary --path "$RUNNER_TEMP/repeat.xcresult"
+          exit $status
+
+      - name: Upload result bundle
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: xcresult-${{ matrix.action }}
+          path: ${{ runner.temp }}/result.xcresult
+          if-no-files-found: ignore
