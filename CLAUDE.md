@@ -24,6 +24,7 @@ xcodebuild test ... -only-testing:CodeUITests/CodeUITests/testAppendAndFocusNewE
 - App builds run `swift-format format -i` on the source tree when it is installed, so building can modify files. `NodeExtension/` is not formatted or linted.
 - Despite its name, `CodeUITests` is a unit test bundle (`@testable import CodeUI`). All tests are in `CodeUITests/CodeUITests.swift`.
 - In `thebaselab/codeapp`, pushing to `main` deploys to TestFlight (`fastlane beta`). In forks the workflow is skipped.
+- Xcode Cloud runs `ci_scripts/ci_post_clone.sh` before building. It downloads the frameworks and sets the signing team.
 
 ### Targets
 
