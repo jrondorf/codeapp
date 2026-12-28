@@ -105,6 +105,7 @@ platform :ios do
     Dir.chdir("..") do
       sh("./downloadFrameworks.sh")
     end
-    run_tests(scheme: "Code UI")
+    # Simulators share the network of the Mac, so parallel ones would compete for the app's fixed ports
+    run_tests(scheme: "Code UI", parallel_testing: false)
   end
 end

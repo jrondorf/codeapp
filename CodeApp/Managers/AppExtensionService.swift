@@ -68,7 +68,7 @@ class AppExtensionService: NSObject {
             [item],
             completion: { uuid in
                 guard let uuid else {
-                    let delay = min(0.25 * pow(2, Double(failedAttempts)), 5)
+                    let delay = min(0.25 * pow(2, Double(failedAttempts)), 1)
                     print("Extension failed to start, trying again in \(delay) seconds")
                     relaunch(delay, failedAttempts + 1)
                     return
