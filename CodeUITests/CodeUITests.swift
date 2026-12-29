@@ -890,15 +890,19 @@ final class GitStatusTests: XCTestCase {
         XCTAssertEqual(status.workTree["file"], .conflicted)
     }
 
-    /// Git reports the deleted file and the new folder, which have the same URL.
+    /// Git reports the deleted file and the new folder. Whether their URLs are the same depends on the
+    /// version of iOS.
     func testFileReplacedByRepository() async throws {
         let (folder, _) = try makeRepository("outer")
         try FileManager.default.removeItem(at: folder.appendingPathComponent("file"))
         _ = try makeRepository("outer/file")
 
-        let status = try await status(of: folder)
-        XCTAssertEqual(status.workTree, ["file": .workTreeDeleted])
-        XCTAssertEqual(status.staged, [:])
+        let entries = try await LocalGitServiceProvider(root: folder).status()
+        XCTAssertEqual(entries.count, 2)
+        let (staged, workTree) = groupStatusEntries(entries, workingURL: folder)
+        XCTAssertTrue(workTree.values.contains(.workTreeDeleted))
+        XCTAssertEqual(Set(workTree.keys.map(\.lastPathComponent)), ["file"])
+        XCTAssertEqual(staged, [:])
     }
 
     func testStagedAndUnstagedChanges() async throws {
@@ -1031,6 +1035,37 @@ final class ExecutorTests: XCTestCase {
     }
 
     @MainActor
+    func testTerminalsKeepTheirFolders() async throws {
+        let folders = ["a", "b"].map { directory.appendingPathComponent($0, isDirectory: true) }
+        for folder in folders {
+            try FileManager.default.createDirectory(
+                at: folder.appendingPathComponent("sub"), withIntermediateDirectories: true)
+            try folder.lastPathComponent.write(
+                to: folder.appendingPathComponent("sub/name"), atomically: false, encoding: .utf8)
+        }
+        let terminals = folders.map { Terminal(root: $0) }
+        for terminal in terminals {
+            _ = await terminal.run("cd sub")
+        }
+        for (terminal, folder) in zip(terminals, folders) {
+            let output = await terminal.run("cat name")
+            XCTAssertEqual(output, folder.lastPathComponent)
+            XCTAssertEqual(terminal.executor.currentWorkingDirectory.lastPathComponent, "sub")
+        }
+    }
+
+    @MainActor
+    func testNewTerminalAfterFolderWasDeleted() async throws {
+        let folder = directory.appendingPathComponent("deleted", isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        _ = await Terminal(root: folder).run("echo")
+        try FileManager.default.removeItem(at: folder)
+
+        let output = await Terminal(root: directory).run("echo text")
+        XCTAssertEqual(output, "text\n")
+    }
+
+    @MainActor
     func testFilesInFolderWithApostrophe() async throws {
         let folder = directory.appendingPathComponent("Bob's project", isDirectory: true)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
@@ -1089,6 +1124,8 @@ final class ExecutorTests: XCTestCase {
         }
         let first = Terminal(root: directory)
         let second = Terminal(root: directory)
+        // Loads the page
+        _ = await first.run("wasm finite")
 
         let isStopped = expectation(description: "Program ends")
         first.start("wasm endless") { isStopped.fulfill() }

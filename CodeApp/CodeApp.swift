@@ -81,13 +81,23 @@ private func needToUpdateCFiles() -> Bool {
             atPath: libraryURL.appendingPathComponent("usr/include/stdio.h").path))
 }
 
+private let cSDKCreation = DispatchGroup()
+
+/// Waits for the commands that run after an update of the app. They change the working directory of
+/// the process, so commands of the user would look for files in the wrong folder.
+func waitForCSDK() {
+    _ = cSDKCreation.wait(timeout: .now() + 120)
+}
+
 private func createCSDK() {
     let installQueue = DispatchQueue(label: "installFiles", qos: .utility)
+    cSDKCreation.enter()
 
     // This operation copies the C SDK from $APPDIR to $HOME/Library and creates the *.a libraries
     // (we can't ship with .a libraries because of the AppStore rules, but we can ship with *.o
     // object files, provided they are in WASM format.
     installQueue.async {
+        defer { cSDKCreation.leave() }
         // Use a queue so it does not take time at startup:
         NSLog("Starting creating C SDK")
         let libraryURL = try! FileManager().url(

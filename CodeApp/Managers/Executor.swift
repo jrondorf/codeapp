@@ -80,6 +80,9 @@ class Executor {
     static let defaultSessionIdentifier = "com.thebaselab.terminal"
 
     private let persistentIdentifier: String
+    /// `ios_system` finds a session by the address of its identifier and may read it at any time, so
+    /// this is never freed.
+    private let sessionIdentifier: UnsafeMutablePointer<CChar>
     private var pid: pid_t? = nil
 
     private var stdin_file: UnsafeMutablePointer<FILE>?
@@ -104,8 +107,14 @@ class Executor {
         "\(directory.lastPathComponent) $ "
     }
 
-    private static var promptForCurrentDirectory: String {
-        prompt(for: URL(fileURLWithPath: FileManager.default.currentDirectoryPath))
+    /// Commands of all sessions share the working directory of the process. This changes it to the one
+    /// of this session, if another session was active.
+    private func activateSession() {
+        // A new session copies the working directory, which crashes if that folder was deleted
+        if FileManager.default.currentDirectoryPath.isEmpty {
+            FileManager.default.changeCurrentDirectoryPath(NSHomeDirectory())
+        }
+        ios_switchSession(sessionIdentifier)
     }
 
     init(
@@ -116,6 +125,7 @@ class Executor {
         onRequestInput: @escaping ((_ prompt: String) -> Void)
     ) {
         persistentIdentifier = sessionIdentifier
+        self.sessionIdentifier = strdup(sessionIdentifier)
         currentWorkingDirectory = root
         prompt = Self.prompt(for: root)
         receivedStdout = onStdout
@@ -137,7 +147,7 @@ class Executor {
                     }
                 } else {
                     DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
-                        self.prompt = Self.promptForCurrentDirectory
+                        self.prompt = Self.prompt(for: self.currentWorkingDirectory)
                         self.requestInput(self.prompt)
                     }
                 }
@@ -153,12 +163,12 @@ class Executor {
             cancelWasmExecution()
             return
         }
-        ios_switchSession(persistentIdentifier.toCString())
+        activateSession()
         ios_kill()
     }
 
     func setWindowSize(cols: Int, rows: Int) {
-        ios_setWindowSize(Int32(cols), Int32(rows), persistentIdentifier.toCString())
+        ios_setWindowSize(Int32(cols), Int32(rows), sessionIdentifier)
     }
 
     func sendInput(input: String) {
@@ -171,7 +181,7 @@ class Executor {
             stdinString += input + "\n"
         }
 
-        ios_switchSession(persistentIdentifier.toCString())
+        activateSession()
 
         stdin_file_input?.write(data)
 
@@ -236,9 +246,11 @@ class Executor {
             self.lastCommand = command
             Thread.current.name = command
 
-            ios_switchSession(self.persistentIdentifier.toCString())
+            waitForCSDK()
+
+            self.activateSession()
             ios_setDirectoryURL(self.currentWorkingDirectory)
-            ios_setContext(UnsafeMutableRawPointer(mutating: self.persistentIdentifier.toCString()))
+            ios_setContext(self.sessionIdentifier)
             ios_setStreams(self.stdin_file, self.stdout_file, self.stdout_file)
 
             let code = self.run(command: command)
@@ -265,6 +277,7 @@ class Executor {
                 self.state = .idle
             }
 
+            self.activateSession()
             var url = URL(fileURLWithPath: FileManager().currentDirectoryPath)
 
             // Sometimes pip would change the working directory to an inaccesible location,
@@ -278,7 +291,7 @@ class Executor {
             ios_setMiniRootURL(url)
 
             DispatchQueue.main.async {
-                self.prompt = Self.promptForCurrentDirectory
+                self.prompt = Self.prompt(for: url)
                 self.currentWorkingDirectory = url
             }
 

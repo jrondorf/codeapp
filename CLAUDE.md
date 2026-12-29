@@ -61,6 +61,7 @@ Monaco's web bundle is built in a separate repo (`thebaselab/codeapp-monaco`) an
 
 `TerminalManager` (main thread only) holds up to 10 `TerminalInstance`s, each an xterm.js web view (`Dependencies/terminal.bundle`) with its own `Executor`. `Executor` runs commands in process through `ios_system`, which emulates fork, sessions and streams with threads. Built-in commands must use `thread_stdin`/`thread_stdout`/`thread_stderr`, not the process-wide streams.
 
+- `ios_system` finds sessions by the address of their identifier, so pass the same C string every time. All sessions share the working directory of the process: read it only after switching to the session.
 - `node`, `npm`, `npx` and `wasm` are `@_cdecl` functions in `CodeApp/Utilities/node.swift` and `wasm.swift`, registered with `replaceCommand` in `CodeApp.swift`. Framework-backed commands are declared in `commandDictionary.plist` and `extraCommandsDictionary.plist`.
 - iOS allows neither child processes nor JIT: Node runs with `--jitless`, so it has no `WebAssembly`, and packages can't use native programs or `.node` add-ons. `npm-cli.js` therefore skips the install scripts of packages, and `runPackageScript` in `node.swift` runs `npm run` without a shell.
 - Text goes into the terminal page through `TerminalInstance.javaScript(_:)`, never inside of a JavaScript string, because folder names can contain quotes.

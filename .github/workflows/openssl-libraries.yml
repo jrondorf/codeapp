@@ -93,7 +93,14 @@ jobs:
 
       - name: Print test failures
         if: failure() && matrix.action == 'test'
-        run: xcrun xcresulttool get test-results summary --path "$RUNNER_TEMP/result.xcresult"
+        run: |
+          xcrun xcresulttool get test-results summary --path "$RUNNER_TEMP/result.xcresult"
+          for report in ~/Library/Logs/DiagnosticReports/CodeUI*.ips; do
+            [ -f "$report" ] || continue
+            echo "== $report"
+            tail -n +2 "$report" | jq '{exception, termination, asi, lastExceptionBacktrace,
+              crashed: [.threads[] | select(.triggered) | {name, queue, frames: [.frames[:25][].symbol]}]}'
+          done
 
       - name: Upload result bundle
         if: failure()
