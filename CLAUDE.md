@@ -76,5 +76,5 @@ Monaco's web bundle is built in a separate repo (`thebaselab/codeapp-monaco`) an
 - **Themes**: VS Code theme JSON files in `Themes/` load automatically, but need top-level `name`, `type` and `colors`, and must be strict JSON (no comments).
 - **App identity**: bundle ID, app group and signing team are set only in `Signing.xcconfig`. Code reads the app group through `ExtensionCommunicationHelper.appGroupIdentifier`.
 - **Secrets**: `CodeApp/Constants/Secrets.swift` is committed with empty values and filled in by CI. Never commit real values.
-- **Vendored content**: `LanguageResources/` and `Dependencies/` make up nearly all of the ~17,000 tracked files. Exclude them from searches. The files maintained here are `Dependencies/terminal.bundle/index.html` and the wasm HTML/JS in `LanguageResources/ClangLib/`.
+- **Vendored content**: `LanguageResources/` and `Dependencies/` make up nearly all of the ~17,000 tracked files. Exclude them from searches. The files maintained here are `Dependencies/terminal.bundle/index.html`, `Dependencies/npm.bundle/npm-cli.js` (adapts the unmodified npm in `node_modules` to the app extension) and the wasm HTML/JS in `LanguageResources/ClangLib/`.
 - **Commits**: mostly `fix:`, `feat(scope):`, `chore:` prefixes.

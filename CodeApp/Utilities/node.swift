@@ -72,7 +72,7 @@ public func node(argc: Int32, argv: UnsafeMutablePointer<UnsafeMutablePointer<In
     let args = convertCArguments(argc: argc, argv: argv)
 
     if args?.count == 1 {
-        fputs("Welcome to Node.js v24.22.1. \nREPL is unavailable in Code App.\n", thread_stderr)
+        fputs("Welcome to Node.js v24.24.0. \nREPL is unavailable in Code App.\n", thread_stderr)
         return 1
     }
 
@@ -114,8 +114,7 @@ public func npm(argc: Int32, argv: UnsafeMutablePointer<UnsafeMutablePointer<Int
         try? "{}".write(to: packagejson, atomically: true, encoding: .utf8)
     }
 
-    let npmURL = Resources.npm.appendingPathComponent("node_modules/.bin/npm")
-    args = ["node", "--optimize-for-size", npmURL.path] + args
+    args = ["node", "--optimize-for-size", Resources.npmCLI.path] + args
 
     return launchCommandInExtension(args: args)
 }
