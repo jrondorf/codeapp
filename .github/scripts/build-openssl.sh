@@ -178,7 +178,7 @@ build_frameworks() {
   done
   printf 'framework module NMSSH {\n  umbrella header "NMSSH.h"\n\n  export *\n  module * { export * }\n}\n' \
     >"$nmssh/Modules/module.modulemap"
-  cc "$slice" -dynamiclib -O2 -g -fobjc-arc -o "$nmssh/NMSSH" \
+  cc "$slice" -dynamiclib -O2 -fobjc-arc -o "$nmssh/NMSSH" \
     -install_name @rpath/NMSSH.framework/NMSSH \
     -include Foundation/Foundation.h -Inmssh/NMSSH -Inmssh/NMSSH/Config \
     -Inmssh/NMSSH/Protocols -I"$prefix/include" \
@@ -313,6 +313,19 @@ for name in openssl libssh2 NMSSH curl_ios ssh_cmd Clibgit2; do
     exit 1
   fi
 done
+# Xcode does this with every file in the frameworks when it builds the app for a device. It fails for
+# debug symbols (dSYM).
+for name in openssl libssh2 NMSSH curl_ios ssh_cmd; do
+  find "out/$name.xcframework/ios-arm64/$name.framework" -type f | while read -r file; do
+    if file -b "$file" | grep -q Mach-O; then
+      xcrun bitcode_strip "$file" -r -o stripped
+    fi
+  done
+done
+if find out -name "*.dSYM" | grep .; then
+  echo "The frameworks must not contain debug symbols" >&2
+  exit 1
+fi
 nm -gU out/ssh_cmd.xcframework/ios-arm64/ssh_cmd.framework/ssh_cmd | grep -E " _(ssh|sshkeygen)_main$"
 nm -gU out/curl_ios.xcframework/ios-arm64/curl_ios.framework/curl_ios | grep -E " _curl_main$"
 
