@@ -10,7 +10,7 @@ import GCDWebServers
 class SimpleWebPreviewExtension: CodeAppExtension {
 
     private let webServer = GCDWebServer()
-    private var port = 8001
+    private(set) var port = 8001
 
     deinit {
         if self.webServer.isRunning {
@@ -70,6 +70,8 @@ class SimpleWebPreviewExtension: CodeAppExtension {
         try webServer.start(options: [
             GCDWebServerOption_AutomaticallySuspendInBackground: true,
             GCDWebServerOption_Port: port,
+            // Otherwise everyone in the same network can read the files
+            GCDWebServerOption_BindToLocalhost: true,
         ])
     }
 }
