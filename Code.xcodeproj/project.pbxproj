@@ -501,8 +501,11 @@
 		9469AC9C26A33D52003F569F /* php.xcframework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = 9469AC9A26A33D19003F569F /* php.xcframework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
 		946C67832C33C03400100F3F /* SwiftWS in Frameworks */ = {isa = PBXBuildFile; productRef = 946C67822C33C03400100F3F /* SwiftWS */; };
 		947313122BDFB80D004A9960 /* ExtensionCommunicationHelper.swift in Sources */ = {isa = PBXBuildFile; fileRef = 947313112BDFB80D004A9960 /* ExtensionCommunicationHelper.swift */; };
+		9FC0DE012F0A000100000001 /* UTF8ChunkDecoder.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9FC0DE012F0A000100000004 /* UTF8ChunkDecoder.swift */; };
 		947313132BDFB80D004A9960 /* ExtensionCommunicationHelper.swift in Sources */ = {isa = PBXBuildFile; fileRef = 947313112BDFB80D004A9960 /* ExtensionCommunicationHelper.swift */; };
+		9FC0DE012F0A000100000002 /* UTF8ChunkDecoder.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9FC0DE012F0A000100000004 /* UTF8ChunkDecoder.swift */; };
 		947313142BDFB80D004A9960 /* ExtensionCommunicationHelper.swift in Sources */ = {isa = PBXBuildFile; fileRef = 947313112BDFB80D004A9960 /* ExtensionCommunicationHelper.swift */; };
+		9FC0DE012F0A000100000003 /* UTF8ChunkDecoder.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9FC0DE012F0A000100000004 /* UTF8ChunkDecoder.swift */; };
 		9474D2912B6B454900CCC530 /* EditorImplementation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9474D2902B6B454900CCC530 /* EditorImplementation.swift */; };
 		9474D2922B6B454900CCC530 /* EditorImplementation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9474D2902B6B454900CCC530 /* EditorImplementation.swift */; };
 		9474D2942B6B461E00CCC530 /* MonacoImplementation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9474D2932B6B461E00CCC530 /* MonacoImplementation.swift */; };
@@ -1647,6 +1650,7 @@
 		945E7E3727CA79C900BA1D95 /* NodeMobile.xcframework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.xcframework; name = NodeMobile.xcframework; path = Resources/NodeJS/NodeMobile.xcframework; sourceTree = "<group>"; };
 		9469AC9A26A33D19003F569F /* php.xcframework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.xcframework; path = php.xcframework; sourceTree = "<group>"; };
 		947313112BDFB80D004A9960 /* ExtensionCommunicationHelper.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExtensionCommunicationHelper.swift; sourceTree = "<group>"; };
+		9FC0DE012F0A000100000004 /* UTF8ChunkDecoder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UTF8ChunkDecoder.swift; sourceTree = "<group>"; };
 		9474D2902B6B454900CCC530 /* EditorImplementation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EditorImplementation.swift; sourceTree = "<group>"; };
 		9474D2932B6B461E00CCC530 /* MonacoImplementation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MonacoImplementation.swift; sourceTree = "<group>"; };
 		9474D2962B6B4B1300CCC530 /* EditorImplemenationView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EditorImplemenationView.swift; sourceTree = "<group>"; };
@@ -2058,6 +2062,7 @@
 			isa = PBXGroup;
 			children = (
 				947313112BDFB80D004A9960 /* ExtensionCommunicationHelper.swift */,
+				9FC0DE012F0A000100000004 /* UTF8ChunkDecoder.swift */,
 			);
 			path = Shared;
 			sourceTree = "<group>";
@@ -3339,6 +3344,7 @@
 				9FC03E752920CF1700DECD1B /* Notification.swift in Sources */,
 				9FA1225D2A8B209500E7B417 /* CodeAppContributionPointManager.swift in Sources */,
 				947313132BDFB80D004A9960 /* ExtensionCommunicationHelper.swift in Sources */,
+				9FC0DE012F0A000100000002 /* UTF8ChunkDecoder.swift in Sources */,
 				94196986280316C7008AAEB2 /* node.swift in Sources */,
 				94196988280316C7008AAEB2 /* TerminalInstance.swift in Sources */,
 				94801F98266FB5E500B29D80 /* TerminalManager.swift in Sources */,
@@ -3377,6 +3383,7 @@
 				94369B0125E3B933008419A0 /* ActionRequestHandler.swift in Sources */,
 				940C68262C64704C00089EA3 /* String+toCString.swift in Sources */,
 				947313142BDFB80D004A9960 /* ExtensionCommunicationHelper.swift in Sources */,
+				9FC0DE012F0A000100000003 /* UTF8ChunkDecoder.swift in Sources */,
 				94369B1325E3DE02008419A0 /* NodeRunner.mm in Sources */,
 				940C68252C646E0400089EA3 /* System.swift in Sources */,
 				949D78832C33C563006D7480 /* Node.swift in Sources */,
@@ -3532,6 +3539,7 @@
 				9FC03E742920CF1700DECD1B /* Notification.swift in Sources */,
 				9FA1225C2A8B209500E7B417 /* CodeAppContributionPointManager.swift in Sources */,
 				947313122BDFB80D004A9960 /* ExtensionCommunicationHelper.swift in Sources */,
+				9FC0DE012F0A000100000001 /* UTF8ChunkDecoder.swift in Sources */,
 				949B3CC725DEAAA700BC83B5 /* node.swift in Sources */,
 				94801F93266FB5E400B29D80 /* TerminalInstance.swift in Sources */,
 				94801F97266FB5E500B29D80 /* TerminalManager.swift in Sources */,

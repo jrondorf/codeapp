@@ -38,7 +38,8 @@ class wasmWebViewDelegate: NSObject, WKNavigationDelegate, WKScriptMessageHandle
             // NSLog("Could not convert Javascript message: \(message.body)")
             return
         }
-        // Make sure we're acting on the right session here:
+        // The streams of a program are closed after it ended
+        guard currentWasmExecution != nil else { return }
         if cmd.hasPrefix("print:") {
             // print result of JS file:
             var string = cmd
@@ -71,6 +72,10 @@ class wasmWebViewDelegate: NSObject, WKNavigationDelegate, WKScriptMessageHandle
         // NSLog("prompt: \(prompt)")
         let title = arguments[0]
         if title == "libc" {
+            guard currentWasmExecution != nil else {
+                completionHandler("-1")
+                return
+            }
             // Make sure we are on the right iOS session. This resets the current working directory.
             ios_switchSession("wasm")
             ios_setContext(UnsafeMutableRawPointer(mutating: "wasm".toCString()))
@@ -538,19 +543,74 @@ class WasmWebView: WKWebView {
 
 var wasmWebView = WasmWebView()
 
-var javascriptRunning = false  // We can't execute JS while we are already executing JS.
-private var wasmExecutionCompletion: DispatchSemaphore?
+private final class WasmExecution {
+    /// The terminal that started the program, or `nil` if a script did.
+    let sessionIdentifier: String?
+    let completed = DispatchSemaphore(value: 0)
+    var isCancelled = false
+
+    init(sessionIdentifier: String?) {
+        self.sessionIdentifier = sessionIdentifier
+    }
+}
+
+private let wasmExecutionLock = NSLock()
+/// The program that is running. The page can only run one at a time. Protected by the lock.
+private var wasmExecution: WasmExecution?
+
+private var currentWasmExecution: WasmExecution? {
+    wasmExecutionLock.lock()
+    defer { wasmExecutionLock.unlock() }
+    return wasmExecution
+}
+
+/// Returns `nil` if another program is running.
+private func startWasmExecution(sessionIdentifier: String?) -> WasmExecution? {
+    wasmExecutionLock.lock()
+    defer { wasmExecutionLock.unlock() }
+    guard wasmExecution == nil else { return nil }
+    let execution = WasmExecution(sessionIdentifier: sessionIdentifier)
+    wasmExecution = execution
+    return execution
+}
+
+/// Returns `false` if it has already ended.
+@discardableResult
+private func endWasmExecution(_ execution: WasmExecution) -> Bool {
+    wasmExecutionLock.lock()
+    defer { wasmExecutionLock.unlock() }
+    guard wasmExecution === execution else { return false }
+    wasmExecution = nil
+    execution.completed.signal()
+    return true
+}
+
+/// Whether the terminal with this identifier started the program that is running. A program that was
+/// started by a script counts for all terminals, because `sh` has a session of its own.
+func isWasmRunning(inSession identifier: String) -> Bool {
+    guard let execution = currentWasmExecution else { return false }
+    return execution.sessionIdentifier == nil || execution.sessionIdentifier == identifier
+}
 
 func cancelWasmExecution() {
-    javascriptRunning = false
-    wasmExecutionCompletion?.signal()
+    guard let execution = currentWasmExecution else { return }
+    execution.isCancelled = true
+    DispatchQueue.main.async {
+        wasmWebView.evaluateJavaScript("cancelWebAssembly()")
+    }
+    DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
+        if endWasmExecution(execution) {
+            // The page did not react
+            wasmWebView.loadWorker()
+        }
+    }
 }
 
 // copies of thread_std*, used when inside a sub-thread, for example executing webAssembly
 private var thread_stdin_copy: UnsafeMutablePointer<FILE>? = nil
 private var thread_stdout_copy: UnsafeMutablePointer<FILE>? = nil
 private var thread_stderr_copy: UnsafeMutablePointer<FILE>? = nil
-private var stdout_active = false
+/// Input for the running program. Only used on the main thread.
 var stdinString: String = ""
 
 private func executeWebAssembly(arguments: [String]?) -> Int32 {
@@ -602,23 +662,24 @@ private func executeWebAssembly(arguments: [String]?) -> Int32 {
         "return await executeWebAssembly(\"\(base64string)\", " + argumentString + ", \""
         + currentDirectory
         + "\", \(ios_isatty(STDIN_FILENO)), " + environmentAsJSDictionary + ")"
-    if javascriptRunning {
+    // Set by Executor
+    let session = ios_getContext().map { String(cString: $0.assumingMemoryBound(to: CChar.self)) }
+    let isTerminal = session?.hasPrefix(Executor.defaultSessionIdentifier) ?? false
+    guard let execution = startWasmExecution(sessionIdentifier: isTerminal ? session : nil) else {
         fputs(
             "We can't execute webAssembly while we are already executing webAssembly.",
             thread_stderr)
         return -1
     }
-    stdinString = ""
-    let executionCompleted = DispatchSemaphore(value: 0)
-    wasmExecutionCompletion = executionCompleted
-    javascriptRunning = true
     var errorCode: Int32 = 0
     thread_stdin_copy = thread_stdin
     thread_stdout_copy = thread_stdout
     thread_stderr_copy = thread_stderr
     DispatchQueue.main.async {
+        stdinString = ""
         wasmWebView.callAsyncJavaScript(javascript, arguments: [:], in: nil, in: .page) {
             result in
+            guard currentWasmExecution === execution else { return }
             let result = try? result.get()
 
             if result != nil {
@@ -636,16 +697,13 @@ private func executeWebAssembly(arguments: [String]?) -> Int32 {
                     fputs(string, thread_stdout_copy)
                 }
             }
-            javascriptRunning = false
-            executionCompleted.signal()
+            endWasmExecution(execution)
         }
     }
-    executionCompleted.wait()
-    if wasmExecutionCompletion === executionCompleted {
-        wasmExecutionCompletion = nil
-    }
+    execution.completed.wait()
     if thread_stdout != nil { fflush(thread_stdout) }
     if thread_stderr != nil { fflush(thread_stderr) }
     fputs("\n", thread_stdout_copy)
-    return errorCode
+    // The usual code of a program that was stopped with Ctrl+C
+    return execution.isCancelled ? 130 : errorCode
 }

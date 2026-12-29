@@ -128,7 +128,7 @@ class TerminalInstance: NSObject, WKScriptMessageHandler, WKNavigationDelegate, 
         guard let prompt = executor?.prompt else {
             return
         }
-        executeScript("localEcho._activePrompt.prompt = `\(prompt)`")
+        executeScript("localEcho._activePrompt.prompt = \(Self.javaScript(prompt))")
         reset()
     }
 
@@ -136,8 +136,8 @@ class TerminalInstance: NSObject, WKScriptMessageHandler, WKNavigationDelegate, 
         guard let prompt = executor?.prompt else {
             return
         }
-        let newline = #"\r\n"#
-        self.executeScript("term.write('\(newline)');readLine('\(prompt)');")
+        executeScript(#"term.write('\r\n');"#)
+        executeScript("readLine(\(Self.javaScript(prompt)))")
     }
 
     func reset() {
@@ -147,7 +147,8 @@ class TerminalInstance: NSObject, WKScriptMessageHandler, WKNavigationDelegate, 
         guard !isInteractive, let prompt = executor?.prompt else {
             return
         }
-        self.executeScript(#"term.write('\033c"# + "\(prompt)' + localEcho._input)")
+        executeScript(
+            #"term.write('\033c' + "# + "\(Self.javaScript(prompt)) + localEcho._input)")
     }
 
     func applyTheme(rawTheme: [String: Any]) {
@@ -198,6 +199,15 @@ class TerminalInstance: NSObject, WKScriptMessageHandler, WKNavigationDelegate, 
         executeScript("applyBase64AsTheme('\(base64encoded)', \(isDark ? "true" : "false"))")
     }
 
+    /// An expression with the value `text`, which can contain any characters, such as quotes.
+    static func javaScript(_ text: String) -> String {
+        "base64ToString('\(Data(text.utf8).base64EncodedString())')"
+    }
+
+    func printLine(_ text: String) {
+        executeScript("localEcho.println(\(Self.javaScript(text)))")
+    }
+
     func executeScript(_ script: String) {
         DispatchQueue.main.async {
             self.webView.evaluateJavaScript(script) { (result, error) in
@@ -211,7 +221,7 @@ class TerminalInstance: NSObject, WKScriptMessageHandler, WKNavigationDelegate, 
         guard let prompt = executor?.prompt else {
             return
         }
-        executeScript("readLine('\(prompt)')")
+        executeScript("readLine(\(Self.javaScript(prompt)))")
     }
 
     private func openSharedFilesApp(urlString: String) {
@@ -356,9 +366,9 @@ class TerminalInstance: NSObject, WKScriptMessageHandler, WKNavigationDelegate, 
                                 .trimmingCharacters(in: .whitespacesAndNewlines))),
                     FileManager.default.fileExists(atPath: fileUrl.path)
                 else {
-                    executeScript(
-                        "localEcho.println(`File '\(String(x.dropFirst(5)).replacingOccurrences(of: #"\ "#, with: " ").trimmingCharacters(in: .whitespacesAndNewlines))' does not exist.`)"
-                    )
+                    let file = x.dropFirst(5).replacingOccurrences(of: #"\ "#, with: " ")
+                        .trimmingCharacters(in: .whitespacesAndNewlines)
+                    printLine("File '\(file)' does not exist.")
                     self.readLine()
                     return
                 }
@@ -471,7 +481,7 @@ class TerminalInstance: NSObject, WKScriptMessageHandler, WKNavigationDelegate, 
         super.init()
         self.executor = Executor(
             root: root,
-            sessionIdentifier: "com.thebaselab.terminal.\(id.uuidString)",
+            sessionIdentifier: "\(Executor.defaultSessionIdentifier).\(id.uuidString)",
             onStdout: { [weak self] data in
                 self?.writeToLocalTerminal(data: data)
             },
@@ -529,14 +539,9 @@ extension TerminalInstance: WKUIDelegate {
                     at: currentDir, includingPropertiesForKeys: nil)
                 var names = [String]()
                 for item in items {
-                    if item.hasDirectoryPath {
-                        names.append(
-                            item.lastPathComponent.replacingOccurrences(of: " ", with: #"\ "#) + "/"
-                        )
-                    } else {
-                        names.append(
-                            item.lastPathComponent.replacingOccurrences(of: " ", with: #"\ "#))
-                    }
+                    let name = item.lastPathComponent.replacingOccurrences(
+                        of: #"[ '"\\]"#, with: #"\\$0"#, options: .regularExpression)
+                    names.append(item.hasDirectoryPath ? name + "/" : name)
                 }
                 completionHandler("\(names)")
             } catch {

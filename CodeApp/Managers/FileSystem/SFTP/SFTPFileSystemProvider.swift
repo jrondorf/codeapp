@@ -236,6 +236,46 @@ extension SFTPFileSystemProvider: NMSSHSocketDelegate {
     }
 }
 
+struct RemoteItem {
+    let name: String
+    /// `false` for a symbolic link to a folder.
+    let isDirectory: Bool
+}
+
+extension RemoteItem {
+    fileprivate init(_ file: NMSFTPFile) {
+        // NMSSH appends a slash to the names of folders
+        name = file.isDirectory ? String(file.filename.dropLast()) : file.filename
+        isDirectory = file.isDirectory
+    }
+}
+
+/// Deletes a file, or a folder with everything in it. SFTP itself can only delete empty folders.
+/// Symbolic links are deleted, but never followed. Stops at the first item that can't be deleted.
+func removeRemoteItem(
+    atPath path: String, isDirectory: Bool,
+    contentsOfDirectory: (String) -> [RemoteItem]?,
+    removeFile: (String) -> Bool,
+    removeEmptyDirectory: (String) -> Bool
+) -> Bool {
+    guard isDirectory else {
+        return removeFile(path)
+    }
+    guard let items = contentsOfDirectory(path) else {
+        return false
+    }
+    for item in items {
+        // A name that is not valid UTF-8 is reported as an empty one
+        guard !item.name.isEmpty,
+            removeRemoteItem(
+                atPath: path + "/" + item.name, isDirectory: item.isDirectory,
+                contentsOfDirectory: contentsOfDirectory, removeFile: removeFile,
+                removeEmptyDirectory: removeEmptyDirectory)
+        else { return false }
+    }
+    return removeEmptyDirectory(path)
+}
+
 extension SFTPFileSystemProvider: FileSystemProvider {
     func contentsOfDirectory(at url: URL, completionHandler: @escaping ([URL]?, Error?) -> Void) {
         queue.async {
@@ -330,7 +370,18 @@ extension SFTPFileSystemProvider: FileSystemProvider {
 
     func removeItem(at: URL, completionHandler: @escaping (Error?) -> Void) {
         queue.async {
-            let success = self.session.sftp.removeFile(atPath: at.path)
+            let sftp = self.session.sftp
+            // The list of the parent folder describes a symbolic link instead of what it points to
+            let siblings = sftp.contentsOfDirectory(
+                atPath: at.deletingLastPathComponent().path)
+            let item = siblings?.map(RemoteItem.init).first {
+                $0.name.utf8.elementsEqual(at.lastPathComponent.utf8)
+            }
+            let success = removeRemoteItem(
+                atPath: at.path, isDirectory: item?.isDirectory ?? false,
+                contentsOfDirectory: { sftp.contentsOfDirectory(atPath: $0)?.map(RemoteItem.init) },
+                removeFile: { sftp.removeFile(atPath: $0) },
+                removeEmptyDirectory: { sftp.removeDirectory(atPath: $0) })
             if success {
                 completionHandler(nil)
             } else {

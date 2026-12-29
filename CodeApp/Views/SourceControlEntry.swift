@@ -74,7 +74,7 @@ private struct Controls: View {
 
     var body: some View {
         switch status {
-        case .indexModified, .indexNew, .indexDeleted:
+        case .indexModified, .indexNew, .indexDeleted, .indexTypeChange:
             Image(systemName: "minus")
                 .padding(2)
                 .contentShape(RoundedRectangle(cornerRadius: 5, style: .continuous))
@@ -82,7 +82,7 @@ private struct Controls: View {
                     try? onUnstage(itemUrl.absoluteString)
                 }
                 .hoverEffect(.highlight)
-        case .workTreeModified, .workTreeNew, .workTreeDeleted, .conflicted:
+        case .workTreeModified, .workTreeNew, .workTreeDeleted, .workTreeTypeChange, .conflicted:
             if status != .workTreeNew, status != .conflicted {
                 Image(systemName: "arrow.uturn.backward")
                     .font(.system(size: 12))

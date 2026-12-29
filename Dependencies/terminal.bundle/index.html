@@ -121,6 +121,23 @@
 
       const fitAddon = new FitAddon.FitAddon();
       const localEcho = new LocalEchoController(term, { historySize: 50 });
+
+      // Whether the command goes on in the next line, because of an open quote, a backslash or an
+      // operator at the end
+      function isIncomplete(input) {
+        const unquoted = input.replace(/\\[^]|'[^']*'|"(?:\\[^]|[^"\\])*"/g, "x");
+        return /['"\\]|(\||&&)\s*$/.test(unquoted);
+      }
+
+      // local-echo only counts the quotes and inserts "\n" if their number is odd, even for "it's"
+      const handleCursorInsert = localEcho.handleCursorInsert.bind(localEcho);
+      localEcho.handleCursorInsert = (data) => {
+        if (data === "\n" && !isIncomplete(localEcho._input)) {
+          localEcho.handleReadComplete();
+        } else {
+          handleCursorInsert(data);
+        }
+      };
       term.loadAddon(fitAddon);
       term.open(document.getElementById("terminal"));
 

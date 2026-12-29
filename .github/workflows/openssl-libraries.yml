@@ -5,7 +5,10 @@ on:
   workflow_dispatch:
   push:
     branches-ignore: [main]
-    paths: [".github/workflows/openssl-libraries.yml", ".github/scripts/build-openssl.sh"]
+    paths:
+      - .github/workflows/openssl-libraries.yml
+      - .github/scripts/build-openssl.sh
+      - downloadFrameworks.sh
 
 permissions:
   contents: read

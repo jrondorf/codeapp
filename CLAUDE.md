@@ -9,7 +9,7 @@ Code App is a VS Code-like editor for iPad/iPhone (Swift 5, SwiftUI, iOS 16+). I
 Building and testing require macOS with Xcode (CI uses Xcode 26.2). On Linux, only editing and, if installed, `swift-format` are possible.
 
 ```sh
-./downloadFrameworks.sh   # required before the first build; deletes and re-downloads ./Resources (gitignored)
+./downloadFrameworks.sh   # required before the first build; deletes and re-downloads ./Resources and SwiftGit2/Clibgit2.xcframework (gitignored)
 
 # Lint exactly as CI does; -s makes any warning a failure
 swift-format lint -r -s ./CodeApp ./Extensions ./CodeUITests
@@ -55,7 +55,7 @@ Monaco's web bundle is built in a separate repo (`thebaselab/codeapp-monaco`) an
 
 ### Files, git and remotes
 
-`WorkSpaceStorage` routes file operations by URL scheme to a `FileSystemProvider` (local, SFTP, FTP). A provider can optionally expose git, search, terminal and port-forward services. Go through `workSpaceStorage` rather than `FileManager` for workspace files, since the workspace may be remote. `MainApp.loadFolder` closes all editors without asking, so UI code must use `confirmAndLoadFolder` or `confirmClosingAllEditors`, which offer to save unsaved text. SSH sessions must check the key of the server with `SSHHostKeyVerifier` before they log in. Local git uses the vendored `SwiftGit2/` package (libgit2).
+`WorkSpaceStorage` routes file operations by URL scheme to a `FileSystemProvider` (local, SFTP, FTP). A provider can optionally expose git, search, terminal and port-forward services. Go through `workSpaceStorage` rather than `FileManager` for workspace files, since the workspace may be remote. `MainApp.loadFolder` closes all editors without asking, so UI code must use `confirmAndLoadFolder` or `confirmClosingAllEditors`, which offer to save unsaved text. SSH sessions must check the key of the server with `SSHHostKeyVerifier` before they log in. Local git uses the vendored `SwiftGit2/` package (libgit2). SFTP only deletes empty folders and has no recursive delete; use `removeRemoteItem`.
 
 ### Terminal and command execution
 
@@ -63,10 +63,12 @@ Monaco's web bundle is built in a separate repo (`thebaselab/codeapp-monaco`) an
 
 - `node`, `npm`, `npx` and `wasm` are `@_cdecl` functions in `CodeApp/Utilities/node.swift` and `wasm.swift`, registered with `replaceCommand` in `CodeApp.swift`. Framework-backed commands are declared in `commandDictionary.plist` and `extraCommandsDictionary.plist`.
 - iOS allows neither child processes nor JIT: Node runs with `--jitless`, so it has no `WebAssembly`, and packages can't use native programs or `.node` add-ons. `npm-cli.js` therefore skips the install scripts of packages, and `runPackageScript` in `node.swift` runs `npm run` without a shell.
+- Text goes into the terminal page through `TerminalInstance.javaScript(_:)`, never inside of a JavaScript string, because folder names can contain quotes.
+- curl, ssh, SFTP (NMSSH) and libgit2 share one OpenSSL version. `.github/scripts/build-openssl.sh` builds them, `openssl-libraries.yml` tests the app with them, and `downloadFrameworks.sh` gets them from a release of this repository. Python has its own, older OpenSSL. `cacert.pem` is the list from certifi.
 - `ENABLE_DEBUG_DYLIB = NO` must stay set, or `ios_system` can't find the `@_cdecl` commands in debug builds.
 - **Node**: `AppExtensionService` starts the app extension and talks to it over a WebSocket on port 50002 (server: vendored `SwiftWS/`). The first message is an `ExecutionRequestFrame`; the extension answers a command with `ExtensionServiceReply.accepted`, and after that, messages carry stdin/stdout. The extension exits after each command and is relaunched, and a non-zero Node exit code comes back as WebSocket close code `4000 + code`. A command that arrives while another one runs is rejected with close code 4000; one that arrives while the extension exits is retried.
 - **Language servers** (only Python; configured in `LanguageService.swift`) use that same extension, which handles one request at a time. Any new request (a command or another language server) therefore stops the active language server, but a language server can't connect while a command runs.
-- **C/C++**: clang compiles to `a.out` as WebAssembly, and `wasm` runs it in a hidden web view with a worker (`LanguageResources/ClangLib/wasm-worker.html`, `worker.js`), served by `WASMService` on port 20233. Only one program runs at a time. Swift and these JS files form one protocol, so change them together.
+- **C/C++**: clang compiles to `a.out` as WebAssembly, and `wasm` runs it in a hidden web view with a worker (`LanguageResources/ClangLib/wasm-worker.html`, `worker.js`), served by `WASMService` on port 20233. Only one program runs at a time; `wasm.swift` remembers which terminal started it, so that input and Ctrl+C of others do not reach it. Swift and these JS files form one protocol, so change them together.
 - The run button's per-language commands are in `Extensions/LocalExecution/LocalExecutionExtension.swift`.
 
 ## Conventions

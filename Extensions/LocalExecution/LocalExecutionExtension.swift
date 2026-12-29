@@ -68,20 +68,20 @@ class LocalExecutionExtension: CodeAppExtension {
 
         await app.saveCurrentFile()
 
-        let sanitizedUrl = activeTextEditor.url.path.replacingOccurrences(of: " ", with: #"\ "#)
+        let quotedPath = shellQuoted(activeTextEditor.url.path)
         let parsedCommands = commands.map {
-            $0.replacingOccurrences(of: "{url}", with: sanitizedUrl)
+            $0.replacingOccurrences(of: "{url}", with: quotedPath)
         }
 
         if app.terminalOptions.value.shouldShowCompilerPath {
-            activeTerminal.executeScript(
-                "localEcho.println(`\(parsedCommands.joined(separator: " && "))`);readLine('');")
+            activeTerminal.printLine(parsedCommands.joined(separator: " && "))
         } else {
             let commandName =
                 parsedCommands.first?.components(separatedBy: " ").first
                 ?? activeTextEditor.languageIdentifier
-            activeTerminal.executeScript("localEcho.println(`\(commandName)`);readLine('');")
+            activeTerminal.printLine(commandName)
         }
+        activeTerminal.executeScript("readLine('')")
         executor.evaluateCommands(parsedCommands)
     }
 }

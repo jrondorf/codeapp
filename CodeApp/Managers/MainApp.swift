@@ -582,32 +582,44 @@ class MainApp: ObservableObject {
     }
 
     func renameFile(url: URL, name: String) async throws {
-        let newURL = url.deletingLastPathComponent().appendingPathComponent(name)
-        do {
-            try await workSpaceStorage.moveItem(at: url, to: newURL)
-        } catch let error {
-            throw error
-        }
-        let editorsToRename = textEditors.filter {
-            [url.absoluteString, url.absoluteURL.absoluteString]
-                .contains($0.url.absoluteString)
-        }
-        for editor in editorsToRename {
-            await monacoInstance.renameModel(
-                oldURL: editor.url.absoluteString, updatedURL: newURL.absoluteString)
-            await MainActor.run {
+        try await moveItem(
+            at: url, to: url.deletingLastPathComponent().appendingPathComponent(name))
+    }
+
+    /// Moves a file or folder, and the editors of the files in it.
+    func moveItem(at source: URL, to destination: URL) async throws {
+        try await workSpaceStorage.moveItem(at: source, to: destination)
+        await updateEditors(afterMoving: source, to: destination)
+    }
+
+    @MainActor
+    private func updateEditors(afterMoving source: URL, to destination: URL) async {
+        for editor in editorsWithURL {
+            guard let newURL = editor.url(afterMoving: source, to: destination) else { continue }
+            guard let textEditor = editor as? TextEditorInstance else {
+                // The title can contain more than the name of the file
+                let title = editor.title.replacingOccurrences(
+                    of: editor.url.lastPathComponent, with: newURL.lastPathComponent)
                 editor.url = newURL
-                editor.isDeleted = false
-                // The versions of the renamed model start from 1 again
-                let isSaved = editor.isSaved
-                editor.currentVersionId = 1
-                editor.lastSavedVersionId = isSaved ? 1 : 0
+                editor.title = title
+                continue
             }
+            await monacoInstance.renameModel(
+                oldURL: textEditor.url.absoluteString, updatedURL: newURL.absoluteString)
+            textEditor.url = newURL
+            textEditor.isDeleted = false
+            // The versions of the renamed model start from 1 again
+            let isSaved = textEditor.isSaved
+            textEditor.currentVersionId = 1
+            textEditor.lastSavedVersionId = isSaved ? 1 : 0
         }
-        if let activeTextEditor, editorsToRename.contains(where: { $0 === activeTextEditor }) {
-            // Monaco shows nothing after its current model was renamed
-            await updateActiveEditor()
-        }
+
+        guard let activeEditor = activeEditor as? EditorInstanceWithURL,
+            activeEditor.url(afterMoving: destination, to: source) != nil
+        else { return }
+        workSpaceStorage.cellState.highlightedCells = [activeEditor.url.absoluteString]
+        // Monaco shows nothing after its current model was renamed
+        await updateActiveEditor()
     }
 
     @MainActor
@@ -632,7 +644,7 @@ class MainApp: ObservableObject {
         func move() {
             Task {
                 do {
-                    try await workSpaceStorage.moveItem(at: fromUrl, to: toUrl)
+                    try await moveItem(at: fromUrl, to: toUrl)
                 } catch {
                     notificationManager.showErrorMessage(error.localizedDescription)
                 }
@@ -864,47 +876,6 @@ class MainApp: ObservableObject {
         loadFolder(url: url, resetEditorsAndTerminals: false)
     }
 
-    private func groupStatusEntries(entries: [StatusEntry]) -> (
-        [(URL, Diff.Status)], [(URL, Diff.Status)]
-    ) {
-        var indexedGroup = [(URL, Diff.Status)]()
-        var workingGroup = [(URL, Diff.Status)]()
-
-        let workingURL = workSpaceStorage.currentDirectory._url!
-
-        for i in entries {
-            let status = i.status
-
-            let headToIndexURL: URL? = {
-                guard let path = i.headToIndex?.newFile?.path else {
-                    return nil
-                }
-                return workingURL.appendingPathComponent(path)
-            }()
-            let indexToWorkURL: URL? = {
-                guard let path = i.indexToWorkDir?.newFile?.path else {
-                    return nil
-                }
-                return workingURL.appendingPathComponent(path)
-            }()
-
-            status.allIncludedCases.forEach { includedCase in
-                if [
-                    .indexDeleted, .indexRenamed, .indexModified, .indexDeleted,
-                    .indexTypeChange, .indexNew,
-                ].contains(includedCase) {
-                    indexedGroup.append((headToIndexURL!, includedCase))
-                } else if [
-                    .workTreeNew, .workTreeDeleted, .workTreeRenamed, .workTreeModified,
-                    .workTreeUnreadable, .workTreeTypeChange, .conflicted,
-                ].contains(includedCase) {
-                    workingGroup.append((indexToWorkURL!, includedCase))
-                }
-            }
-        }
-        return (indexedGroup, workingGroup)
-    }
-
     func updateGitRepositoryStatus() {
 
         DispatchQueue.main.async {
@@ -927,7 +898,9 @@ class MainApp: ObservableObject {
             }
         }
 
-        guard let gitServiceProvider = workSpaceStorage.gitServiceProvider else {
+        guard let gitServiceProvider = workSpaceStorage.gitServiceProvider,
+            let workingURL = workSpaceStorage.currentDirectory._url
+        else {
             clearUIState()
             onFinish()
             return
@@ -939,10 +912,8 @@ class MainApp: ObservableObject {
             }
             do {
                 let entries = try await gitServiceProvider.status()
-                let (indexed, worktree) = groupStatusEntries(entries: entries)
-
-                let indexedDictionary = Dictionary(uniqueKeysWithValues: indexed)
-                let workingDictionary = Dictionary(uniqueKeysWithValues: worktree)
+                let (indexedDictionary, workingDictionary) = groupStatusEntries(
+                    entries, workingURL: workingURL)
 
                 await MainActor.run {
                     self.indexedResources = indexedDictionary

@@ -38,27 +38,27 @@ class TextSearchManager: ObservableObject {
             })
     }
 
+    /// Parses the output of `grep -n --null`, whose lines have the format `path\0number:text`.
+    static func parse(_ output: String) -> [(path: String, result: SearchResult)] {
+        // Scalars, because "\r\n" is a single Character
+        output.unicodeScalars.split(separator: "\n").compactMap { line in
+            guard let pathEnd = line.firstIndex(of: "\0"),
+                let numberEnd = line[pathEnd...].firstIndex(of: ":"),
+                let number = Int(String(line[line.index(after: pathEnd)..<numberEnd]))
+            else { return nil }
+            let text = String(line[line.index(after: numberEnd)...])
+                .trimmingCharacters(in: .whitespacesAndNewlines)
+            return (String(line[..<pathEnd]), SearchResult(line_num: number, line: text))
+        }
+    }
+
     private func parseResult() {
-        for line in tempResponse.components(separatedBy: "\n") {
-            let components = line.components(separatedBy: ":")
-            if components.count < 3 {
-                continue
-            }
-            let path = components[0]
-            guard let linenum = Int(components[1]), FileManager.default.fileExists(atPath: path)
-            else {
-                continue
-            }
-            let line = components.dropFirst(2).joined().trimmingCharacters(in: .whitespaces)
+        for (path, result) in Self.parse(tempResponse) {
             if expansionStates[path] == nil {
                 expansionStates[path] = true
             }
             resultCount += 1
-            if results[path] == nil {
-                results[path] = [SearchResult(line_num: linenum, line: line)]
-            } else {
-                results[path]?.append(SearchResult(line_num: linenum, line: line))
-            }
+            results[path, default: []].append(result)
         }
         self.message =
             "\(self.resultCount) result\(self.resultCount > 1 ? "s" : "") in \(self.results.keys.count) file\(self.results.keys.count > 1 ? "s" : "")"
@@ -72,11 +72,21 @@ class TextSearchManager: ObservableObject {
     func search(str: String, path: String) {
         results = [:]
         resultCount = 0
+        // In a file, because ios_system changes some characters even in quotes
+        let patternFile = FileManager.default.temporaryDirectory
+            .appendingPathComponent("search-\(UUID().uuidString)")
+        do {
+            try Data(str.utf8).write(to: patternFile)
+        } catch {
+            message = error.localizedDescription
+            return
+        }
         executor?.dispatch(
             command:
-                "grep -rin --exclude-dir=node_modules --exclude-dir=.git -m 1000 \"\(str.replacingOccurrences(of: "\"", with: #"\""#))\" \"\(path)\""
+                "grep -rin --null --exclude-dir=node_modules --exclude-dir=.git -m 1000 -f \(shellQuoted(patternFile.path)) \(shellQuoted(path))"
         ) { _ in
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
+            try? FileManager.default.removeItem(at: patternFile)
+            DispatchQueue.main.async {
                 self.parseResult()
                 self.tempResponse = ""
             }
