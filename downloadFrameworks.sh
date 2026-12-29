@@ -34,6 +34,8 @@ if [ -n "$OPENSSL_LIBRARIES" ]; then
     cp "$OPENSSL_LIBRARIES" openssl-libraries.zip
 else
     curl -OL https://github.com/jrondorf/codeapp/releases/download/openssl-3.5.10-ios/openssl-libraries.zip
+    echo "b141cc5637940704342896167a9fda266641d8af8d92e5088d7420ad622d3c2a  openssl-libraries.zip" \
+        | shasum -a 256 -c - || exit 1
 fi
 mkdir -p OpenSSL
 unzip -q openssl-libraries.zip -d OpenSSL
