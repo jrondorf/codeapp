@@ -132,6 +132,10 @@ public func npx(argc: Int32, argv: UnsafeMutablePointer<UnsafeMutablePointer<Int
         return 1
     }
 
+    guard isNodeScript(bin) else {
+        printNativeProgramError(cmd)
+        return 126
+    }
     prepareNodeBin(bin)
 
     args.removeFirst()
@@ -190,6 +194,25 @@ private func prepareNodeBin(_ url: URL) {
     content = content.replacingOccurrences(
         of: "#!/usr/bin/env node", with: "#!/usr/bin/env node\nprocess.exit = () => {}")
     try? content.write(to: url, atomically: true, encoding: .utf8)
+}
+
+/// Whether Node can run the command of a package. Some are native programs, which iOS doesn't allow,
+/// or placeholders that the install script of the package was supposed to replace by one.
+func isNodeScript(_ url: URL) -> Bool {
+    if ["js", "cjs", "mjs"].contains(url.pathExtension) {
+        return true
+    }
+    guard let file = try? FileHandle(forReadingFrom: url) else { return false }
+    defer { try? file.close() }
+    let start = String(decoding: (try? file.read(upToCount: 256)) ?? Data(), as: UTF8.self)
+    let firstLine = start.prefix { !$0.isNewline }
+    return firstLine.hasPrefix("#!") && firstLine.contains("node")
+}
+
+private func printNativeProgramError(_ name: String) {
+    fputs(
+        "\(name): this package needs to run a native program, which is not possible on iOS\n",
+        thread_stderr)
 }
 
 private func resolvedExistingFile(_ url: URL) -> URL? {
@@ -364,6 +387,11 @@ private func runScriptCommand(_ command: String, packageDirectory: URL, globalBi
         ? nil
         : findLocalBin(executable, from: packageDirectory)
             ?? resolvedExistingFile(globalBinDirectory.appendingPathComponent(executable))
+
+    if let bin, !isNodeScript(bin) {
+        printNativeProgramError(executable)
+        return 126
+    }
 
     if !arguments.contains(where: \.needsShell) {
         if executable == "node" {

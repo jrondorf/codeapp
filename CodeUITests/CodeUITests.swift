@@ -154,6 +154,26 @@ final class NpmScriptParsingTests: XCTestCase {
         XCTAssertFalse(words.contains(where: \.needsShell))
     }
 
+    func testNativeProgramsAreNotNodeScripts() throws {
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        addTeardownBlock { try? FileManager.default.removeItem(at: directory) }
+        func isNodeScript(_ name: String, _ content: Data) throws -> Bool {
+            let url = directory.appendingPathComponent(name)
+            try content.write(to: url)
+            return CodeUI.isNodeScript(url)
+        }
+
+        XCTAssertTrue(try isNodeScript("a", Data("#!/usr/bin/env node\nrun()".utf8)))
+        XCTAssertTrue(try isNodeScript("b", Data("#!/usr/bin/env -S node --no-warnings".utf8)))
+        XCTAssertTrue(try isNodeScript("c.js", Data("run()".utf8)))
+        XCTAssertFalse(try isNodeScript("d", Data("#!/bin/sh\nnode a.js".utf8)))
+        XCTAssertFalse(try isNodeScript("e", Data("This file is required".utf8)))
+        XCTAssertFalse(try isNodeScript("f", Data([0xcf, 0xfa, 0xed, 0xfe, 0x0c, 0, 0, 0x01])))
+        XCTAssertFalse(CodeUI.isNodeScript(directory.appendingPathComponent("missing")))
+    }
+
     func testTokenizeCommandFlagsShellSyntax() {
         XCTAssertTrue(tokenizeCommand("eslint src/**/*.ts")[1].needsShell)
         XCTAssertTrue(tokenizeCommand(#"vite --port "$PORT""#)[2].needsShell)
@@ -481,6 +501,25 @@ final class NodeExtensionTests: XCTestCase {
     }
 
     /// The process must not exit before it has delivered the error and the exit code.
+    /// iOS can't run the scripts of packages. This used to end the installation with an error.
+    func testNpmInstallsPackageWithInstallScript() async throws {
+        let directory = try makePackageDirectory()
+        try #"{ "name": "native", "version": "1.0.0", "scripts": { "postinstall": "exit 1" } }"#
+            .write(
+                to: directory.appendingPathComponent("local/package.json"), atomically: true,
+                encoding: .utf8)
+        let result = try await runNpm(
+            "install", directory.appendingPathComponent("local").path, "--install-links",
+            in: directory)
+
+        XCTAssertEqual(result.exitCode, 0, result.output)
+        XCTAssertTrue(
+            result.output.contains(#"native@1.0.0: skipped "postinstall""#), result.output)
+        XCTAssertTrue(
+            FileManager.default.fileExists(
+                atPath: directory.appendingPathComponent("node_modules/native/package.json").path))
+    }
+
     func testNpmReportsFailure() async throws {
         let directory = try makePackageDirectory()
         let result = try await runNpm(
