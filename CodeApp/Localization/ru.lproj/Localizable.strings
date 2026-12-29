@@ -7,7 +7,7 @@
 */
 
 "Welcome Message" =
-"# Code App
+"# Shibui IDE
 ##### **v1.12.5 (Ноябрь 2026)**
 #### Начало
 [Новый файл](https://thebaselab.com/code/newfile)
@@ -734,3 +734,5 @@
 "terminal.tab.kill_confirmation.cancel" = "Отмена";
 "terminal.tab.kill_confirmation.kill" = "Закрыть";
 "terminal.tab.kill_confirmation.message" = "Этот терминал имеет запущенный процесс. Вы уверены, что хотите его закрыть?";
+
+"Based on Code App by thebaselab" = "На основе Code App от thebaselab";

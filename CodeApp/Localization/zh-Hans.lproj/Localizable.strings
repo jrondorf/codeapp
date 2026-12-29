@@ -7,7 +7,7 @@
 */
 
 "Welcome Message" =
-"# Code App
+"# Shibui IDE
 ##### **v1.12.5 (2026 年 11 月)**
 #### 开始
 [新文件](https://thebaselab.com/code/newfile)
@@ -689,3 +689,5 @@
 "terminal.tab.kill_confirmation.cancel" = "取消";
 "terminal.tab.kill_confirmation.kill" = "关闭";
 "terminal.tab.kill_confirmation.message" = "此终端有正在运行的进程。您确定要关闭它吗?";
+
+"Based on Code App by thebaselab" = "基于 thebaselab 的 Code App";

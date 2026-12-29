@@ -7,7 +7,7 @@
 */
 
 "Welcome Message" =
-"# برنامهٔ Code App
+"# برنامهٔ Shibui IDE
 ##### **v1.12.5 (نوامبر ۲۰۲۶)**
 #### شروع
 [فایل جدید](https://thebaselab.com/code/newfile)
@@ -591,3 +591,5 @@
 "terminal.tab.kill_confirmation.cancel" = "لغو";
 "terminal.tab.kill_confirmation.kill" = "توقف";
 "terminal.tab.kill_confirmation.message" = "این ترمینال یک فرایند در حال اجرا دارد. آیا از توقف آن مطمئن هستید؟";
+
+"Based on Code App by thebaselab" = "بر پایهٔ Code App از thebaselab";

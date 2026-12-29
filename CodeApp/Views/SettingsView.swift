@@ -355,7 +355,7 @@ struct SettingsView: View {
                                 }, secondaryButton: .cancel())
                         }
 
-                        Text("Code App by thebaselab").font(.footnote).foregroundColor(.gray)
+                        Text("Based on Code App by thebaselab").font(.footnote).foregroundColor(.gray)
                             .onTapGesture(
                                 count: 2,
                                 perform: {

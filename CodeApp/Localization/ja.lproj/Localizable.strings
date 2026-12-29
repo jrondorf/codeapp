@@ -7,7 +7,7 @@
 */
 
 "Welcome Message" =
-"# Code App
+"# Shibui IDE
 ##### **v1.12.5 (2026 年 11 月)**
 #### 開始
 [新しいファイル](https://thebaselab.com/code/newfile)
@@ -464,7 +464,7 @@
 "Welcome" = "作業の開始";
 "Licenses" = "ライセンス";
 "Version" = "バージョン";
-"Code App by thebaselab" = "Code App by thebaselab";
+"Based on Code App by thebaselab" = "thebaselab の Code App をベースにしています";
 "Themes" = "テーマ";
 "Read-only Mode" = "読み取り専用モード";
 "Show Welcome Page" = "ウェルカムページを表示";

@@ -795,7 +795,7 @@ class MainApp: ObservableObject {
                     }
                 },
                 secondaryTitle: "common.overwrite",
-                source: "Code App")
+                source: "Shibui IDE")
         } catch {
             self.notificationManager.showErrorMessage(error.localizedDescription)
         }
