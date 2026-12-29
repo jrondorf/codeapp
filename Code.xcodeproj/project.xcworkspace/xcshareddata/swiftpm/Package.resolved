@@ -47,15 +47,6 @@
         }
       },
       {
-        "package": "Clibgit2",
-        "repositoryURL": "https://github.com/thebaselab/LibGit2-On-iOS",
-        "state": {
-          "branch": "master",
-          "revision": "b368487aae224817eab09f52629d15aaf98c419e",
-          "version": null
-        }
-      },
-      {
         "package": "MarkdownView",
         "repositoryURL": "https://github.com/thebaselab/MarkdownView",
         "state": {

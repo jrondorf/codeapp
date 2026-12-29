@@ -15,11 +15,6 @@ let package = Package(
     dependencies: [
         // Dependencies declare other packages that this package depends on.
         .package(
-            name: "Clibgit2",
-            url: "https://github.com/thebaselab/LibGit2-On-iOS",
-            .branch("master")
-        ),
-        .package(
             name: "ZipArchive",
             url: "https://github.com/ZipArchive/ZipArchive.git",
             .upToNextMajor(from: "2.4.3")
@@ -38,6 +33,8 @@ let package = Package(
     targets: [
         // Targets are the basic building blocks of a package. A target can define a module or a test suite.
         // Targets can depend on other targets in this package, and on products in packages this package depends on.
+        // Downloaded by downloadFrameworks.sh
+        .binaryTarget(name: "Clibgit2", path: "Clibgit2.xcframework"),
         .target(
             name: "SwiftGit2",
             dependencies: ["Clibgit2", "ZipArchive"],

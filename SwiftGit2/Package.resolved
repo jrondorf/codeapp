@@ -2,15 +2,6 @@
   "object": {
     "pins": [
       {
-        "package": "Clibgit2",
-        "repositoryURL": "https://github.com/thebaselab/Clibgit2",
-        "state": {
-          "branch": "master",
-          "revision": "c2bb800c66958e8791fc3860bfebd647113d399c",
-          "version": null
-        }
-      },
-      {
         "package": "CwlCatchException",
         "repositoryURL": "https://github.com/mattgallagher/CwlCatchException.git",
         "state": {

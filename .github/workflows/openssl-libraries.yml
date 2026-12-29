@@ -1,0 +1,101 @@
+name: OpenSSL libraries
+# Builds the libraries of the app that use OpenSSL (curl, SSH and Git) and runs the app's tests with
+# them. Uses no secrets and publishes nothing except workflow artifacts (see publish-openssl.yml).
+on:
+  workflow_dispatch:
+  push:
+    branches-ignore: [main]
+    paths: [".github/workflows/openssl-libraries.yml", ".github/scripts/build-openssl.sh"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: openssl-libraries-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  DEVELOPER_DIR: /Applications/Xcode_26.2.app/Contents/Developer
+
+jobs:
+  build:
+    name: Build libraries
+    runs-on: macos-26
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Build
+        run: .github/scripts/build-openssl.sh build-openssl openssl-libraries.zip
+
+      - name: Upload logs
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: openssl-logs
+          path: build-openssl/logs
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: openssl-libraries
+          path: openssl-libraries.zip
+
+  app-tests:
+    name: ${{ matrix.name }}
+    needs: build
+    runs-on: macos-26
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: App tests with new libraries
+            scheme: Code UI
+            action: test
+            destination: platform=iOS Simulator,name=iPad (A16),OS=26.2
+            flags: -parallel-testing-enabled NO
+          - name: Device build with new libraries
+            scheme: Code App
+            action: build
+            destination: generic/platform=iOS
+            flags: CODE_SIGNING_ALLOWED=NO
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: openssl-libraries
+
+      - name: Download frameworks
+        run: OPENSSL_LIBRARIES="$PWD/openssl-libraries.zip" sh ./downloadFrameworks.sh
+
+      - name: Run xcodebuild
+        env:
+          SCHEME: ${{ matrix.scheme }}
+          ACTION: ${{ matrix.action }}
+          DESTINATION: ${{ matrix.destination }}
+          FLAGS: ${{ matrix.flags }}
+        run: |
+          xcodebuild "$ACTION" \
+            -project Code.xcodeproj \
+            -scheme "$SCHEME" \
+            -configuration Debug \
+            -destination "$DESTINATION" \
+            -resultBundlePath "$RUNNER_TEMP/result.xcresult" \
+            $FLAGS
+
+      - name: Print test failures
+        if: failure() && matrix.action == 'test'
+        run: xcrun xcresulttool get test-results summary --path "$RUNNER_TEMP/result.xcresult"
+
+      - name: Upload result bundle
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: xcresult-openssl-${{ matrix.action }}
+          path: ${{ runner.temp }}/result.xcresult
+          if-no-files-found: ignore
