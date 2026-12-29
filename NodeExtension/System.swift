@@ -28,8 +28,6 @@ class Resources {
     static let carcert = Resources.getMainAppBundle().url(forResource: "cacert", withExtension: "pem")!
     
     static let pythonLSP = "\(Resources.getMainAppBundle().resourcePath!)/python-lsp"
-    
-    static let javaLSP = "\(Bundle.main.resourcePath!)/java-lsp/fat-jar.jar"
 }
 
 

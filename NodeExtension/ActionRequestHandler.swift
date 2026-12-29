@@ -33,10 +33,6 @@ class BinaryExecutor {
     let frameAdaptor = LSPFrameAdaptor()
     var needFrameAdaptor: Bool = false
     
-    let constants = [
-        "${JAVA_LSP_FAT_JAR_PATH}": Resources.javaLSP
-    ]
-    
     func writeToStdin(data: String){
         if needFrameAdaptor {
             frameAdaptor.receiveWebSocket(data: data)
@@ -48,7 +44,6 @@ class BinaryExecutor {
     func executeBinary(
         args: [String],
         workingDirectory: URL,
-        sharedFrameworksDirectory: URL,
         pythonLibraryDirectory: URL?,
         redirectStderr: Bool,
         ws: SwiftWS.WebSocket,
@@ -60,15 +55,6 @@ class BinaryExecutor {
             // Allow stdout to properly print before exit
             fflush(stdout)
             usleep(200000) // 0.2 seconds
-        }
-        
-        var args = args
-        args = args.map {
-            if let replacement = constants[$0] {
-                return replacement
-            }else {
-                return $0
-            }
         }
         
         guard let executable = args.first else {
@@ -105,8 +91,6 @@ class BinaryExecutor {
         DispatchQueue.global(qos: isLanguageService ? .utility : .default).async {
             var exitCode: Int32 = 0
             switch executable {
-            case "java", "javac":
-                JavaLauncher.shared.launchJava(args: args, frameworkDirectory: sharedFrameworksDirectory, currentDirectory: workingDirectory)
             case "node":
                 exitCode = NodeLauncher.shared.launchNode(args: args, environment: environment)
             default:
@@ -219,7 +203,7 @@ class ActionRequestHandler: NSObject, NSExtensionRequestHandling {
                 }
                 
                 let execute = {
-                    binaryExecutor.executeBinary(args: request.args, workingDirectory: workingDirectoryUrl, sharedFrameworksDirectory: frameworkDirectoryURL,
+                    binaryExecutor.executeBinary(args: request.args, workingDirectory: workingDirectoryUrl,
                                                  pythonLibraryDirectory: pythonLibraryDirectoryURL ,redirectStderr: request.redirectStderr, ws: ws, isLanguageService: request.isLanguageService,
                                                  environment: request.environment ?? [:], onFinish: { self.isExiting = true })
                 }

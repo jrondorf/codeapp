@@ -15,14 +15,6 @@ For _fastlane_ installation instructions, see [Installing _fastlane_](https://do
 
 ## iOS
 
-### ios beta
-
-```sh
-[bundle exec] fastlane ios beta
-```
-
-
-
 ### ios tests
 
 ```sh

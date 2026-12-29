@@ -532,12 +532,10 @@
 "settings.editor.vim.enabled" = "Vim 편집기 활성화";
 "settings.explorer.confirm_before_delete" = "삭제하기 전에 확인";
 "settings.explorer.show_hidden_files" = "숨김 파일 표시";
-"settings.runestone.editor" = "Runestone 편집기";
-"settings.runestone.editor.notes" = "Runestone은 기본 텍스트 선택을 지원하는 편집기입니다. 이 모드에서는 일부 기능을 사용할 수 없습니다.";
 "settings.terminal.font" = "글꼴";
 "settings.language_service" = "언어 서비스";
 "settings.language_service.enable" = "언어 서비스 활성화";
-"settings.language_service.notes" = "언어 서비스는 자동완성, 정적 코드 분석 및 기타 언어 기능을 제공합니다. 이 기능은 현재 Python 및 Java에서 사용할 수 있습니다.";
+"settings.language_service.notes" = "언어 서비스는 자동완성, 정적 코드 분석 및 기타 언어 기능을 제공합니다. 이 기능은 현재 Python에서 사용할 수 있습니다.";
 "settings.about.change_app_language" = "앱 언어 변경";
 
 "panels.no_panel_selected" = "패널이 선택되지 않았습니다.";
@@ -588,8 +586,6 @@
 "file.upload" = "업로드";
 
 "actions.new_window" = "새창";
-"actions.switch_to_monaco_editor" = "Monaco 편집기로 전환";
-"actions.switch_to_runestone_editor" = "Runestone 편집기로 전환";
 
 "remote.connecting" = "호스트에 연결";
 "remote.connected" = "성공적으로 연결됨";
@@ -667,12 +663,6 @@
 "source_control.message_command_enter_to_commit" = "커밋하려면 메시지를 입력하고 ⌘Enter를 누르십시오.";
 
 "panel.problems.no_problems_detected" = "작업 공간에서 감지된 문제 없음.";
-"panel.execution.press_play_to_execute_code" = "코드를 실행하려면 실행 버튼을 누르십시오. 실행하기 전에 프로그램 입력을 채워야 합니다.";
-"panel.execution.program_input" = "프로그램 입력..";
-"panel.execution.input" = "입력";
-"panel.execution.output" = "출력";
-"panel.execution.split_view" = "분할 보기";
-"panel.execution.title" = "실행";
 
 "local.execution.title" = "로컬 실행";
 

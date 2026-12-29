@@ -52,14 +52,6 @@ class Executor {
         receivedStdout = onStdout
         receivedStderr = onStderr
         requestInput = onRequestInput
-
-        NotificationCenter.default.addObserver(
-            self, selector: #selector(onNodeStdout), name: Notification.Name("node.stdout"),
-            object: nil)
-    }
-
-    deinit {
-        NotificationCenter.default.removeObserver(self)
     }
 
     func evaluateCommands(_ cmds: [String]) {
@@ -275,15 +267,6 @@ class Executor {
         fflush(thread_stderr)
 
         return returnCode
-    }
-
-    @objc private func onNodeStdout(_ notification: Notification) {
-        guard let content = notification.userInfo?["content"] as? String else {
-            return
-        }
-        if let data = content.data(using: .utf8) {
-            _onStdout(data: data)
-        }
     }
 }
 

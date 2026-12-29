@@ -25,7 +25,6 @@ struct SettingsView: View {
         value: EditorOptions())
     @AppStorage("terminalOptions") var terminalOptions: CodableWrapper<TerminalOptions> = .init(
         value: TerminalOptions())
-    @AppStorage("runeStoneEditorEnabled") var runeStoneEditorEnabled: Bool = false
     @AppStorage("languageServiceEnabled") var languageServiceEnabled: Bool = true
 
     @State var showAllFonts = false
@@ -240,12 +239,6 @@ struct SettingsView: View {
                             }
                         }
                     }
-
-                    Section(
-                        content: {
-                            Toggle("settings.runestone.editor", isOn: $runeStoneEditorEnabled)
-                        }, header: { Text("settings.runestone.editor") },
-                        footer: { Text("settings.runestone.editor.notes") })
 
                     Section(header: Text("TERMINAL")) {
                         NavigationLink(

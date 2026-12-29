@@ -350,8 +350,6 @@
 "
 ### Licences
 ---
-#### Runestone
- - [Runestone](https://github.com/simonbs/Runestone) est sous licence [MIT License](https://github.com/simonbs/Runestone/blob/main/LICENSE).
 #### monokai-slate-vscode
  - [monokai-slate-vscode] est sous licence [MIT License](https://github.com/hamxiaoz/monokai-slate-vscode/blob/master/LICENSE).
 #### gruvbox-material-vscode
@@ -370,8 +368,6 @@
  - [highlight.js](https://github.com/highlightjs/highlight.js) est sous licence [BSD-3-Clause License](https://github.com/highlightjs/highlight.js/blob/master/LICENSE).
 #### ios_system
  - [ios_system](https://github.com/holzschu/ios_system) est sous licence [BSD-3-Clause license](https://github.com/holzschu/ios_system/blob/master/LICENSE).
-#### judge0
- - [judge0](https://github.com/judge0/judge0) est sous licence [GNU General Public License v3.0](https://github.com/judge0/judge0/blob/master/LICENSE).
 #### libssh2
  - [libssh2](https://github.com/libssh2/libssh2) est sous licence [BSD-3-Clause License](https://github.com/swisspol/GCDWebServer/blob/master/LICENSE).
 #### MarkdownView
@@ -381,8 +377,6 @@
 #### Various Linux commands
  - `egrep, fgrep, grep, gzip, gunzip, cat, chflag, compress, cp, date, echo, env, link, ln, printenv, pwd, ed, sed, tar, uncompress, uptime, chgrp, chksum, chmod, chown, df, du, groups, id, ls, mkdir, mv, readlink, rm, rmdir, stat, sum, touch, tr, uname, wc, whoami`
 sont sous licence [BSD-3-Clause License](https://en.wikipedia.org/wiki/BSD_licenses).
-#### ZIPFoundation
- - [ZIPFoundation](https://github.com/weichsel/ZIPFoundation) est sous licence [MIT License](https://github.com/weichsel/ZIPFoundation/blob/development/LICENSE).
 ---
 > Ce projet n’aurait pas été possible sans les projets open source mentionnés ci-dessus.
 > Bon codage depuis Hong Kong 🇭🇰
@@ -571,12 +565,10 @@ sont sous licence [BSD-3-Clause License](https://en.wikipedia.org/wiki/BSD_licen
 "settings.editor.vim.enabled" = "Mode Vim";
 "settings.explorer.confirm_before_delete" = "Confirmer avant de supprimer";
 "settings.explorer.show_hidden_files" = "Afficher les fichiers cachés";
-"settings.runestone.editor" = "Éditeur Runestone";
-"settings.runestone.editor.notes" = "Runestone est un éditeur prenant en charge nativement la sélection de texte. Certaines fonctionnalités ne sont pas disponibles dans ce mode.";
 "settings.terminal.font" = "Police";
 "settings.language_service" = "Service de langage";
 "settings.language_service.enable" = "Activer le service de langage";
-"settings.language_service.notes" = "Le service de langage fournit la saisie semi-automatique, l’analyse statique du code et d’autres fonctionnalités liées au langage. Cette fonctionnalité est actuellement disponible pour Python et Java.";
+"settings.language_service.notes" = "Le service de langage fournit la saisie semi-automatique, l’analyse statique du code et d’autres fonctionnalités liées au langage. Cette fonctionnalité est actuellement disponible pour Python.";
 "settings.about.change_app_language" = "Changer la langue de l’application";
 
 "panels.no_panel_selected" = "Aucun panneau sélectionné";
@@ -627,8 +619,6 @@ sont sous licence [BSD-3-Clause License](https://en.wikipedia.org/wiki/BSD_licen
 "file.upload" = "Téléverser";
 
 "actions.new_window" = "Nouvelle fenêtre";
-"actions.switch_to_monaco_editor" = "Passer à l’éditeur Monaco";
-"actions.switch_to_runestone_editor" = "Passer à l’éditeur Runestone";
 
 "remote.connecting" = "Connexion à l’hôte en cours";
 "remote.connected" = "Connexion réussie";
@@ -706,12 +696,6 @@ sont sous licence [BSD-3-Clause License](https://en.wikipedia.org/wiki/BSD_licen
 "source_control.message_command_enter_to_commit" = "Message (⌘Entrée pour valider)";
 
 "panel.problems.no_problems_detected" = "Aucun problème détecté dans l’espace de travail.";
-"panel.execution.press_play_to_execute_code" = "Appuyez sur le bouton de lecture pour exécuter le code. L’entrée du programme doit être renseignée avant l’exécution.";
-"panel.execution.program_input" = "Entrée du programme…";
-"panel.execution.input" = "Entrée";
-"panel.execution.output" = "Sortie";
-"panel.execution.split_view" = "Vue fractionnée";
-"panel.execution.title" = "Exécution";
 
 "local.execution.title" = "Exécution locale";
 

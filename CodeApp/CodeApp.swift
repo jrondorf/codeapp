@@ -31,7 +31,6 @@ struct CodeApp: App {
 private func setup() {
     setupEnvironment()
     refreshNodeCommands()
-    setupExtensionListener()
     if versionNumberIncreased() || needToUpdateCFiles() {
         createCSDK()
     }
@@ -233,8 +232,6 @@ private func setupEnvironment() {
     replaceCommand("npm", "npm", true)
     replaceCommand("npx", "npx", true)
     replaceCommand("wasm", "wasm", true)
-    replaceCommand("java", "java", true)
-    replaceCommand("javac", "javac", true)
 
     joinMainThread = false
     numPythonInterpreters = 2
@@ -257,38 +254,4 @@ private func setupEnvironment() {
     setenv("MAKESYSPATH", Bundle.main.resourcePath! + "ClangLib/usr/share/mk", 1)
     setenv("PHPRC", bundleUrl.path.toCString(), 1)
     setenv("GIT_EXEC_PATH", bundleUrl.appendingPathComponent("bin").path.toCString(), 1)
-}
-
-private func setupExtensionListener() {
-    let notificationName = "com.thebaselab.code.node.stdout" as CFString
-    let notificationCenter = CFNotificationCenterGetDarwinNotifyCenter()
-
-    CFNotificationCenterAddObserver(
-        notificationCenter, nil,
-        {
-            (
-                center: CFNotificationCenter?,
-                observer: UnsafeMutableRawPointer?,
-                name: CFNotificationName?,
-                object: UnsafeRawPointer?,
-                userInfo: CFDictionary?
-            ) in
-
-            let sharedURL = ExtensionCommunicationHelper.containerURL!
-            let stdoutURL = sharedURL.appendingPathComponent("stdout")
-
-            guard let data = try? Data(contentsOf: stdoutURL),
-                let str = String(data: data, encoding: .utf8)
-            else {
-                return
-            }
-
-            let nc = NotificationCenter.default
-            nc.post(
-                name: Notification.Name("node.stdout"), object: nil, userInfo: ["content": str])
-
-        },
-        notificationName,
-        nil,
-        CFNotificationSuspensionBehavior.deliverImmediately)
 }

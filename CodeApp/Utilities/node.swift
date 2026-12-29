@@ -57,16 +57,6 @@ func launchCommandInExtension(args: [String]?, environment: [String: String] = [
     return exitCode
 }
 
-@_cdecl("java")
-public func java(argc: Int32, argv: UnsafeMutablePointer<UnsafeMutablePointer<Int8>?>?) -> Int32 {
-    return launchCommandInExtension(args: convertCArguments(argc: argc, argv: argv))
-}
-
-@_cdecl("javac")
-public func javac(argc: Int32, argv: UnsafeMutablePointer<UnsafeMutablePointer<Int8>?>?) -> Int32 {
-    return launchCommandInExtension(args: convertCArguments(argc: argc, argv: argv))
-}
-
 @_cdecl("node")
 public func node(argc: Int32, argv: UnsafeMutablePointer<UnsafeMutablePointer<Int8>?>?) -> Int32 {
     let args = convertCArguments(argc: argc, argv: argv)

@@ -2,7 +2,7 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-Code App is a VS Code-like editor for iPad/iPhone (Swift 5, SwiftUI, iOS 16+). It wraps a Monaco editor in a web view and ships on-device runtimes: Python, Node, clang/WebAssembly, PHP and Java.
+Code App is a VS Code-like editor for iPad/iPhone (Swift 5, SwiftUI, iOS 16+). It wraps a Monaco editor in a web view and ships on-device runtimes: Python, Node, clang/WebAssembly and PHP.
 
 ## Build, lint, test
 
@@ -23,14 +23,13 @@ xcodebuild test ... -only-testing:CodeUITests/CodeUITests/testAppendAndFocusNewE
 - `fastlane tests` is what PR CI runs. It re-runs `downloadFrameworks.sh` and needs `XCODE_PATH` set.
 - App builds run `swift-format format -i` on the source tree when it is installed, so building can modify files. `NodeExtension/` is not formatted or linted.
 - Despite its name, `CodeUITests` is a unit test bundle (`@testable import CodeUI`). All tests are in `CodeUITests/CodeUITests.swift`.
-- In `thebaselab/codeapp`, pushing to `main` deploys to TestFlight (`fastlane beta`). In forks the workflow is skipped.
-- Xcode Cloud runs `ci_scripts/ci_post_clone.sh` before building. It downloads the frameworks and sets the signing team.
+- Xcode Cloud builds the app for TestFlight. It runs `ci_scripts/ci_post_clone.sh` before building, which downloads the frameworks and sets the signing team.
 
 ### Targets
 
 - **Code** (scheme "Code App"): the full app, for devices.
-- **CodeUI** (scheme "Code UI"): the same Swift sources without most language runtimes (no Python library, clang/LLVM, PHP, Java or `lg2`), so it runs on the simulator. Tests run against it.
-- **extension** (`NodeExtension/`): app extension that runs Node, Java and the language servers out of process.
+- **CodeUI** (scheme "Code UI"): the same Swift sources without most language runtimes (no Python library, clang/LLVM, PHP or `lg2`), so it runs on the simulator. Tests run against it.
+- **extension** (`NodeExtension/`): app extension that runs Node and the language server out of process.
 
 The project uses explicit file references, not synchronized folders. A new Swift file must be added to `Code.xcodeproj/project.pbxproj` in the Sources phase of **both** Code and CodeUI. Code shared with the extension (e.g. `CodeApp/Types/Shared`, `CodeApp/Utilities/Shared`) also goes in the `extension` target.
 
@@ -44,11 +43,11 @@ The project uses explicit file references, not synchronized folders. A new Swift
 
 ### Built-in extensions
 
-Features in `Extensions/` subclass `CodeAppExtension` and, in `onInitialize(app:contribution:)`, register panels, toolbar items, editor providers (by file extension), status bar items or activity bar items. An extension is only active if it is listed in `ExtensionManager.extensions`. Prefer this over adding features to `MainApp`. `Extensions/ImageEditor` is not compiled or registered. These are unrelated to the `NodeExtension` app extension.
+Features in `Extensions/` subclass `CodeAppExtension` and, in `onInitialize(app:contribution:)`, register panels, toolbar items, editor providers (by file extension), status bar items or activity bar items. An extension is only active if it is listed in `ExtensionManager.extensions`. Prefer this over adding features to `MainApp`. These are unrelated to the `NodeExtension` app extension.
 
 ### Editor
 
-`EditorImplementation` is the protocol; `MonacoImplementation` (WKWebView, default) and `RunestoneImplementation` (native, enabled by the `runeStoneEditorEnabled` setting) implement it, so protocol changes affect both. `MainApp.monacoInstance` holds whichever is active, despite the name, and is shared by all text tabs, which switch models by URL.
+`EditorImplementation` is the protocol; `MonacoImplementation` (WKWebView) is its only implementation. `MainApp.monacoInstance` holds the one instance, which all text tabs share by switching models by URL.
 
 Monaco's web bundle is built in a separate repo (`thebaselab/codeapp-monaco`) and downloaded into `Resources/`; its JS can't be changed here. Swift drives it by evaluating JS and receives events by name in `userContentController`. Some event names are misspelled (`"Crusor Position changed"`) and must match the bundle.
 
@@ -62,10 +61,10 @@ Monaco's web bundle is built in a separate repo (`thebaselab/codeapp-monaco`) an
 
 `TerminalManager` (main thread only) holds up to 10 `TerminalInstance`s, each an xterm.js web view (`Dependencies/terminal.bundle`) with its own `Executor`. `Executor` runs commands in process through `ios_system`, which emulates fork, sessions and streams with threads. Built-in commands must use `thread_stdin`/`thread_stdout`/`thread_stderr`, not the process-wide streams.
 
-- `node`, `npm`, `npx`, `java`, `javac` and `wasm` are `@_cdecl` functions in `CodeApp/Utilities/node.swift` and `wasm.swift`, registered with `replaceCommand` in `CodeApp.swift`. Framework-backed commands are declared in `commandDictionary.plist` and `extraCommandsDictionary.plist`.
+- `node`, `npm`, `npx` and `wasm` are `@_cdecl` functions in `CodeApp/Utilities/node.swift` and `wasm.swift`, registered with `replaceCommand` in `CodeApp.swift`. Framework-backed commands are declared in `commandDictionary.plist` and `extraCommandsDictionary.plist`.
 - `ENABLE_DEBUG_DYLIB = NO` must stay set, or `ios_system` can't find the `@_cdecl` commands in debug builds.
-- **Node/Java**: `AppExtensionService` starts the app extension and talks to it over a WebSocket on port 50002 (server: vendored `SwiftWS/`). The first message is an `ExecutionRequestFrame`; the extension answers a command with `ExtensionServiceReply.accepted`, and after that, messages carry stdin/stdout. The extension exits after each command and is relaunched, and a non-zero Node exit code comes back as WebSocket close code `4000 + code`. A command that arrives while another one runs is rejected with close code 4000; one that arrives while the extension exits is retried.
-- **Language servers** (Python, Java; configured in `LanguageService.swift`) use that same extension, which handles one request at a time. Any new request (a command or another language server) therefore stops the active language server, but a language server can't connect while a command runs.
+- **Node**: `AppExtensionService` starts the app extension and talks to it over a WebSocket on port 50002 (server: vendored `SwiftWS/`). The first message is an `ExecutionRequestFrame`; the extension answers a command with `ExtensionServiceReply.accepted`, and after that, messages carry stdin/stdout. The extension exits after each command and is relaunched, and a non-zero Node exit code comes back as WebSocket close code `4000 + code`. A command that arrives while another one runs is rejected with close code 4000; one that arrives while the extension exits is retried.
+- **Language servers** (only Python; configured in `LanguageService.swift`) use that same extension, which handles one request at a time. Any new request (a command or another language server) therefore stops the active language server, but a language server can't connect while a command runs.
 - **C/C++**: clang compiles to `a.out` as WebAssembly, and `wasm` runs it in a hidden web view with a worker (`LanguageResources/ClangLib/wasm-worker.html`, `worker.js`), served by `WASMService` on port 20233. Only one program runs at a time. Swift and these JS files form one protocol, so change them together.
 - The run button's per-language commands are in `Extensions/LocalExecution/LocalExecutionExtension.swift`.
 
@@ -75,6 +74,5 @@ Monaco's web bundle is built in a separate repo (`thebaselab/codeapp-monaco`) an
 - **Version bump**: change `MARKETING_VERSION` for Code, CodeUI and `extension` (6 entries in `project.pbxproj`; Apple reports ITMS-90473 if the extension's version differs from the app's) and the version in `"Welcome Message"` in every language. Release notes go in `"Changelog.message"`.
 - **Themes**: VS Code theme JSON files in `Themes/` load automatically, but need top-level `name`, `type` and `colors`, and must be strict JSON (no comments).
 - **App identity**: bundle ID, app group and signing team are set only in `Signing.xcconfig`. Code reads the app group through `ExtensionCommunicationHelper.appGroupIdentifier`.
-- **Secrets**: `CodeApp/Constants/Secrets.swift` is committed with empty values and filled in by CI. Never commit real values.
-- **Vendored content**: `LanguageResources/` and `Dependencies/` make up nearly all of the ~17,000 tracked files. Exclude them from searches. The files maintained here are `Dependencies/terminal.bundle/index.html`, `Dependencies/npm.bundle/npm-cli.js` (adapts the unmodified npm in `node_modules` to the app extension) and the wasm HTML/JS in `LanguageResources/ClangLib/`.
+- **Vendored content**: `LanguageResources/` and `Dependencies/` make up nearly all of the ~15,000 tracked files. Exclude them from searches. The files maintained here are `Dependencies/terminal.bundle/index.html`, `Dependencies/npm.bundle/npm-cli.js` (adapts the unmodified npm in `node_modules` to the app extension) and the wasm HTML/JS in `LanguageResources/ClangLib/`.
 - **Commits**: mostly `fix:`, `feat(scope):`, `chore:` prefixes.

@@ -533,12 +533,10 @@
 "settings.editor.vim.enabled" = "Vim Etkinleştirildi";
 "settings.explorer.confirm_before_delete" = "Silmeden önce onaylayın";
 "settings.explorer.show_hidden_files" = "Gizli Dosyaları Göster";
-"settings.runestone.editor" = "Runestone Editor";
-"settings.runestone.editor.notes" = "Runestone, yerleşik metin seçme desteğine sahip bir editördür. Bu modda bazı özellikler kullanılamaz.";
 "settings.terminal.font" = "Font";
 "settings.language_service" = "Dil Servisi";
 "settings.language_service.enable" = "Dil Servisini Etkinleştir";
-"settings.language_service.notes" = "Dil servisi; otomatik tamamlama, statik kod analizi ve diğer dil özelliklerini sunar. Bu özellik şu anda Python ve Java için kullanılabilir.";
+"settings.language_service.notes" = "Dil servisi; otomatik tamamlama, statik kod analizi ve diğer dil özelliklerini sunar. Bu özellik şu anda Python için kullanılabilir.";
 "settings.about.change_app_language" = "Uygulama Dilini Değiştir";
 
 "panels.no_panel_selected" = "Panel seçilmedi";
@@ -589,8 +587,6 @@
 "file.upload" = "Yükle";
 
 "actions.new_window" = "Yeni Pencere";
-"actions.switch_to_monaco_editor" = "Monaco Editörüne Geç";
-"actions.switch_to_runestone_editor" = "Runestone Editörüne geçin";
 
 "remote.connecting" = "Ana bilgisayara bağlanılıyor";
 "remote.connected" = "Başarıyla bağlandı";
@@ -669,12 +665,6 @@
 "source_control.message_command_enter_to_commit" = "Mesaj (işleme için ⌘Enter)";
 
 "panel.problems.no_problems_detected" = "Çalışma alanında sorun tespit edilmedi.";
-"panel.execution.press_play_to_execute_code" = "Kodu çalıştırmak için oynat düğmesine basın. Program girdisi çalıştırmadan önce doldurulmalıdır.";
-"panel.execution.program_input" = "Program girdisi..";
-"panel.execution.input" = "Girdi";
-"panel.execution.output" = "Çıktı";
-"panel.execution.split_view" = "Bölünmüş görünüm";
-"panel.execution.title" = "Çalıştırma";
 
 "local.execution.title" = "Yerel çalıştırma";
 

@@ -424,9 +424,9 @@ final class NodeExtensionTests: XCTestCase {
     /// The editor can connect to another language server without closing its previous connection.
     func testLanguageServerReplacesLanguageServer() async throws {
         let python = try await startLanguageServer(name: "python")
-        let java = try await startLanguageServer(name: "java")
+        let other = try await startLanguageServer(name: "other")
         await assertDisconnected(python)
-        java.cancel(with: .normalClosure, reason: nil)
+        other.cancel(with: .normalClosure, reason: nil)
     }
 
     /// The extension exits after each command, so this also covers its relaunch.

@@ -218,7 +218,6 @@ class MainApp: ObservableObject {
     @AppStorage("editorLightTheme") var selectedLightTheme: String = "Light+"
     @AppStorage("editorDarkTheme") var selectedTheme: String = "Dark+"
     @AppStorage("stateRestorationEnabled") var stateRestorationEnabled = true
-    @AppStorage("runeStoneEditorEnabled") var runeStoneEditorEnabled: Bool = false
     @AppStorage("languageServiceEnabled") var languageServiceEnabled: Bool = true
 
     init() {
@@ -311,15 +310,9 @@ class MainApp: ObservableObject {
 
     func setUpEditorInstance() {
         stateManager.isMonacoEditorInitialized = false
-        if runeStoneEditorEnabled {
-            monacoInstance = RunestoneImplementation(
-                options: editorOptions.value,
-                theme: EditorTheme(dark: ThemeManager.darkTheme, light: ThemeManager.lightTheme))
-        } else {
-            monacoInstance = MonacoImplementation(
-                options: editorOptions.value,
-                theme: EditorTheme(dark: ThemeManager.darkTheme, light: ThemeManager.lightTheme))
-        }
+        monacoInstance = MonacoImplementation(
+            options: editorOptions.value,
+            theme: EditorTheme(dark: ThemeManager.darkTheme, light: ThemeManager.lightTheme))
         monacoInstance.delegate = self
         for textEditor in textEditors {
             textEditor.view = AnyView(EditorImplementationView(implementation: monacoInstance))
@@ -375,8 +368,7 @@ class MainApp: ObservableObject {
         guard let currentDirectoryURL = workSpaceStorage.currentDirectory._url else {
             return
         }
-        guard !runeStoneEditorEnabled && currentDirectoryURL.isFileURL && languageServiceEnabled
-        else {
+        guard currentDirectoryURL.isFileURL && languageServiceEnabled else {
             monacoInstance.disconnectLanguageService()
             return
         }
