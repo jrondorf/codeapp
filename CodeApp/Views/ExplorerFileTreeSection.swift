@@ -208,7 +208,7 @@ struct ExplorerFileTree: View {
             title: NSLocalizedString("Assign as workspace folder", comment: ""),
             image: UIImage(systemName: "folder.badge.gear")!
         ) { _ in
-            App.loadFolder(url: URL(string: item.url)!)
+            App.confirmAndLoadFolder(url: URL(string: item.url)!)
         }
 
         let ACTION_SELECT_FOR_COMPARE = UIAction(

@@ -7,7 +7,7 @@
 
 import Foundation
 
-protocol TerminalServiceProvider {
+protocol TerminalServiceProvider: AnyObject {
     // Kill the current process.
     func kill()
 

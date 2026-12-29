@@ -336,13 +336,11 @@ struct SettingsView: View {
                                 primaryButton: .destructive(
                                     Text(NSLocalizedString("Erase", comment: ""))
                                 ) {
-                                    UserDefaults.standard.dictionaryRepresentation().keys.forEach {
-                                        key in
-                                        UserDefaults.standard.removeObject(forKey: key)
+                                    guard eraseAllSettings() else {
+                                        App.notificationManager.showErrorMessage(
+                                            "errors.keychain.unable_to_erase")
+                                        return
                                     }
-                                    KeychainWrapper.standard.set("", forKey: "git-username")
-                                    KeychainWrapper.standard.set("", forKey: "git-password")
-                                    NSUserActivity.deleteAllSavedUserActivities {}
                                     App.notificationManager.showInformationMessage(
                                         "All settings erased")
                                 }, secondaryButton: .cancel())

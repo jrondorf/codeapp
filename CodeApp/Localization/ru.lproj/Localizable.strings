@@ -607,6 +607,16 @@
 "errors.sftp.auth_failure" = "Ошибка авторизации";
 "errors.sftp.failed_to_perform_operation" = "Не удалось выполнить операцию";
 "errors.sftp.unable_to_start_shell" = "Не удалось запустить оболочку";
+"errors.sftp.host_key_not_trusted" = "Сервер не был признан доверенным, поэтому пароль не отправлен";
+"errors.keychain.unable_to_erase" = "Не удалось удалить сохранённые пароли и ключи";
+"file.confirm_save_all" = "Сохранить изменения в этих файлах?";
+"remote.host_key.unknown %@" = "Доверять %@?";
+"remote.host_key.unknown.message %@" = "Вы впервые подключаетесь к этому серверу. Отпечаток его ключа: %@. Если вы не уверены, сравните его с отпечатком на сервере.";
+"remote.host_key.changed %@" = "Ключ %@ изменился";
+"remote.host_key.changed.message %@" = "Кто-то может выдавать себя за этот сервер. Продолжайте, только если знаете, что ключ был изменён. Новый отпечаток: %@";
+"remote.host_key.trust_and_connect" = "Доверять и подключиться";
+"remote.connection_lost" = "Соединение с сервером потеряно";
+"remote.connection_lost.files_recovered" = "Соединение с сервером потеряно. Несохранённые файлы помещены в папку Recovered Files.";
 
 "file.copy" = "Скопировать в..";
 "file.download" = "Загрузить в..";

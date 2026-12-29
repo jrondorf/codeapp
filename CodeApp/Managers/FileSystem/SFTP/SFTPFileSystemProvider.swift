@@ -16,6 +16,7 @@ enum SFTPError: String {
     // TODO: Expose libssh2_sftp_last_error
     case FailedToPerformOperation = "errors.sftp.failed_to_perform_operation"
     case UnableToStartShell = "errors.sftp.unable_to_start_shell"
+    case HostKeyNotTrusted = "errors.sftp.host_key_not_trusted"
 }
 
 extension SFTPError: LocalizedError {
@@ -56,6 +57,9 @@ class SFTPFileSystemProvider: NSObject {
     private var onSocketClosed: ((SFTPSocket) -> Void)? = nil
     private var onTerminalData: ((Data) -> Void)? = nil
     private var onRequestInteractiveKeyboard: ((String) async -> String)
+    private let hostKeyVerifier: SSHHostKeyVerifier
+    /// Stays the same when the sessions connect through a jump server.
+    private let baseURL: URL
     private var session: NMSSHSession!
     private let queue = DispatchQueue(label: "sftp.serial.queue")
     private var jumpHostFSS: [SFTPFileSystemProvider] = []
@@ -63,8 +67,11 @@ class SFTPFileSystemProvider: NSObject {
     init?(
         baseURL: URL, username: String, didDisconnect: @escaping (Error) -> Void,
         onRequestInteractiveKeyboard: @escaping ((String) async -> String),
+        hostKeyVerifier: SSHHostKeyVerifier,
         onTerminalData: ((Data) -> Void)?
     ) {
+        self.baseURL = baseURL
+        self.hostKeyVerifier = hostKeyVerifier
         self.didDisconnect = didDisconnect
         self.onTerminalData = onTerminalData
         self.onRequestInteractiveKeyboard = onRequestInteractiveKeyboard
@@ -122,51 +129,28 @@ class SFTPFileSystemProvider: NSObject {
             try configureTerminalSession(baseURL: terminalURL, username: session.username)
         }
 
-        try await self._terminalServiceProvider?.connect(authentication: authentication)
-        try await withCheckedThrowingContinuation {
-            (continuation: CheckedContinuation<Void, Error>) in
-            queue.async {
-                self.session.connect()
-                self.session.timeout = 10
+        guard let host = baseURL.host, let port = baseURL.port else {
+            throw SFTPError.InvalidHostURL
+        }
+        try await self._terminalServiceProvider?.connect(
+            host: host, port: port, authentication: authentication,
+            hostKeyVerifier: hostKeyVerifier)
 
-                if self.session.isConnected {
-                    switch authentication {
-                    case .plainUsernamePassword(let credentials):
-                        self.session.authenticate(byPassword: credentials.password ?? "")
-
-                    case .inMemorySSHKey(let credentials, let privateKeyContent):
-                        self.session.authenticateBy(
-                            inMemoryPublicKey: nil, privateKey: privateKeyContent,
-                            andPassword: credentials.password)
-
-                    case .inFileSSHKey(let credentials, let _privateKeyURL):
-                        let privateKeyURL =
-                            _privateKeyURL
-                            ?? getRootDirectory().appendingPathComponent(".ssh/id_rsa")
-                        if let privateKeyContent = try? String(contentsOf: privateKeyURL) {
-                            self.session.authenticateBy(
-                                inMemoryPublicKey: nil, privateKey: privateKeyContent,
-                                andPassword: credentials.password)
-                        }
-                    }
-                }
-
-                if !self.session.isAuthorized {
-                    self.session.authenticateByKeyboardInteractive()
-                }
-
-                guard self.session.isConnected && self.session.isAuthorized else {
-                    continuation.resume(throwing: SFTPError.AuthFailure)
-                    return
-                }
-
-                self.fingerPrint = self.session.fingerprint(self.session.fingerprintHash)
-                continuation.resume()
-
-                // This might blocks for 10 seconds on servers without SFTP support
-                // early resume to prevent prolonged connection
-                self.session.sftp.connect()
-            }
+        let hostKey = try await queue.run {
+            try self.session.connectAndReadHostKey(host: host, port: port)
+        }
+        guard await hostKeyVerifier.isTrusted(hostKey) else {
+            try await queue.run { self.session.disconnect() }
+            throw SFTPError.HostKeyNotTrusted
+        }
+        try await queue.run {
+            try self.session.logIn(authentication: authentication)
+            self.fingerPrint = hostKey.fingerprint
+        }
+        queue.async {
+            // This might blocks for 10 seconds on servers without SFTP support
+            // Do not wait for it to prevent prolonged connection
+            self.session.sftp.connect()
         }
     }
 
@@ -177,6 +161,7 @@ class SFTPFileSystemProvider: NSObject {
                 username: jumpHost.username,
                 didDisconnect: didDisconnect,
                 onRequestInteractiveKeyboard: self.onRequestInteractiveKeyboard,
+                hostKeyVerifier: self.hostKeyVerifier,
                 onTerminalData: nil
             ),
             let secondaryJumpServerFS = SFTPFileSystemProvider(
@@ -184,6 +169,7 @@ class SFTPFileSystemProvider: NSObject {
                 username: jumpHost.username,
                 didDisconnect: didDisconnect,
                 onRequestInteractiveKeyboard: self.onRequestInteractiveKeyboard,
+                hostKeyVerifier: self.hostKeyVerifier,
                 onTerminalData: nil
             )
         else {

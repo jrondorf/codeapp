@@ -464,6 +464,16 @@ are licensed under [BSD-3-Clause License](https://en.wikipedia.org/wiki/BSD_lice
 "errors.sftp.auth_failure" = "Authentication failure";
 "errors.sftp.failed_to_perform_operation" = "Failed to perform operation";
 "errors.sftp.unable_to_start_shell" = "Unable to start shell";
+"errors.sftp.host_key_not_trusted" = "The server was not trusted, so no password was sent";
+"errors.keychain.unable_to_erase" = "Unable to erase the saved passwords and keys";
+"file.confirm_save_all" = "Do you want to save the changes to these files?";
+"remote.host_key.unknown %@" = "Do you trust %@?";
+"remote.host_key.unknown.message %@" = "You are connecting to this server for the first time. Its key has the fingerprint %@. Compare it with the server if you are not sure.";
+"remote.host_key.changed %@" = "The key of %@ has changed";
+"remote.host_key.changed.message %@" = "Someone could be pretending to be this server. Only continue if you know that its key was changed. New fingerprint: %@";
+"remote.host_key.trust_and_connect" = "Trust and Connect";
+"remote.connection_lost" = "The connection to the server was lost";
+"remote.connection_lost.files_recovered" = "The connection to the server was lost. Unsaved files were stored in the folder Recovered Files.";
 
 "file.copy" = "Copy to..";
 "file.download" = "Download to..";

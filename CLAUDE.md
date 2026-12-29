@@ -55,7 +55,7 @@ Monaco's web bundle is built in a separate repo (`thebaselab/codeapp-monaco`) an
 
 ### Files, git and remotes
 
-`WorkSpaceStorage` routes file operations by URL scheme to a `FileSystemProvider` (local, SFTP, FTP). A provider can optionally expose git, search, terminal and port-forward services. Go through `workSpaceStorage` rather than `FileManager` for workspace files, since the workspace may be remote. Local git uses the vendored `SwiftGit2/` package (libgit2).
+`WorkSpaceStorage` routes file operations by URL scheme to a `FileSystemProvider` (local, SFTP, FTP). A provider can optionally expose git, search, terminal and port-forward services. Go through `workSpaceStorage` rather than `FileManager` for workspace files, since the workspace may be remote. `MainApp.loadFolder` closes all editors without asking, so UI code must use `confirmAndLoadFolder` or `confirmClosingAllEditors`, which offer to save unsaved text. SSH sessions must check the key of the server with `SSHHostKeyVerifier` before they log in. Local git uses the vendored `SwiftGit2/` package (libgit2).
 
 ### Terminal and command execution
 

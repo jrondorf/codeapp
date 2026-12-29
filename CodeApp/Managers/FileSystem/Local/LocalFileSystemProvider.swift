@@ -20,13 +20,60 @@ class LocalFileSystemProvider: FileSystemProvider {
         completionHandler: @escaping (Error?) -> Void
     ) {
         do {
-            var options: Data.WritingOptions = []
-            if atomically { options.update(with: .atomic) }
-            if !overwrite { options.update(with: .withoutOverwriting) }
-            try content.write(to: at, options: options)
+            if atomically && overwrite && FileManager.default.fileExists(atPath: at.path) {
+                try replaceContents(of: at, with: content)
+            } else {
+                try content.write(to: at, options: overwrite ? [] : .withoutOverwriting)
+            }
             completionHandler(nil)
         } catch {
             completionHandler(error)
+        }
+    }
+
+    /// Keeps the previous contents if writing gets interrupted, for example because the disk is full.
+    private func replaceContents(of url: URL, with content: Data) throws {
+        let fileManager = FileManager.default
+        // A symbolic link must not be replaced by a file
+        let isLink =
+            (try? fileManager.attributesOfItem(atPath: url.path))?[.type] as? FileAttributeType
+            == .typeSymbolicLink
+        let target = isLink ? url.resolvingSymlinksInPath() : url
+
+        do {
+            let temporaryDirectory = try fileManager.url(
+                for: .itemReplacementDirectory, in: .userDomainMask, appropriateFor: target,
+                create: true)
+            defer { try? fileManager.removeItem(at: temporaryDirectory) }
+
+            let temporaryFile = temporaryDirectory.appendingPathComponent(target.lastPathComponent)
+            try content.write(to: temporaryFile)
+            if let permissions = try fileManager.attributesOfItem(atPath: target.path)[
+                .posixPermissions]
+            {
+                try fileManager.setAttributes(
+                    [.posixPermissions: permissions], ofItemAtPath: temporaryFile.path)
+            }
+            // This keeps other metadata of the target, such as its creation date
+            _ = try fileManager.replaceItemAt(target, withItemAt: temporaryFile)
+        } catch {
+            if Self.isOutOfSpace(error) { throw error }
+            // Replacing needs access to the folder, but the user may have opened just the file
+            try content.write(to: target)
+        }
+    }
+
+    private static func isOutOfSpace(_ error: Error) -> Bool {
+        let error = error as NSError
+        switch (error.domain, error.code) {
+        case (NSCocoaErrorDomain, NSFileWriteOutOfSpaceError),
+            (NSPOSIXErrorDomain, Int(ENOSPC)), (NSPOSIXErrorDomain, Int(EDQUOT)):
+            return true
+        default:
+            guard let underlying = error.userInfo[NSUnderlyingErrorKey] as? NSError else {
+                return false
+            }
+            return isOutOfSpace(underlying)
         }
     }
 

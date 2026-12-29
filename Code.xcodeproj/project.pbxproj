@@ -23,6 +23,7 @@
 		94196941280316C7008AAEB2 /* DirectoryPickerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 94A77822257BC7E5008FE7B2 /* DirectoryPickerView.swift */; };
 		94196943280316C7008AAEB2 /* SafariView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 94A77831257BDC50008FE7B2 /* SafariView.swift */; };
 		94196944280316C7008AAEB2 /* getRootDirectory.swift in Sources */ = {isa = PBXBuildFile; fileRef = 94A7782C257BCEE2008FE7B2 /* getRootDirectory.swift */; };
+		5B1B02012F0E4C1700A1D3E7 /* RecoveredFiles.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5B1B02002F0E4C1700A1D3E7 /* RecoveredFiles.swift */; };
 		94196945280316C7008AAEB2 /* SourceControlContainer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 94A777DF257B8D8E008FE7B2 /* SourceControlContainer.swift */; };
 		94196946280316C7008AAEB2 /* shortcutsMapping.swift in Sources */ = {isa = PBXBuildFile; fileRef = 94C893E5279D0C3000DFBF29 /* shortcutsMapping.swift */; };
 		94196947280316C7008AAEB2 /* BottomBar.swift in Sources */ = {isa = PBXBuildFile; fileRef = 94A7FFB2268D085300369147 /* BottomBar.swift */; };
@@ -474,7 +475,11 @@
 		9441129D28217D6A00A8F1D7 /* TerminalProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9441129C28217D6A00A8F1D7 /* TerminalProvider.swift */; };
 		9441129E2821816700A8F1D7 /* TerminalProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9441129C28217D6A00A8F1D7 /* TerminalProvider.swift */; };
 		944112A1282181E500A8F1D7 /* SFTPTerminalServiceProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = 944112A0282181E500A8F1D7 /* SFTPTerminalServiceProvider.swift */; };
+		5B1B01012F0E4C1700A1D3E7 /* NMSSHSession+LogIn.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5B1B01002F0E4C1700A1D3E7 /* NMSSHSession+LogIn.swift */; };
+		5B1B00012F0E4C1700A1D3E7 /* SSHHostKeyVerifier.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5B1B00002F0E4C1700A1D3E7 /* SSHHostKeyVerifier.swift */; };
 		944112A2282181E500A8F1D7 /* SFTPTerminalServiceProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = 944112A0282181E500A8F1D7 /* SFTPTerminalServiceProvider.swift */; };
+		5B1B01022F0E4C1700A1D3E7 /* NMSSHSession+LogIn.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5B1B01002F0E4C1700A1D3E7 /* NMSSHSession+LogIn.swift */; };
+		5B1B00022F0E4C1700A1D3E7 /* SSHHostKeyVerifier.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5B1B00002F0E4C1700A1D3E7 /* SSHHostKeyVerifier.swift */; };
 		94465DDA2809491B001DACDF /* NMSSH.xcframework in Frameworks */ = {isa = PBXBuildFile; fileRef = 942E321128093CA600233441 /* NMSSH.xcframework */; };
 		94465DDC28094920001DACDF /* NMSSH.xcframework in Frameworks */ = {isa = PBXBuildFile; fileRef = 942E321128093CA600233441 /* NMSSH.xcframework */; };
 		94465DDD28094920001DACDF /* NMSSH.xcframework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = 942E321128093CA600233441 /* NMSSH.xcframework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
@@ -605,6 +610,7 @@
 		94A77823257BC7E5008FE7B2 /* DirectoryPickerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 94A77822257BC7E5008FE7B2 /* DirectoryPickerView.swift */; };
 		94A77829257BC951008FE7B2 /* DocumentPickerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 94A77828257BC951008FE7B2 /* DocumentPickerView.swift */; };
 		94A7782D257BCEE2008FE7B2 /* getRootDirectory.swift in Sources */ = {isa = PBXBuildFile; fileRef = 94A7782C257BCEE2008FE7B2 /* getRootDirectory.swift */; };
+		5B1B02022F0E4C1700A1D3E7 /* RecoveredFiles.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5B1B02002F0E4C1700A1D3E7 /* RecoveredFiles.swift */; };
 		94A77830257BD680008FE7B2 /* EditorTabs.swift in Sources */ = {isa = PBXBuildFile; fileRef = 94A7782F257BD680008FE7B2 /* EditorTabs.swift */; };
 		94A77831257BD681008FE7B2 /* TerminalTabBar.swift in Sources */ = {isa = PBXBuildFile; fileRef = 94A77830257BD681008FE7B2 /* TerminalTabBar.swift */; };
 		94A77832257BD682008FE7B2 /* TerminalTabBar.swift in Sources */ = {isa = PBXBuildFile; fileRef = 94A77830257BD681008FE7B2 /* TerminalTabBar.swift */; };
@@ -745,7 +751,9 @@
 		9FC03E66291F21BD00DECD1B /* SourceControlError.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9FC03E65291F21BD00DECD1B /* SourceControlError.swift */; };
 		9FC03E67291F21BD00DECD1B /* SourceControlError.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9FC03E65291F21BD00DECD1B /* SourceControlError.swift */; };
 		9FC03E69291F303900DECD1B /* Utilities.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9FC03E68291F303900DECD1B /* Utilities.swift */; };
+		5B1B03012F0E4C1700A1D3E7 /* EraseAllSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5B1B03002F0E4C1700A1D3E7 /* EraseAllSettings.swift */; };
 		9FC03E6A291F303900DECD1B /* Utilities.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9FC03E68291F303900DECD1B /* Utilities.swift */; };
+		5B1B03022F0E4C1700A1D3E7 /* EraseAllSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5B1B03002F0E4C1700A1D3E7 /* EraseAllSettings.swift */; };
 		9FC03E6E291F6EE700DECD1B /* ExplorerEditorListSection.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9FC03E6D291F6EE700DECD1B /* ExplorerEditorListSection.swift */; };
 		9FC03E6F291F6EE700DECD1B /* ExplorerEditorListSection.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9FC03E6D291F6EE700DECD1B /* ExplorerEditorListSection.swift */; };
 		9FC03E71291F6FE000DECD1B /* ExplorerFileTreeSection.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9FC03E70291F6FE000DECD1B /* ExplorerFileTreeSection.swift */; };
@@ -1623,6 +1631,8 @@
 		9438C9A125CBD25F00335E82 /* EditorKeyboardToolBar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EditorKeyboardToolBar.swift; sourceTree = "<group>"; };
 		9441129C28217D6A00A8F1D7 /* TerminalProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TerminalProvider.swift; sourceTree = "<group>"; };
 		944112A0282181E500A8F1D7 /* SFTPTerminalServiceProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SFTPTerminalServiceProvider.swift; sourceTree = "<group>"; };
+		5B1B01002F0E4C1700A1D3E7 /* NMSSHSession+LogIn.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "NMSSHSession+LogIn.swift"; sourceTree = "<group>"; };
+		5B1B00002F0E4C1700A1D3E7 /* SSHHostKeyVerifier.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SSHHostKeyVerifier.swift; sourceTree = "<group>"; };
 		944EEBF02563C381009D77FE /* Code.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Code.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		944EEBF32563C381009D77FE /* CodeApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CodeApp.swift; sourceTree = "<group>"; };
 		944EEBF72563C386009D77FE /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
@@ -1713,6 +1723,7 @@
 		94A77822257BC7E5008FE7B2 /* DirectoryPickerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DirectoryPickerView.swift; sourceTree = "<group>"; };
 		94A77828257BC951008FE7B2 /* DocumentPickerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DocumentPickerView.swift; sourceTree = "<group>"; };
 		94A7782C257BCEE2008FE7B2 /* getRootDirectory.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = getRootDirectory.swift; sourceTree = "<group>"; };
+		5B1B02002F0E4C1700A1D3E7 /* RecoveredFiles.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecoveredFiles.swift; sourceTree = "<group>"; };
 		94A7782F257BD680008FE7B2 /* EditorTabs.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EditorTabs.swift; sourceTree = "<group>"; };
 		94A77830257BD681008FE7B2 /* TerminalTabBar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TerminalTabBar.swift; sourceTree = "<group>"; };
 		94A77831257BDC50008FE7B2 /* SafariView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SafariView.swift; sourceTree = "<group>"; };
@@ -1818,6 +1829,7 @@
 		9FAE499A292F530B00B1B962 /* SourceControlAuxiliaryExtension.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SourceControlAuxiliaryExtension.swift; sourceTree = "<group>"; };
 		9FC03E65291F21BD00DECD1B /* SourceControlError.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SourceControlError.swift; sourceTree = "<group>"; };
 		9FC03E68291F303900DECD1B /* Utilities.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Utilities.swift; sourceTree = "<group>"; };
+		5B1B03002F0E4C1700A1D3E7 /* EraseAllSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EraseAllSettings.swift; sourceTree = "<group>"; };
 		9FC03E6D291F6EE700DECD1B /* ExplorerEditorListSection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExplorerEditorListSection.swift; sourceTree = "<group>"; };
 		9FC03E70291F6FE000DECD1B /* ExplorerFileTreeSection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExplorerFileTreeSection.swift; sourceTree = "<group>"; };
 		9FC03E732920CF1700DECD1B /* Notification.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Notification.swift; sourceTree = "<group>"; };
@@ -1949,6 +1961,8 @@
 			children = (
 				94E6CC7A2806FBAF00939E4F /* SFTPFileSystemProvider.swift */,
 				944112A0282181E500A8F1D7 /* SFTPTerminalServiceProvider.swift */,
+				5B1B01002F0E4C1700A1D3E7 /* NMSSHSession+LogIn.swift */,
+				5B1B00002F0E4C1700A1D3E7 /* SSHHostKeyVerifier.swift */,
 			);
 			path = SFTP;
 			sourceTree = "<group>";
@@ -2091,6 +2105,7 @@
 				94A777A7257ABEBE008FE7B2 /* DirectoryFolderMonitor.swift */,
 				94A777DB257B8C99008FE7B2 /* openFilesApp.swift */,
 				94A7782C257BCEE2008FE7B2 /* getRootDirectory.swift */,
+				5B1B02002F0E4C1700A1D3E7 /* RecoveredFiles.swift */,
 			);
 			path = file;
 			sourceTree = "<group>";
@@ -2123,6 +2138,7 @@
 				94FF336E284348F1003DE5DD /* Code-Bridging-Header.h */,
 				94FF336F284348F1003DE5DD /* CodeUI-Bridging-Header.h */,
 				9FC03E68291F303900DECD1B /* Utilities.swift */,
+				5B1B03002F0E4C1700A1D3E7 /* EraseAllSettings.swift */,
 			);
 			path = Utilities;
 			sourceTree = "<group>";
@@ -3194,6 +3210,7 @@
 				94196943280316C7008AAEB2 /* SafariView.swift in Sources */,
 				945C75E7281587DB00D22B35 /* ExplorerCell.swift in Sources */,
 				94196944280316C7008AAEB2 /* getRootDirectory.swift in Sources */,
+				5B1B02012F0E4C1700A1D3E7 /* RecoveredFiles.swift in Sources */,
 				94A045F5280481A900182275 /* RemoteTypeLabel.swift in Sources */,
 				94A045FF2804853200182275 /* DescriptionText.swift in Sources */,
 				9FC673822AA057F100346FD7 /* PortForwardContainer.swift in Sources */,
@@ -3241,6 +3258,7 @@
 				9434C3F02BA2CCBB00EB1CF6 /* WASMService.swift in Sources */,
 				945D4F592B50F55800DE0DBA /* VimKeyBufferLabel.swift in Sources */,
 				9FC03E6A291F303900DECD1B /* Utilities.swift in Sources */,
+				5B1B03022F0E4C1700A1D3E7 /* EraseAllSettings.swift in Sources */,
 				9419695D280316C7008AAEB2 /* TopBar.swift in Sources */,
 				9419695E280316C7008AAEB2 /* EditorKeyboardToolBar.swift in Sources */,
 				9419695F280316C7008AAEB2 /* NotificationManager.swift in Sources */,
@@ -3306,6 +3324,8 @@
 				949D78862C33DA72006D7480 /* AppExtensionService.swift in Sources */,
 				9FAE4994292D153F00B1B962 /* VideoViewerExtension.swift in Sources */,
 				944112A2282181E500A8F1D7 /* SFTPTerminalServiceProvider.swift in Sources */,
+				5B1B01022F0E4C1700A1D3E7 /* NMSSHSession+LogIn.swift in Sources */,
+				5B1B00022F0E4C1700A1D3E7 /* SSHHostKeyVerifier.swift in Sources */,
 				94196980280316C7008AAEB2 /* URL+relativePath.swift in Sources */,
 				942E320528087FA400233441 /* SearchResultsSection.swift in Sources */,
 				94196981280316C7008AAEB2 /* KeychainItemAccessibility.swift in Sources */,
@@ -3383,6 +3403,7 @@
 				94A77832257BDC50008FE7B2 /* SafariView.swift in Sources */,
 				945C75E6281587DB00D22B35 /* ExplorerCell.swift in Sources */,
 				94A7782D257BCEE2008FE7B2 /* getRootDirectory.swift in Sources */,
+				5B1B02022F0E4C1700A1D3E7 /* RecoveredFiles.swift in Sources */,
 				94A045F4280481A900182275 /* RemoteTypeLabel.swift in Sources */,
 				94A045FE2804853200182275 /* DescriptionText.swift in Sources */,
 				9FC673812AA057F100346FD7 /* PortForwardContainer.swift in Sources */,
@@ -3430,6 +3451,7 @@
 				9434C3EF2BA2CCBB00EB1CF6 /* WASMService.swift in Sources */,
 				945D4F582B50F55800DE0DBA /* VimKeyBufferLabel.swift in Sources */,
 				9FC03E69291F303900DECD1B /* Utilities.swift in Sources */,
+				5B1B03012F0E4C1700A1D3E7 /* EraseAllSettings.swift in Sources */,
 				94D721DF268DA2B8007A63BD /* TopBar.swift in Sources */,
 				9438C9A225CBD25F00335E82 /* EditorKeyboardToolBar.swift in Sources */,
 				94A777BE257B74EE008FE7B2 /* NotificationManager.swift in Sources */,
@@ -3495,6 +3517,8 @@
 				949D78872C33DA72006D7480 /* AppExtensionService.swift in Sources */,
 				9FAE4993292D153F00B1B962 /* VideoViewerExtension.swift in Sources */,
 				944112A1282181E500A8F1D7 /* SFTPTerminalServiceProvider.swift in Sources */,
+				5B1B01012F0E4C1700A1D3E7 /* NMSSHSession+LogIn.swift in Sources */,
+				5B1B00012F0E4C1700A1D3E7 /* SSHHostKeyVerifier.swift in Sources */,
 				949B3CB925DADCB900BC83B5 /* URL+relativePath.swift in Sources */,
 				942E320428087FA400233441 /* SearchResultsSection.swift in Sources */,
 				94F52709259F9B7800337306 /* KeychainItemAccessibility.swift in Sources */,

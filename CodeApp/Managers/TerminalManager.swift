@@ -269,9 +269,11 @@ class TerminalManager: ObservableObject {
 
         // Track the active terminal as the remote terminal when connecting
         if let provider = provider {
-            provider.onDisconnect { [weak self] in
+            provider.onDisconnect { [weak self, weak provider] in
                 DispatchQueue.main.async {
-                    self?.setTerminalServiceProviderForActiveTerminal(nil)
+                    // The next connection may have been made by now
+                    guard let self, self.terminalServiceProvider === provider else { return }
+                    self.detachRemoteTerminal()
                 }
             }
             remoteTerminalId = activeTerminal?.id
@@ -279,6 +281,16 @@ class TerminalManager: ObservableObject {
             remoteTerminalId = nil
         }
         syncRemoteTerminalId()
+    }
+
+    /// Turns the terminal of a remote server back into a local one.
+    func detachRemoteTerminal() {
+        assertMainThread()
+        terminalServiceProvider = nil
+        remoteTerminalId = nil
+        for terminal in terminals where terminal.terminalServiceProvider != nil {
+            terminal.terminalServiceProvider = nil
+        }
     }
 
     var canCreateNewTerminal: Bool {

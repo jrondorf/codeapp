@@ -68,7 +68,7 @@ struct EditorView: View {
                         DirectoryPickerView(
                             type: .directory,
                             onOpen: { url in
-                                App.loadFolder(url: url)
+                                App.confirmAndLoadFolder(url: url)
                                 isSideBarVisible = true
                             })
                     }

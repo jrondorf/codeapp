@@ -195,6 +195,35 @@ struct RemoteContainer: View {
             ).0) ?? ""
     }
 
+    private func makeHostKeyVerifier() -> SSHHostKeyVerifier {
+        SSHHostKeyVerifier { [alertManager] key, status in
+            let isChanged = status == .changed
+            return await alertManager.ask(
+                title: isChanged
+                    ? "remote.host_key.changed \(key.address)"
+                    : "remote.host_key.unknown \(key.address)",
+                message: isChanged
+                    ? "remote.host_key.changed.message \(key.fingerprint)"
+                    : "remote.host_key.unknown.message \(key.fingerprint)",
+                defaultAnswer: false
+            ) { reply in
+                Button(
+                    "remote.host_key.trust_and_connect", role: isChanged ? .destructive : nil
+                ) {
+                    reply(true)
+                }
+                Button("common.cancel", role: .cancel) { reply(false) }
+            }
+        }
+    }
+
+    /// Connecting opens the folder of the server, which closes all editors.
+    private func confirmClosingAllEditors() async throws {
+        guard await App.confirmClosingAllEditors() else {
+            throw AppError.operationCancelledByUser
+        }
+    }
+
     private func connectToHostWithCredentialsUsingJumpHost(
         host: RemoteHost,
         jumpHost: RemoteHost,
@@ -221,7 +250,8 @@ struct RemoteContainer: View {
                         host: hostUrl, authenticationModeForHost: hostAuthenticationMode,
                         jumpServer: jumpHostUrl,
                         authenticationModeForJumpServer: jumpHostAuthenticationMode,
-                        onRequestInteractiveKeyboard: onRequestInteractiveKeyboard
+                        onRequestInteractiveKeyboard: onRequestInteractiveKeyboard,
+                        hostKeyVerifier: makeHostKeyVerifier()
                     ) {
                         error in
                         connectionResultHandler(
@@ -262,7 +292,8 @@ struct RemoteContainer: View {
                     (continuation: CheckedContinuation<Void, Error>) in
                     App.workSpaceStorage.connectToServer(
                         host: hostUrl, authenticationMode: authenticationMode,
-                        onRequestInteractiveKeyboard: onRequestInteractiveKeyboard
+                        onRequestInteractiveKeyboard: onRequestInteractiveKeyboard,
+                        hostKeyVerifier: makeHostKeyVerifier()
                     ) {
                         error in
                         connectionResultHandler(
@@ -280,11 +311,18 @@ struct RemoteContainer: View {
                     RemoteConnectedSection()
                 } else {
                     RemoteListSection(
-                        hosts: hosts, onRemoveHost: onRemoveHost, onConnectToHost: onConnectToHost,
+                        hosts: hosts, onRemoveHost: onRemoveHost,
+                        onConnectToHost: { host in
+                            try await confirmClosingAllEditors()
+                            try await onConnectToHost(host: host)
+                        },
                         onRenameHost: onRenameHost)
                     RemoteCreateSection(
                         hosts: hosts,
-                        onConnectToHostWithCredentials: onConnectToHostWithCredentials,
+                        onConnectToHostWithCredentials: { host, cred in
+                            try await confirmClosingAllEditors()
+                            try await onConnectToHostWithCredentials(host: host, cred: cred)
+                        },
                         onSaveHost: onSaveHost, onSaveCredentialsForHost: onSaveCredentialsForHost)
                 }
 

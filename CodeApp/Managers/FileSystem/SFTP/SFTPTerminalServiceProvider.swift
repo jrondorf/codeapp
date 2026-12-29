@@ -38,56 +38,25 @@ class SFTPTerminalServiceProvider: NSObject, TerminalServiceProvider {
     }
 
     func connect(
-        authentication: RemoteAuthenticationMode
+        host: String, port: Int, authentication: RemoteAuthenticationMode,
+        hostKeyVerifier: SSHHostKeyVerifier
     ) async throws {
-        try await withCheckedThrowingContinuation {
-            (continuation: CheckedContinuation<Void, Error>) in
-            queue.async {
-                self.session.connect()
-                self.session.timeout = 10
-
-                if self.session.isConnected {
-                    switch authentication {
-                    case .plainUsernamePassword(let credentials):
-                        self.session.authenticate(byPassword: credentials.password ?? "")
-
-                    case .inMemorySSHKey(let credentials, let privateKeyContent):
-                        self.session.authenticateBy(
-                            inMemoryPublicKey: nil, privateKey: privateKeyContent,
-                            andPassword: credentials.password)
-
-                    case .inFileSSHKey(let credentials, let _privateKeyURL):
-                        let privateKeyURL =
-                            _privateKeyURL
-                            ?? getRootDirectory().appendingPathComponent(".ssh/id_rsa")
-                        if let privateKeyContent = try? String(contentsOf: privateKeyURL) {
-                            self.session.authenticateBy(
-                                inMemoryPublicKey: nil, privateKey: privateKeyContent,
-                                andPassword: credentials.password)
-                        }
-                    }
-                }
-
-                if !self.session.isAuthorized {
-                    self.session.authenticateByKeyboardInteractive()
-                }
-
-                guard self.session.isConnected && self.session.isAuthorized else {
-                    continuation.resume(throwing: SFTPError.AuthFailure)
-                    return
-                }
-
-                do {
-                    self.session.channel.requestPty = true
-                    self.session.channel.ptyTerminalType = .xterm
-                    try self.session.channel.startShell()
-                } catch {
-                    print("Unable to start shell,", error)
-                    continuation.resume(throwing: SFTPError.UnableToStartShell)
-                    return
-                }
-
-                continuation.resume()
+        let hostKey = try await queue.run {
+            try self.session.connectAndReadHostKey(host: host, port: port)
+        }
+        guard await hostKeyVerifier.isTrusted(hostKey) else {
+            try await queue.run { self.session.disconnect() }
+            throw SFTPError.HostKeyNotTrusted
+        }
+        try await queue.run {
+            try self.session.logIn(authentication: authentication)
+            do {
+                self.session.channel.requestPty = true
+                self.session.channel.ptyTerminalType = .xterm
+                try self.session.channel.startShell()
+            } catch {
+                print("Unable to start shell,", error)
+                throw SFTPError.UnableToStartShell
             }
         }
     }

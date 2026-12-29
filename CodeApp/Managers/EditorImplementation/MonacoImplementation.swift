@@ -24,6 +24,7 @@ class EditorService {
         try? webServer.start(options: [
             GCDWebServerOption_AutomaticallySuspendInBackground: true,
             GCDWebServerOption_Port: EditorService.PORT,
+            GCDWebServerOption_BindToLocalhost: true,
         ])
     }
 }
@@ -321,8 +322,13 @@ extension MonacoImplementation: EditorImplementation {
     }
 
     func renameModel(oldURL: String, updatedURL: String) async {
+        guard let encodedOldURL = oldURL.base64Encoded(),
+            let encodedUpdatedURL = updatedURL.base64Encoded()
+        else {
+            return
+        }
         _ = try? await monacoWebView.evaluateJavaScriptAsync(
-            "renameModel(`\(oldURL)`,`\(updatedURL)`)"
+            "renameModel('\(encodedOldURL)', '\(encodedUpdatedURL)')"
         )
     }
 

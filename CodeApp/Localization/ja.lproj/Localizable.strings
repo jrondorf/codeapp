@@ -578,6 +578,16 @@
 "errors.sftp.auth_failure" = "認証に失敗しました";
 "errors.sftp.failed_to_perform_operation" = "操作に失敗しました";
 "errors.sftp.unable_to_start_shell" = "シェルを開始できません";
+"errors.sftp.host_key_not_trusted" = "サーバーが信頼されなかったため、パスワードは送信されませんでした";
+"errors.keychain.unable_to_erase" = "保存されたパスワードと鍵を消去できませんでした";
+"file.confirm_save_all" = "これらのファイルへの変更を保存しますか？";
+"remote.host_key.unknown %@" = "%@ を信頼しますか？";
+"remote.host_key.unknown.message %@" = "このサーバーへの接続は初めてです。鍵のフィンガープリントは %@ です。不明な場合はサーバー側の値と照合してください。";
+"remote.host_key.changed %@" = "%@ の鍵が変更されました";
+"remote.host_key.changed.message %@" = "第三者がこのサーバーになりすましている可能性があります。鍵が変更されたことを把握している場合のみ続行してください。新しいフィンガープリント: %@";
+"remote.host_key.trust_and_connect" = "信頼して接続";
+"remote.connection_lost" = "サーバーとの接続が切断されました";
+"remote.connection_lost.files_recovered" = "サーバーとの接続が切断されました。未保存のファイルは「Recovered Files」フォルダに保存されました。";
 
 "file.copy" = "コピー..";
 "file.download" = "ダウンロード..";

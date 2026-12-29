@@ -568,6 +568,16 @@
 "errors.sftp.auth_failure" = "身份验证失败";
 "errors.sftp.failed_to_perform_operation" = "无法执行操作";
 "errors.sftp.unable_to_start_shell" = "无法启动 shell";
+"errors.sftp.host_key_not_trusted" = "未信任该服务器，因此未发送密码";
+"errors.keychain.unable_to_erase" = "无法清除已保存的密码和密钥";
+"file.confirm_save_all" = "是否保存对这些文件的更改？";
+"remote.host_key.unknown %@" = "是否信任 %@？";
+"remote.host_key.unknown.message %@" = "您是首次连接到此服务器。其密钥指纹为 %@。如不确定，请与服务器上的指纹进行比对。";
+"remote.host_key.changed %@" = "%@ 的密钥已更改";
+"remote.host_key.changed.message %@" = "可能有人在冒充此服务器。仅当您确定其密钥已更改时才继续。新指纹：%@";
+"remote.host_key.trust_and_connect" = "信任并连接";
+"remote.connection_lost" = "与服务器的连接已断开";
+"remote.connection_lost.files_recovered" = "与服务器的连接已断开。未保存的文件已存放在 Recovered Files 文件夹中。";
 
 "file.copy" = "复制到..";
 "file.download" = "下载到..";

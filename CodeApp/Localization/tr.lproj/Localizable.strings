@@ -576,6 +576,16 @@
 "errors.sftp.auth_failure" = "Kimlik doğrulama hatası";
 "errors.sftp.failed_to_perform_operation" = "İşlem yürütülürken hata oluştu.";
 "errors.sftp.unable_to_start_shell" = "Kabuk başlatılamıyor";
+"errors.sftp.host_key_not_trusted" = "Sunucuya güvenilmedi, bu nedenle parola gönderilmedi";
+"errors.keychain.unable_to_erase" = "Kayıtlı parolalar ve anahtarlar silinemedi";
+"file.confirm_save_all" = "Bu dosyalardaki değişiklikleri kaydetmek istiyor musunuz?";
+"remote.host_key.unknown %@" = "%@ sunucusuna güveniyor musunuz?";
+"remote.host_key.unknown.message %@" = "Bu sunucuya ilk kez bağlanıyorsunuz. Anahtarının parmak izi: %@. Emin değilseniz sunucudaki değerle karşılaştırın.";
+"remote.host_key.changed %@" = "%@ anahtarı değişti";
+"remote.host_key.changed.message %@" = "Birisi bu sunucunun yerine geçiyor olabilir. Yalnızca anahtarın değiştirildiğini biliyorsanız devam edin. Yeni parmak izi: %@";
+"remote.host_key.trust_and_connect" = "Güven ve Bağlan";
+"remote.connection_lost" = "Sunucu bağlantısı kesildi";
+"remote.connection_lost.files_recovered" = "Sunucu bağlantısı kesildi. Kaydedilmemiş dosyalar Recovered Files klasörüne kaydedildi.";
 
 "file.copy" = "Şuraya kopyala...";
 "file.download" = "Şuraya indir...";

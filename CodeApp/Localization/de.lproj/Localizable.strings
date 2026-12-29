@@ -577,6 +577,16 @@
 "errors.sftp.auth_failure" = "Authentifizierungsfehler";
 "errors.sftp.failed_to_perform_operation" = "Fehler beim Ausführen der Operation";
 "errors.sftp.unable_to_start_shell" = "Shell kann nicht gestartet werden";
+"errors.sftp.host_key_not_trusted" = "Dem Server wurde nicht vertraut, daher wurde kein Passwort gesendet";
+"errors.keychain.unable_to_erase" = "Die gespeicherten Passwörter und Schlüssel konnten nicht gelöscht werden";
+"file.confirm_save_all" = "Möchten Sie die Änderungen an diesen Dateien speichern?";
+"remote.host_key.unknown %@" = "Vertrauen Sie %@?";
+"remote.host_key.unknown.message %@" = "Sie verbinden sich zum ersten Mal mit diesem Server. Sein Schlüssel hat den Fingerabdruck %@. Vergleichen Sie ihn mit dem Server, wenn Sie nicht sicher sind.";
+"remote.host_key.changed %@" = "Der Schlüssel von %@ hat sich geändert";
+"remote.host_key.changed.message %@" = "Jemand könnte sich als dieser Server ausgeben. Fahren Sie nur fort, wenn Sie wissen, dass der Schlüssel geändert wurde. Neuer Fingerabdruck: %@";
+"remote.host_key.trust_and_connect" = "Vertrauen und verbinden";
+"remote.connection_lost" = "Die Verbindung zum Server wurde unterbrochen";
+"remote.connection_lost.files_recovered" = "Die Verbindung zum Server wurde unterbrochen. Nicht gespeicherte Dateien wurden im Ordner „Recovered Files“ abgelegt.";
 
 "file.copy" = "Kopieren nach..";
 "file.download" = "Herunterladen auf..";

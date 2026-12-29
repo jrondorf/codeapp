@@ -575,6 +575,16 @@
 "errors.sftp.auth_failure" = "인증 실패";
 "errors.sftp.failed_to_perform_operation" = "작업을 수행하지 못했습니다.";
 "errors.sftp.unable_to_start_shell" = "쉘을 시작할 수 없습니다.";
+"errors.sftp.host_key_not_trusted" = "서버를 신뢰하지 않아 비밀번호를 전송하지 않았습니다";
+"errors.keychain.unable_to_erase" = "저장된 비밀번호와 키를 지울 수 없습니다";
+"file.confirm_save_all" = "이 파일들의 변경 사항을 저장하시겠습니까?";
+"remote.host_key.unknown %@" = "%@을(를) 신뢰하시겠습니까?";
+"remote.host_key.unknown.message %@" = "이 서버에 처음 연결합니다. 서버 키의 지문은 %@입니다. 확실하지 않으면 서버의 값과 비교하세요.";
+"remote.host_key.changed %@" = "%@의 키가 변경되었습니다";
+"remote.host_key.changed.message %@" = "다른 사람이 이 서버로 가장하고 있을 수 있습니다. 키가 변경된 것을 알고 있는 경우에만 계속하세요. 새 지문: %@";
+"remote.host_key.trust_and_connect" = "신뢰하고 연결";
+"remote.connection_lost" = "서버와의 연결이 끊어졌습니다";
+"remote.connection_lost.files_recovered" = "서버와의 연결이 끊어졌습니다. 저장하지 않은 파일은 Recovered Files 폴더에 저장되었습니다.";
 
 "file.copy" = "에게 복사..";
 "file.download" = "다운로드..";

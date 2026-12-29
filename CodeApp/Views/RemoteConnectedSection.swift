@@ -24,7 +24,10 @@ struct RemoteConnectedSection: View {
             }
 
             SideBarButton("Disconnect") {
-                App.workSpaceStorage.disconnect()
+                Task {
+                    guard await App.confirmClosingAllEditors() else { return }
+                    App.workSpaceStorage.disconnect()
+                }
             }
         }
     }

@@ -89,13 +89,12 @@ struct TopBar: View {
                 }
                 Section {
                     Button(role: .destructive) {
-                        App.closeAllEditors()
+                        App.confirmAndCloseAllEditors()
                     } label: {
                         Label("Close All", systemImage: "xmark")
                     }
                     Button(role: .destructive) {
-                        App.loadFolder(url: getRootDirectory())
-                        DispatchQueue.main.async {
+                        App.confirmAndLoadFolder(url: getRootDirectory()) {
                             App.showWelcomeMessage()
                         }
                     } label: {

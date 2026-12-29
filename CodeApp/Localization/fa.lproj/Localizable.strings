@@ -462,6 +462,16 @@
 "errors.sftp.auth_failure" = "شکست در احراز هویت";
 "errors.sftp.failed_to_perform_operation" = "انجام عملیات ناموفق بود";
 "errors.sftp.unable_to_start_shell" = "راه‌اندازی شل (Shell) ممکن نیست";
+"errors.sftp.host_key_not_trusted" = "به سرور اعتماد نشد، بنابراین گذرواژه‌ای ارسال نشد";
+"errors.keychain.unable_to_erase" = "پاک کردن گذرواژه‌ها و کلیدهای ذخیره‌شده ممکن نشد";
+"file.confirm_save_all" = "آیا می‌خواهید تغییرات این فایل‌ها را ذخیره کنید؟";
+"remote.host_key.unknown %@" = "آیا به %@ اعتماد دارید؟";
+"remote.host_key.unknown.message %@" = "این نخستین اتصال شما به این سرور است. اثر انگشت کلید آن %@ است. اگر مطمئن نیستید، آن را با سرور مقایسه کنید.";
+"remote.host_key.changed %@" = "کلید %@ تغییر کرده است";
+"remote.host_key.changed.message %@" = "ممکن است کسی خود را به جای این سرور جا بزند. فقط در صورتی ادامه دهید که می‌دانید کلید آن تغییر کرده است. اثر انگشت جدید: %@";
+"remote.host_key.trust_and_connect" = "اعتماد و اتصال";
+"remote.connection_lost" = "اتصال به سرور قطع شد";
+"remote.connection_lost.files_recovered" = "اتصال به سرور قطع شد. فایل‌های ذخیره‌نشده در پوشه Recovered Files قرار گرفتند.";
 
 "file.copy" = "کپی به…";
 "file.download" = "دانلود به…";
