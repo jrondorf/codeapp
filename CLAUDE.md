@@ -49,7 +49,12 @@ Features in `Extensions/` subclass `CodeAppExtension` and, in `onInitialize(app:
 
 `EditorImplementation` is the protocol; `MonacoImplementation` (WKWebView) is its only implementation. `MainApp.monacoInstance` holds the one instance, which all text tabs share by switching models by URL.
 
-Monaco's web bundle is built in a separate repo (`thebaselab/codeapp-monaco`) and downloaded into `Resources/`; its JS can't be changed here. Swift drives it by evaluating JS and receives events by name in `userContentController`. Some event names are misspelled (`"Crusor Position changed"`) and must match the bundle.
+Monaco's web bundle is built from `Monaco/` (TypeScript, Vite, `@codingame/monaco-vscode-api`: Monaco with the services and extensions of VS Code) and downloaded into `Resources/` as a release of this repository, so a change there reaches the app only after a new release and a new URL in `downloadFrameworks.sh`:
+
+- `cd Monaco && npm ci --ignore-scripts && npm run build && npm test` works on Linux. The test runs the calls of `MonacoImplementation.swift` in a browser, so extend both together. `monaco.yml` also runs it in WebKit 16.4, the oldest that works, and tests the app with the new bundle; `publish-monaco.yml` publishes it.
+- All `@codingame` packages must have the same version. `window.editor` is the visible editor, which in the diff view is the one with the changed text.
+
+Swift drives it by evaluating JS and receives events by name in `userContentController`. Some event names are misspelled (`"Crusor Position changed"`) and must match the bundle.
 
 `EditorOptions` and `TerminalOptions` are persisted as JSON: new fields must be optional or existing users' settings fail to decode.
 
