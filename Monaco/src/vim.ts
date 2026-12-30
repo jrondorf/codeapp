@@ -60,18 +60,27 @@ class VimStatusBarAdpator {
   }
 }
 
+let isVimModeEnabled = false;
+
 export function toggleVimMode(enabled: boolean) {
+  isVimModeEnabled = enabled;
   if (enabled) {
-    if (vimMode) {
-      return;
-    }
-    vimMode = initVimMode(
-      CodeStorage.editor,
-      document.getElementById("vim-status-bar"),
-      VimStatusBarAdpator
-    );
+    attachVimMode();
   } else {
-    vimMode?.dispose();
-    vimMode = null;
+    detachVimMode();
   }
+}
+
+export function attachVimMode() {
+  if (!isVimModeEnabled || vimMode || !CodeStorage.editor) return;
+  vimMode = initVimMode(
+    CodeStorage.editor,
+    document.getElementById("vim-status-bar"),
+    VimStatusBarAdpator as any
+  );
+}
+
+export function detachVimMode() {
+  vimMode?.dispose();
+  vimMode = undefined;
 }

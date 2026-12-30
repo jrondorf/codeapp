@@ -1,11 +1,11 @@
 import * as monaco from "monaco-editor";
 
-export namespace CodeStorage {
-  export let editor: monaco.editor.IStandaloneCodeEditor | undefined =
-    undefined;
-  export let diffEditor: monaco.editor.IStandaloneDiffEditor | undefined =
-    undefined;
-  export let customDarkTheme: any | undefined = undefined;
-  export let customLightTheme: any | undefined = undefined;
-  export let languageClientWebSocket: WebSocket | undefined = undefined;
+interface Storage {
+  editor?: monaco.editor.IStandaloneCodeEditor;
+  diffEditor?: monaco.editor.IStandaloneDiffEditor;
+  customDarkTheme?: any;
+  customLightTheme?: any;
+  languageClientWebSocket?: WebSocket;
 }
+
+export const CodeStorage: Storage = {};

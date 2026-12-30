@@ -3,10 +3,19 @@
  * Licensed under the MIT License. See LICENSE in the package root for license information.
  * ------------------------------------------------------------------------------------------ */
 
-import { defineConfig } from "vite";
-// import path from 'path';
+import { defineConfig, type Plugin } from "vite";
 import vsixPlugin from "@codingame/monaco-vscode-rollup-vsix-plugin";
-import importMetaUrlPlugin from "@codingame/esbuild-import-meta-url-plugin";
+
+// The packages of the extensions contain source maps, which take up half of the bundle
+const removeSourceMaps: Plugin = {
+  name: "remove-source-maps",
+  enforce: "post",
+  generateBundle(_options, bundle) {
+    for (const name of Object.keys(bundle)) {
+      if (name.endsWith(".map")) delete bundle[name];
+    }
+  },
+};
 
 export default defineConfig({
   build: {
@@ -15,7 +24,7 @@ export default defineConfig({
     emptyOutDir: true,
     cssCodeSplit: false,
     sourcemap: false,
-    rollupOptions: {
+    rolldownOptions: {
       output: {
         name: "monaco-textmate",
         exports: "named",
@@ -24,17 +33,10 @@ export default defineConfig({
         },
       },
     },
-    target: "esnext",
+    // Older versions lack syntax that VS Code uses in regular expressions
+    target: "safari16.4",
   },
-  plugins: [vsixPlugin()],
-  optimizeDeps: {
-    esbuildOptions: {
-      plugins: [importMetaUrlPlugin],
-    },
-  },
-  define: {
-    rootDirectory: JSON.stringify(__dirname),
-  },
+  plugins: [vsixPlugin(), removeSourceMaps],
   worker: {
     format: "es",
   },

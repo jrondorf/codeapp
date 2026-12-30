@@ -3,6 +3,56 @@ import { decodeBase64 } from "./utilities";
 import { changeEditorThemeForColorScheme } from "./theme";
 import { computeDiffForURI } from "./diff";
 import { CodeStorage } from "./storage";
+import { getService, IOpenerService } from "@codingame/monaco-vscode-api";
+import { moveUndoHistory } from "./undo";
+import { attachVimMode, detachVimMode } from "./vim";
+
+const commonOptions = {
+  automaticLayout: true,
+  // Without this, WebKit versions that have the EditContext API would not use the
+  // text area that the app looks for
+  editContext: false,
+};
+
+export function createEditor(root: HTMLElement) {
+  CodeStorage.editor = monaco.editor.create(root, {
+    ...commonOptions,
+    theme: "vs-dark",
+    unicodeHighlight: {
+      ambiguousCharacters: false,
+    },
+  });
+  removeKeyboardButton(CodeStorage.editor);
+  applyListeners(CodeStorage.editor);
+  attachVimMode();
+}
+
+/**
+ * The editor that is visible. In the diff view, this is the one with the changed text,
+ * but options and models apply to both sides.
+ */
+export function currentEditor():
+  | monaco.editor.IStandaloneCodeEditor
+  | undefined {
+  const diffEditor = CodeStorage.diffEditor;
+  if (!diffEditor) return CodeStorage.editor;
+  const modifiedEditor =
+    diffEditor.getModifiedEditor() as monaco.editor.IStandaloneCodeEditor;
+  return new Proxy(modifiedEditor, {
+    get(target, property) {
+      const owner: any =
+        property === "updateOptions" || property === "setModel"
+          ? diffEditor
+          : target;
+      const value = owner[property];
+      return typeof value === "function" ? value.bind(owner) : value;
+    },
+  });
+}
+
+function removeKeyboardButton(editor: monaco.editor.ICodeEditor) {
+  editor.getContribution("editor.contrib.iPadShowKeyboard")?.dispose();
+}
 
 let states: { [key: string]: monaco.editor.ICodeEditorViewState } = {};
 
@@ -60,12 +110,7 @@ export function renameModel(base64OldUrl: string, base64NewUrl: string) {
     monaco.Uri.parse(newURL)
   );
 
-  const cm2 = (model2 as any)._commandManager;
-  const cm1 = (model1 as any)._commandManager;
-
-  cm2.currentOpenStackElement = cm1.currentOpenStackElement;
-  cm2.past = cm1.past;
-  cm2.future = cm1.future;
+  moveUndoHistory(model1, model2);
   model1.dispose();
 }
 
@@ -102,6 +147,7 @@ function createEditorRootDOM(): HTMLDivElement | undefined {
 
 function disposeAllEditors() {
   if (CodeStorage.editor) {
+    detachVimMode();
     CodeStorage.editor.dispose();
     CodeStorage.editor = undefined;
   }
@@ -129,18 +175,12 @@ export function switchToDiffView(
       createEditorRootDOM()!,
       {
         enableSplitViewResizing: false,
-        automaticLayout: true,
+        ...commonOptions,
         renderSideBySide: true,
       }
     );
-    CodeStorage.diffEditor
-      .getOriginalEditor()
-      .getContribution("editor.contrib.iPadShowKeyboard")
-      ?.dispose();
-    CodeStorage.diffEditor
-      .getModifiedEditor()
-      .getContribution("editor.contrib.iPadShowKeyboard")
-      ?.dispose();
+    removeKeyboardButton(CodeStorage.diffEditor.getOriginalEditor());
+    removeKeyboardButton(CodeStorage.diffEditor.getModifiedEditor());
     applyListeners(CodeStorage.diffEditor.getOriginalEditor());
     applyListeners(CodeStorage.diffEditor.getModifiedEditor());
   }
@@ -153,6 +193,7 @@ export function switchToDiffView(
   const originalUri = monaco.Uri.parse(originalUrl);
   const modifiedUri = monaco.Uri.parse(modifiedUrl);
 
+  CodeStorage.diffEditor.setModel(null);
   monaco.editor.getModel(originalUri)?.dispose();
   monaco.editor.getModel(modifiedUri)?.dispose();
 
@@ -176,28 +217,12 @@ export function switchToDiffView(
 
 export function switchToNormalView() {
   disposeAllEditors();
-  CodeStorage.editor = monaco.editor.create(createEditorRootDOM()!, {
-    theme: "vs-dark",
-    automaticLayout: true,
-    unicodeHighlight: {
-      ambiguousCharacters: false,
-    },
-  });
-  CodeStorage.editor.getModel()?.dispose();
-  CodeStorage.editor
-    .getContribution("editor.contrib.iPadShowKeyboard")
-    ?.dispose();
-  applyListeners(CodeStorage.editor);
+  createEditor(createEditorRootDOM()!);
+  CodeStorage.editor?.getModel()?.dispose();
 }
 
-export function applyListeners(instance: monaco.editor.IStandaloneCodeEditor) {
+function applyListeners(instance: monaco.editor.ICodeEditor) {
   changeEditorThemeForColorScheme();
-
-  window
-    .matchMedia("(prefers-color-scheme: dark)")
-    .addEventListener("change", (_e) => {
-      changeEditorThemeForColorScheme();
-    });
 
   (window as any).webkit.messageHandlers.toggleMessageHandler.postMessage({
     Event: "Editor Initialising",
@@ -205,7 +230,7 @@ export function applyListeners(instance: monaco.editor.IStandaloneCodeEditor) {
 
   instance.onDidChangeModel((event) => {
     if (!event.newModelUrl || !CodeStorage.editor) return;
-    const newModel = (event.newModelUrl as any)._formatted;
+    const newModel = event.newModelUrl.toString();
 
     if (newModel in states) {
       CodeStorage.editor.restoreViewState(states[newModel]);
@@ -224,12 +249,11 @@ export function applyListeners(instance: monaco.editor.IStandaloneCodeEditor) {
       Column: position.column,
       lineNumber: position.lineNumber,
     });
+  });
 
-    const inputareaElement = document.getElementsByClassName("inputarea")[0];
-    inputareaElement?.addEventListener("focus", (_event) => {
-      (window as any).webkit.messageHandlers.toggleMessageHandler.postMessage({
-        Event: "focus",
-      });
+  instance.onDidFocusEditorText(() => {
+    (window as any).webkit.messageHandlers.toggleMessageHandler.postMessage({
+      Event: "focus",
     });
   });
 
@@ -247,7 +271,7 @@ export function applyListeners(instance: monaco.editor.IStandaloneCodeEditor) {
     const currentModel = instance.getModel();
     if (!currentModel) return;
 
-    const modelPath = (currentModel as any)._associatedResource._formatted;
+    const modelPath = currentModel.uri.toString();
     const originalUri = monaco.Uri.parse("original://" + modelPath);
     if (monaco.editor.getModel(originalUri)) {
       computeDiffForURI(modelPath);
@@ -294,6 +318,12 @@ export function applyListeners(instance: monaco.editor.IStandaloneCodeEditor) {
       endOffset: endOffset,
     });
   });
+}
+
+export async function applyGlobalListeners() {
+  window
+    .matchMedia("(prefers-color-scheme: dark)")
+    .addEventListener("change", changeEditorThemeForColorScheme);
 
   monaco.editor.onDidChangeMarkers((_markers) => {
     (window as any).webkit.messageHandlers.toggleMessageHandler.postMessage({
@@ -306,14 +336,16 @@ export function applyListeners(instance: monaco.editor.IStandaloneCodeEditor) {
     monaco.editor.setModelMarkers(model, "code.app.native", []);
   });
 
-  (
-    instance.getContribution("editor.linkDetector") as any
-  ).openerService._defaultExternalOpener.openExternal = (url: string) => {
-    (window as any).webkit.messageHandlers.toggleMessageHandler.postMessage({
-      Event: "Open URL",
-      url: url,
-    });
-  };
+  const openerService = await getService(IOpenerService);
+  openerService.setDefaultExternalOpener({
+    openExternal: async (url) => {
+      (window as any).webkit.messageHandlers.toggleMessageHandler.postMessage({
+        Event: "Open URL",
+        url: url,
+      });
+      return true;
+    },
+  });
 }
 
 export function goToNextDiff() {

@@ -4,18 +4,27 @@
  * ------------------------------------------------------------------------------------------ */
 
 import * as monaco from "monaco-editor";
-import { initServices } from "monaco-languageclient/vscode/services";
-import getThemeServiceOverride from "@codingame/monaco-vscode-theme-service-override";
+import editorWorker from "monaco-editor/esm/vs/editor/editor.worker.js?worker&url";
+import extensionHostWorker from "@codingame/monaco-vscode-api/workers/extensionHost.worker?worker&url";
+import textMateWorker from "@codingame/monaco-vscode-textmate-service-override/worker?worker&url";
+import {
+  getService,
+  IFileService,
+  initialize,
+} from "@codingame/monaco-vscode-api";
+import "vscode/localExtensionHost";
+import getConfigurationServiceOverride from "@codingame/monaco-vscode-configuration-service-override";
+import getExtensionServiceOverride from "@codingame/monaco-vscode-extensions-service-override";
+import getLanguagesServiceOverride from "@codingame/monaco-vscode-languages-service-override";
+import getQuickAccessServiceOverride from "@codingame/monaco-vscode-quickaccess-service-override";
 import getTextmateServiceOverride from "@codingame/monaco-vscode-textmate-service-override";
-import "@codingame/monaco-vscode-theme-defaults-default-extension";
+import getThemeServiceOverride from "@codingame/monaco-vscode-theme-service-override";
+import { whenReady as whenThemesReady } from "@codingame/monaco-vscode-theme-defaults-default-extension";
 import "@codingame/monaco-vscode-all-language-default-extensions";
 import "@codingame/monaco-vscode-typescript-language-features-default-extension";
 import "@codingame/monaco-vscode-json-language-features-default-extension";
 import "@codingame/monaco-vscode-css-language-features-default-extension";
 import "@codingame/monaco-vscode-html-language-features-default-extension";
-import getExtensionServiceOverride from "@codingame/monaco-vscode-extensions-service-override";
-import getConfigurationServiceOverride from "@codingame/monaco-vscode-configuration-service-override";
-import { useWorkerFactory } from "monaco-editor-wrapper/workerFactory";
 import {
   connectMonacoToLanguageServer,
   disconnectLanguageServer,
@@ -23,11 +32,11 @@ import {
 } from "./languageService";
 import { Uri } from "vscode";
 import { invalidateDecorations, provideOriginalTextForUri } from "./diff";
-// @ts-ignore-error
-import { EditorContributionRegistry } from "vscode/vscode/vs/editor/browser/editorExtensions";
 import { applyBase64AsTheme } from "./theme";
 import {
-  applyListeners,
+  applyGlobalListeners,
+  createEditor,
+  currentEditor,
   goToNextDiff,
   goToPreviousDiff,
   onRequestNewTextModel,
@@ -37,9 +46,8 @@ import {
   switchToDiffView,
   switchToNormalView,
 } from "./common";
-import { CodeStorage } from "./storage";
+import { registerCommands } from "./commands";
 import { toggleVimMode } from "./vim";
-import { workerConfig } from "./utilities";
 
 declare global {
   interface Window {
@@ -89,7 +97,8 @@ export function installInterface() {
   window.monaco = monaco;
 
   // Export Interface to global scope
-  window.editor = CodeStorage.editor;
+  // The editor is replaced when the app shows a diff
+  Object.defineProperty(window, "editor", { get: currentEditor });
   window.setModel = setModel;
   window.onRequestNewTextModel = onRequestNewTextModel;
   window.renameModel = renameModel;
@@ -111,51 +120,48 @@ export function installInterface() {
   window.toggleVimMode = toggleVimMode;
 }
 
-export const configureMonacoWorkers = () => {
-  useWorkerFactory({
-    ignoreMapping: true,
-    workerLoaders: {
-      editorWorkerService: () =>
-        new Worker(
-          new URL(
-            "monaco-editor/esm/vs/editor/editor.worker.js",
-            import.meta.url
-          ),
-          { type: "module" }
-        ),
-    },
-  });
+const workers: { [label: string]: string } = {
+  editorWorkerService: editorWorker,
+  extensionHostWorkerMain: extensionHostWorker,
+  TextMateWorker: textMateWorker,
 };
 
-export const runClient = async () => {
-  await initServices({
-    serviceConfig: {
-      userServices: {
-        ...getThemeServiceOverride(),
-        ...getTextmateServiceOverride(),
-        ...getConfigurationServiceOverride(Uri.file("/workspace")),
-        ...getExtensionServiceOverride(workerConfig),
-      },
-      debugLogging: true,
-    },
-  });
+export const configureMonacoWorkers = () => {
+  window.MonacoEnvironment = {
+    getWorkerUrl: (_moduleId, label) => new URL(workers[label], import.meta.url).toString(),
+    getWorkerOptions: () => ({ type: "module" }),
+  };
+};
 
-  // create monaco editor
-  CodeStorage.editor = monaco.editor.create(
-    document.getElementById("monaco-editor-root")!,
+const workspaceUri = Uri.file("/workspace");
+
+export const runClient = async () => {
+  // Without the override of the model service, features find open files in Monaco's
+  // models. With it, they would read them from the disk, which this page can't do.
+  await initialize(
     {
-      theme: "vs-dark",
-      automaticLayout: true,
-      unicodeHighlight: {
-        ambiguousCharacters: false,
+      ...getConfigurationServiceOverride(),
+      ...getExtensionServiceOverride({ enableWorkerExtensionHost: true }),
+      ...getLanguagesServiceOverride(),
+      ...getQuickAccessServiceOverride(),
+      ...getTextmateServiceOverride(),
+      ...getThemeServiceOverride(),
+    },
+    undefined,
+    {
+      workspaceProvider: {
+        trusted: true,
+        workspace: { folderUri: workspaceUri },
+        open: async () => false,
       },
     }
   );
+  await whenThemesReady();
+  // This folder exists only in memory. VS Code looks for workspaces in it.
+  await (await getService(IFileService)).createFolder(workspaceUri);
 
-  CodeStorage.editor
-    .getContribution("editor.contrib.iPadShowKeyboard")
-    ?.dispose();
-
+  registerCommands();
   installInterface();
-  applyListeners(CodeStorage.editor);
+  await applyGlobalListeners();
+  createEditor(document.getElementById("monaco-editor-root")!);
 };

@@ -77,8 +77,13 @@ curl -OL https://github.com/thebaselab/codeapp-python/releases/download/2024.8.1
 unzip -q python-lsp.zip
 rm -f python-lsp.zip
 
-# monaco editor
-curl -OL https://github.com/thebaselab/codeapp-monaco/releases/download/2025.9.20/monaco-textmate.bundle.zip
+# monaco editor, built from ./Monaco by .github/workflows/monaco.yml
+# That workflow sets MONACO_BUNDLE to test a new build before it is published.
+if [ -n "$MONACO_BUNDLE" ]; then
+    cp "$MONACO_BUNDLE" monaco-textmate.bundle.zip
+else
+    curl -OL https://github.com/thebaselab/codeapp-monaco/releases/download/2025.9.20/monaco-textmate.bundle.zip
+fi
 unzip -q monaco-textmate.bundle.zip
 rm -f monaco-textmate.bundle.zip
 

@@ -88,11 +88,6 @@ class MonacoImplementation: NSObject {
         await monacoWebView.removeUIDropInteraction()
         await configureCustomOptions()
         await configureTheme()
-
-        // Built-in Node.js types
-        await injectTypes(
-            url: Bundle.main.url(forResource: "npm", withExtension: "bundle")!
-                .appendingPathComponent("node_modules/@types"))
     }
 
     private func applyIOS27FocusPatch() async {
@@ -188,41 +183,6 @@ class MonacoImplementation: NSObject {
         _ = try? await monacoWebView.evaluateJavaScriptAsync(js)
         await applyOptions(options: "fontFamily: \"\(fontFamily)\"")
     }
-
-    private func injectTypes(url: URL) async {
-        var files = [URL]()
-        if let enumerator = FileManager.default.enumerator(
-            at: url, includingPropertiesForKeys: [.isRegularFileKey],
-            options: [.skipsHiddenFiles, .skipsPackageDescendants])
-        {
-            for case let fileURL as URL in enumerator {
-                do {
-                    let fileAttributes = try fileURL.resourceValues(forKeys: [.isRegularFileKey])
-                    if fileAttributes.isRegularFile!, fileURL.absoluteString.hasSuffix("d.ts") {
-                        files.append(fileURL)
-                    }
-                } catch { print(error, fileURL) }
-            }
-        }
-        for file in files {
-            guard
-                let encodedContent = try? String(contentsOf: file, encoding: .utf8).base64Encoded()
-            else {
-                continue
-            }
-            var path = file.absoluteString
-            if !file.absoluteString.contains("@types"), file.absoluteString.contains("node_modules")
-            {
-                path = path.replacingOccurrences(of: "node_modules", with: "node_modules/@types")
-            }
-            _ = try? await monacoWebView.evaluateJavaScriptAsync(
-                "monaco.languages.typescript.javascriptDefaults.addExtraLib(decodeURIComponent(escape(window.atob('\(encodedContent)'))),'\(path)')"
-            )
-            _ = try? await monacoWebView.evaluateJavaScriptAsync(
-                "monaco.languages.typescript.typescriptDefaults.addExtraLib(decodeURIComponent(escape(window.atob('\(encodedContent)'))),'\(path)')"
-            )
-        }
-    }
 }
 
 extension MonacoImplementation: WKScriptMessageHandler {
@@ -283,7 +243,7 @@ extension MonacoImplementation: WKScriptMessageHandler {
             let urlString = result["url"] as! String
             delegate?.editorImplementation(onOpenURL: urlString)
         case "vim.mode.change", "vim.keybuffer.set", "vim.visible.set", "vim.close.input",
-            "vim.claer":
+            "vim.clear":
             delegate?.editorImplementation(vimModeEvent: event, userInfo: result)
         case "Language Server Connection Dropped":
             let languageIdentifier = result["languageIdentifier"] as! String

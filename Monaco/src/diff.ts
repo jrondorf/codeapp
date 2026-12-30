@@ -1,10 +1,8 @@
 import * as monaco from "monaco-editor";
-import { URI } from "vscode/vscode/vs/base/common/uri";
 import {
-  // @ts-ignore-error
   DiffComputer,
   IChange,
-} from "vscode/vscode/vs/editor/common/diff/legacyLinesDiffComputer";
+} from "@codingame/monaco-vscode-api/vscode/vs/editor/common/diff/legacyLinesDiffComputer";
 import { decodeBase64 } from "./utilities";
 import { CodeStorage } from "./storage";
 
@@ -19,8 +17,8 @@ async function computeDirtyDiff(
   modifiedUrl: string,
   ignoreTrimWhitespace: boolean
 ): Promise<IChange[] | null> {
-  const original = monaco.editor.getModel(URI.parse(originalUrl));
-  const modified = monaco.editor.getModel(URI.parse(modifiedUrl));
+  const original = monaco.editor.getModel(monaco.Uri.parse(originalUrl));
+  const modified = monaco.editor.getModel(monaco.Uri.parse(modifiedUrl));
   if (!original || !modified) {
     return null;
   }

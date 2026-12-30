@@ -1,0 +1,123 @@
+name: Monaco editor
+# Builds the page of the editor from ./Monaco, and tests it in browsers and in the app. Uses no secrets
+# and publishes nothing except workflow artifacts (see publish-monaco.yml).
+on:
+  workflow_dispatch:
+  push:
+    branches-ignore: [main]
+    paths:
+      - .github/workflows/monaco.yml
+      - Monaco/**
+
+permissions:
+  contents: read
+
+concurrency:
+  group: monaco-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build and test in browsers
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: Monaco
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Build
+        run: |
+          npm ci --ignore-scripts
+          npm run build
+          zip -qr ../monaco-textmate.bundle.zip monaco-textmate.bundle
+          du -sh monaco-textmate.bundle
+          sha256sum ../monaco-textmate.bundle.zip
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: monaco-textmate.bundle
+          path: monaco-textmate.bundle.zip
+
+      - name: Install browsers
+        run: |
+          npm install --no-save --ignore-scripts playwright@1.66.1
+          npx playwright install --with-deps chromium webkit
+
+      - name: Test in Chromium
+        run: npm test -- monaco-textmate.bundle chromium
+
+      - name: Test in WebKit
+        if: ${{ !cancelled() }}
+        run: npm test -- monaco-textmate.bundle webkit
+
+  oldest-webkit:
+    name: Test in WebKit 16.4
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    container: mcr.microsoft.com/playwright:v1.33.0-jammy
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: monaco-textmate.bundle
+
+      - name: Test
+        # The browsers belong to the user that built the image
+        env:
+          HOME: /root
+        run: |
+          python3 -m zipfile -e monaco-textmate.bundle.zip .
+          npm install --no-save --ignore-scripts --prefix Monaco/tests playwright@1.33.0
+          node Monaco/tests/editor.test.cjs monaco-textmate.bundle webkit
+
+  app-tests:
+    name: App tests with new editor
+    needs: build
+    runs-on: macos-26
+    timeout-minutes: 90
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.2.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: monaco-textmate.bundle
+
+      - name: Download frameworks
+        run: MONACO_BUNDLE="$PWD/monaco-textmate.bundle.zip" sh ./downloadFrameworks.sh
+
+      - name: Run tests
+        run: |
+          xcodebuild test \
+            -project Code.xcodeproj \
+            -scheme "Code UI" \
+            -destination "platform=iOS Simulator,name=iPad (A16),OS=26.2" \
+            -parallel-testing-enabled NO \
+            -resultBundlePath "$RUNNER_TEMP/result.xcresult"
+
+      - name: Print test failures
+        if: failure()
+        run: xcrun xcresulttool get test-results summary --path "$RUNNER_TEMP/result.xcresult"
+
+      - name: Upload result bundle
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: xcresult-monaco
+          path: ${{ runner.temp }}/result.xcresult
+          if-no-files-found: ignore

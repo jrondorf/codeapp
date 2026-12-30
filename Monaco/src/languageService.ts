@@ -1,17 +1,31 @@
-import { MonacoLanguageClient } from "monaco-languageclient";
 import {
   WebSocketMessageReader,
   WebSocketMessageWriter,
   toSocket,
 } from "vscode-ws-jsonrpc";
 import {
+  BaseLanguageClient,
   CloseAction,
   ErrorAction,
+  LanguageClientOptions,
   MessageTransports,
-} from "vscode-languageclient";
+} from "vscode-languageclient/browser";
 import { CodeStorage } from "./storage";
 import { Uri } from "vscode";
 import { decodeBase64 } from "./utilities";
+
+class WebSocketLanguageClient extends BaseLanguageClient {
+  constructor(
+    private readonly transports: MessageTransports,
+    options: LanguageClientOptions
+  ) {
+    super("app", "Language Client", options);
+  }
+
+  protected override async createMessageTransports() {
+    return this.transports;
+  }
+}
 
 function languageServerConnectionDidDrop(languageIdentifier: string) {
   (window as any).webkit.messageHandlers.toggleMessageHandler.postMessage({
@@ -75,28 +89,19 @@ const createLanguageClient = (
   transports: MessageTransports,
   languageIdentifier: string,
   workspaceUri: string
-): MonacoLanguageClient => {
-  return new MonacoLanguageClient({
-    name: "Sample Language Client",
-    clientOptions: {
-      // use a language id as a document selector
-      documentSelector: [languageIdentifier],
-      // disable the default error handler
-      errorHandler: {
-        error: () => ({ action: ErrorAction.Continue }),
-        closed: () => ({ action: CloseAction.DoNotRestart }),
-      },
-      workspaceFolder: {
-        index: 0,
-        name: "workspace",
-        uri: Uri.parse(workspaceUri),
-      },
+): WebSocketLanguageClient => {
+  return new WebSocketLanguageClient(transports, {
+    // use a language id as a document selector
+    documentSelector: [languageIdentifier],
+    // disable the default error handler
+    errorHandler: {
+      error: () => ({ action: ErrorAction.Continue }),
+      closed: () => ({ action: CloseAction.DoNotRestart }),
     },
-    // create a language client connection from the JSON RPC connection on demand
-    connectionProvider: {
-      get: () => {
-        return Promise.resolve(transports);
-      },
+    workspaceFolder: {
+      index: 0,
+      name: "workspace",
+      uri: Uri.parse(workspaceUri),
     },
   });
 };
