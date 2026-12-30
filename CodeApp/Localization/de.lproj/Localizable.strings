@@ -7,7 +7,7 @@
 */
 
 "Welcome Message" =
-"# Code App
+"# Shibui IDE
 ##### **v1.12.5 (November 2026)**
 #### Start
 [Neue Datei](https://thebaselab.com/code/newfile)
@@ -463,7 +463,7 @@
 "Welcome" = "Willkommen";
 "Licenses" = "Lizenzen";
 "Version" = "Ausführung";
-"Code App by thebaselab" = "Code App von thebaselab";
+"Based on Code App by thebaselab" = "Basiert auf Code App von thebaselab";
 "Themes" = "Themen";
 "Read-only Mode" = "schreibgeschützter Modus";
 "Show Welcome Page" = "Begrüßungsseite anzeigen";
@@ -534,12 +534,10 @@
 "settings.editor.vim.enabled" = "Vim aktiviert";
 "settings.explorer.confirm_before_delete" = "Bestätigen Sie vor dem Löschen";
 "settings.explorer.show_hidden_files" = "Versteckte Dateien anzeigen";
-"settings.runestone.editor" = "Runestone Editor";
-"settings.runestone.editor.notes" = "Runestone ist ein Editor mit nativer Textauswahlunterstützung. Einige Funktionen sind in diesem Modus nicht verfügbar.";
 "settings.terminal.font" = "Schriftart";
 "settings.language_service" = "Sprachdienst";
 "settings.language_service.enable" = "Sprachdienst aktivieren";
-"settings.language_service.notes" = "Der Sprachdienst bietet Autovervollständigung, statische Codeanalyse und andere Sprachfunktionen. Diese Funktion ist derzeit für Python und Java verfügbar.";
+"settings.language_service.notes" = "Der Sprachdienst bietet Autovervollständigung, statische Codeanalyse und andere Sprachfunktionen. Diese Funktion ist derzeit für Python verfügbar.";
 "settings.about.change_app_language" = "App-Sprache ändern";
 
 "panels.no_panel_selected" = "Kein Panel ausgewählt";
@@ -579,6 +577,16 @@
 "errors.sftp.auth_failure" = "Authentifizierungsfehler";
 "errors.sftp.failed_to_perform_operation" = "Fehler beim Ausführen der Operation";
 "errors.sftp.unable_to_start_shell" = "Shell kann nicht gestartet werden";
+"errors.sftp.host_key_not_trusted" = "Dem Server wurde nicht vertraut, daher wurde kein Passwort gesendet";
+"errors.keychain.unable_to_erase" = "Die gespeicherten Passwörter und Schlüssel konnten nicht gelöscht werden";
+"file.confirm_save_all" = "Möchten Sie die Änderungen an diesen Dateien speichern?";
+"remote.host_key.unknown %@" = "Vertrauen Sie %@?";
+"remote.host_key.unknown.message %@" = "Sie verbinden sich zum ersten Mal mit diesem Server. Sein Schlüssel hat den Fingerabdruck %@. Vergleichen Sie ihn mit dem Server, wenn Sie nicht sicher sind.";
+"remote.host_key.changed %@" = "Der Schlüssel von %@ hat sich geändert";
+"remote.host_key.changed.message %@" = "Jemand könnte sich als dieser Server ausgeben. Fahren Sie nur fort, wenn Sie wissen, dass der Schlüssel geändert wurde. Neuer Fingerabdruck: %@";
+"remote.host_key.trust_and_connect" = "Vertrauen und verbinden";
+"remote.connection_lost" = "Die Verbindung zum Server wurde unterbrochen";
+"remote.connection_lost.files_recovered" = "Die Verbindung zum Server wurde unterbrochen. Nicht gespeicherte Dateien wurden im Ordner „Recovered Files“ abgelegt.";
 
 "file.copy" = "Kopieren nach..";
 "file.download" = "Herunterladen auf..";
@@ -590,8 +598,6 @@
 "file.upload" = "Hochladen";
 
 "actions.new_window" = "Neues Fenster";
-"actions.switch_to_monaco_editor" = "Zu Monaco-Editor wechseln";
-"actions.switch_to_runestone_editor" = "Zu Runestone-Editor wechseln";
 
 "remote.connecting" = "Verbindung zum Host herstellen";
 "remote.connected" = "Erfolgreich verbunden";
@@ -670,12 +676,6 @@
 "source_control.message_command_enter_to_commit" = "Nachricht (⌘Enter zum committen)";
 
 "panel.problems.no_problems_detected" = "keine Probleme im Arbeitsbereich erkannt.";
-"panel.execution.press_play_to_execute_code" = "Drücken Sie die Wiedergabetaste, um den Code auszuführen. Die Programmeingabe muss vor der Ausführung ausgefüllt werden.";
-"panel.execution.program_input" = "Programmeingabe..";
-"panel.execution.input" = "Eingabe";
-"panel.execution.output" = "Ausgabe";
-"panel.execution.split_view" = "Split View";
-"panel.execution.title" = "Ausführung";
 
 "local.execution.title" = "Lokale Ausführung";
 

@@ -38,7 +38,8 @@ class wasmWebViewDelegate: NSObject, WKNavigationDelegate, WKScriptMessageHandle
             // NSLog("Could not convert Javascript message: \(message.body)")
             return
         }
-        // Make sure we're acting on the right session here:
+        // The streams of a program are closed after it ended
+        guard currentWasmExecution != nil else { return }
         if cmd.hasPrefix("print:") {
             // print result of JS file:
             var string = cmd
@@ -71,6 +72,10 @@ class wasmWebViewDelegate: NSObject, WKNavigationDelegate, WKScriptMessageHandle
         // NSLog("prompt: \(prompt)")
         let title = arguments[0]
         if title == "libc" {
+            guard currentWasmExecution != nil else {
+                completionHandler("-1")
+                return
+            }
             // Make sure we are on the right iOS session. This resets the current working directory.
             ios_switchSession("wasm")
             ios_setContext(UnsafeMutableRawPointer(mutating: "wasm".toCString()))
@@ -534,23 +539,103 @@ class WasmWebView: WKWebView {
             wasmWebView.load(request)
         }
     }
+
+    /// Calls `completion` on the main thread once the page can run a program, or with `false` if it
+    /// can't be loaded. Loads the page again if needed, because the system can end the process of the
+    /// page at any time.
+    fileprivate func waitForWorker(
+        for execution: WasmExecution, attempt: Int = 0, completion: @escaping (Bool) -> Void
+    ) {
+        evaluateJavaScript("typeof executeWebAssembly == 'function'") { result, _ in
+            guard currentWasmExecution === execution else { return }
+            if result as? Bool == true {
+                completion(true)
+                return
+            }
+            guard attempt < 120 else {
+                completion(false)
+                return
+            }
+            if !self.isLoading || attempt % 40 == 39 {
+                self.loadWorker()
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) {
+                self.waitForWorker(for: execution, attempt: attempt + 1, completion: completion)
+            }
+        }
+    }
 }
 
 var wasmWebView = WasmWebView()
 
-var javascriptRunning = false  // We can't execute JS while we are already executing JS.
-private var wasmExecutionCompletion: DispatchSemaphore?
+private final class WasmExecution {
+    /// The terminal that started the program, or `nil` if a script did.
+    let sessionIdentifier: String?
+    let completed = DispatchSemaphore(value: 0)
+    var isCancelled = false
+
+    init(sessionIdentifier: String?) {
+        self.sessionIdentifier = sessionIdentifier
+    }
+}
+
+private let wasmExecutionLock = NSLock()
+/// The program that is running. The page can only run one at a time. Protected by the lock.
+private var wasmExecution: WasmExecution?
+
+private var currentWasmExecution: WasmExecution? {
+    wasmExecutionLock.lock()
+    defer { wasmExecutionLock.unlock() }
+    return wasmExecution
+}
+
+/// Returns `nil` if another program is running.
+private func startWasmExecution(sessionIdentifier: String?) -> WasmExecution? {
+    wasmExecutionLock.lock()
+    defer { wasmExecutionLock.unlock() }
+    guard wasmExecution == nil else { return nil }
+    let execution = WasmExecution(sessionIdentifier: sessionIdentifier)
+    wasmExecution = execution
+    return execution
+}
+
+/// Returns `false` if it has already ended.
+@discardableResult
+private func endWasmExecution(_ execution: WasmExecution) -> Bool {
+    wasmExecutionLock.lock()
+    defer { wasmExecutionLock.unlock() }
+    guard wasmExecution === execution else { return false }
+    wasmExecution = nil
+    execution.completed.signal()
+    return true
+}
+
+/// Whether the terminal with this identifier started the program that is running. A program that was
+/// started by a script counts for all terminals, because `sh` has a session of its own.
+func isWasmRunning(inSession identifier: String) -> Bool {
+    guard let execution = currentWasmExecution else { return false }
+    return execution.sessionIdentifier == nil || execution.sessionIdentifier == identifier
+}
 
 func cancelWasmExecution() {
-    javascriptRunning = false
-    wasmExecutionCompletion?.signal()
+    guard let execution = currentWasmExecution else { return }
+    execution.isCancelled = true
+    DispatchQueue.main.async {
+        wasmWebView.evaluateJavaScript("cancelWebAssembly()")
+    }
+    DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
+        if endWasmExecution(execution) {
+            // The page did not react
+            wasmWebView.loadWorker()
+        }
+    }
 }
 
 // copies of thread_std*, used when inside a sub-thread, for example executing webAssembly
 private var thread_stdin_copy: UnsafeMutablePointer<FILE>? = nil
 private var thread_stdout_copy: UnsafeMutablePointer<FILE>? = nil
 private var thread_stderr_copy: UnsafeMutablePointer<FILE>? = nil
-private var stdout_active = false
+/// Input for the running program. Only used on the main thread.
 var stdinString: String = ""
 
 private func executeWebAssembly(arguments: [String]?) -> Int32 {
@@ -558,16 +643,6 @@ private func executeWebAssembly(arguments: [String]?) -> Int32 {
     guard arguments!.count >= 2 else { return -1 }  // There must be at least one command
     // copy arguments:
     let command = arguments![1]
-    var argumentString = "["
-    for c in 1...arguments!.count - 1 {
-        if let argument = arguments?[c] {
-            // replace quotes and backslashes in arguments:
-            let sanitizedArgument = argument.replacingOccurrences(of: "\\", with: "\\\\")
-                .replacingOccurrences(of: "\"", with: "\\\"")
-            argumentString = argumentString + " \"" + sanitizedArgument + "\","
-        }
-    }
-    argumentString = argumentString + "]"
     // async functions don't work in WKWebView (so, no fetch, no WebAssembly.instantiateStreaming)
     // Instead, we load the file in swift and send the base64 version to JS
     let currentDirectory = FileManager().currentDirectoryPath
@@ -577,75 +652,86 @@ private func executeWebAssembly(arguments: [String]?) -> Int32 {
         return -1
     }
     let localEnvironment = environmentAsArray()
-    var environmentAsJSDictionary = "{"
+    var environment: [String: String] = [:]
     if localEnvironment != nil {
         for variable in localEnvironment! {
             if let envVar = variable as? String {
-                // Let's not carry environment variables with quotes:
-                if envVar.contains("\"") {
-                    continue
-                }
-                let components = envVar.components(separatedBy: "=")
-                if components.count == 0 {
-                    continue
-                }
-                let name = components[0]
-                var value = envVar
-                value.removeFirst(name.count + 1)
-                environmentAsJSDictionary += "\"" + name + "\"" + ":" + "\"" + value + "\",\n"
+                let components = envVar.split(
+                    separator: "=", maxSplits: 1, omittingEmptySubsequences: false)
+                guard components.count == 2 else { continue }
+                environment[String(components[0])] = String(components[1])
             }
         }
     }
-    environmentAsJSDictionary += "}"
-    let base64string = buffer.base64EncodedString()
-    let javascript =
-        "return await executeWebAssembly(\"\(base64string)\", " + argumentString + ", \""
-        + currentDirectory
-        + "\", \(ios_isatty(STDIN_FILENO)), " + environmentAsJSDictionary + ")"
-    if javascriptRunning {
+    let programArguments: [String: Any] = [
+        "program": buffer.base64EncodedString(),
+        "programArguments": Array(arguments!.dropFirst()),
+        "directory": currentDirectory,
+        "isTerminal": Int(ios_isatty(STDIN_FILENO)),
+        "environment": environment,
+    ]
+    // Set by Executor
+    let session = ios_getContext().map { String(cString: $0.assumingMemoryBound(to: CChar.self)) }
+    let isTerminal = session?.hasPrefix(Executor.defaultSessionIdentifier) ?? false
+    guard let execution = startWasmExecution(sessionIdentifier: isTerminal ? session : nil) else {
         fputs(
             "We can't execute webAssembly while we are already executing webAssembly.",
             thread_stderr)
         return -1
     }
-    stdinString = ""
-    let executionCompleted = DispatchSemaphore(value: 0)
-    wasmExecutionCompletion = executionCompleted
-    javascriptRunning = true
     var errorCode: Int32 = 0
     thread_stdin_copy = thread_stdin
     thread_stdout_copy = thread_stdout
     thread_stderr_copy = thread_stderr
+    func fail(_ message: String) {
+        fputs("wasm: \(message)\n", thread_stderr_copy)
+        errorCode = 1
+        endWasmExecution(execution)
+    }
     DispatchQueue.main.async {
-        wasmWebView.callAsyncJavaScript(javascript, arguments: [:], in: nil, in: .page) {
-            result in
-            let result = try? result.get()
-
-            if result != nil {
-                // executeWebAssembly sends back stdout and stderr as two Strings:
-                if let array = result! as? NSMutableArray {
-                    if let code = array[0] as? Int32 {
-                        // return value from program
-                        errorCode = code
+        stdinString = ""
+        wasmWebView.waitForWorker(for: execution) { isReady in
+            guard isReady else {
+                fail("The page that runs programs could not be loaded.")
+                return
+            }
+            guard !execution.isCancelled else {
+                endWasmExecution(execution)
+                return
+            }
+            wasmWebView.callAsyncJavaScript(
+                """
+                return await executeWebAssembly(
+                    program, programArguments, directory, isTerminal, environment)
+                """, arguments: programArguments, in: nil, in: .page
+            ) { result in
+                guard currentWasmExecution === execution else { return }
+                switch result {
+                case .success(let value):
+                    // executeWebAssembly sends back stdout and stderr as two Strings:
+                    if let array = value as? NSMutableArray {
+                        if let code = array[0] as? Int32 {
+                            // return value from program
+                            errorCode = code
+                        }
+                        if let errorMessage = array[1] as? String {
+                            // webAssembly compile error:
+                            fputs(errorMessage, thread_stderr_copy)
+                        }
+                    } else if let string = value as? String {
+                        fputs(string, thread_stdout_copy)
                     }
-                    if let errorMessage = array[1] as? String {
-                        // webAssembly compile error:
-                        fputs(errorMessage, thread_stderr_copy)
-                    }
-                } else if let string = result! as? String {
-                    fputs(string, thread_stdout_copy)
+                    endWasmExecution(execution)
+                case .failure(let error):
+                    fail(error.localizedDescription)
                 }
             }
-            javascriptRunning = false
-            executionCompleted.signal()
         }
     }
-    executionCompleted.wait()
-    if wasmExecutionCompletion === executionCompleted {
-        wasmExecutionCompletion = nil
-    }
+    execution.completed.wait()
     if thread_stdout != nil { fflush(thread_stdout) }
     if thread_stderr != nil { fflush(thread_stderr) }
     fputs("\n", thread_stdout_copy)
-    return errorCode
+    // The usual code of a program that was stopped with Ctrl+C
+    return execution.isCancelled ? 130 : errorCode
 }

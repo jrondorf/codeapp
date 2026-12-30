@@ -7,7 +7,7 @@
 */
 
 "Welcome Message" =
-"# Code App
+"# Shibui IDE
 ##### **v1.12.5 (Kasım 2026)**
 #### Başlangıç
 [Yeni Dosya](https://thebaselab.com/code/newfile)
@@ -462,7 +462,7 @@
 
 "Welcome" = "Hoş Geldin";
 "Licenses" = "Lisanslar";
-"Code App by thebaselab" = "Code App, thebaselab tarafından";
+"Based on Code App by thebaselab" = "thebaselab'ın Code App uygulamasına dayanır";
 "Themes" = "Temalar";
 "Read-only Mode" = "Satır Oku Modu";
 "Show Welcome Page" = "Başlangıç Sayfasını Göster";
@@ -533,12 +533,10 @@
 "settings.editor.vim.enabled" = "Vim Etkinleştirildi";
 "settings.explorer.confirm_before_delete" = "Silmeden önce onaylayın";
 "settings.explorer.show_hidden_files" = "Gizli Dosyaları Göster";
-"settings.runestone.editor" = "Runestone Editor";
-"settings.runestone.editor.notes" = "Runestone, yerleşik metin seçme desteğine sahip bir editördür. Bu modda bazı özellikler kullanılamaz.";
 "settings.terminal.font" = "Font";
 "settings.language_service" = "Dil Servisi";
 "settings.language_service.enable" = "Dil Servisini Etkinleştir";
-"settings.language_service.notes" = "Dil servisi; otomatik tamamlama, statik kod analizi ve diğer dil özelliklerini sunar. Bu özellik şu anda Python ve Java için kullanılabilir.";
+"settings.language_service.notes" = "Dil servisi; otomatik tamamlama, statik kod analizi ve diğer dil özelliklerini sunar. Bu özellik şu anda Python için kullanılabilir.";
 "settings.about.change_app_language" = "Uygulama Dilini Değiştir";
 
 "panels.no_panel_selected" = "Panel seçilmedi";
@@ -578,6 +576,16 @@
 "errors.sftp.auth_failure" = "Kimlik doğrulama hatası";
 "errors.sftp.failed_to_perform_operation" = "İşlem yürütülürken hata oluştu.";
 "errors.sftp.unable_to_start_shell" = "Kabuk başlatılamıyor";
+"errors.sftp.host_key_not_trusted" = "Sunucuya güvenilmedi, bu nedenle parola gönderilmedi";
+"errors.keychain.unable_to_erase" = "Kayıtlı parolalar ve anahtarlar silinemedi";
+"file.confirm_save_all" = "Bu dosyalardaki değişiklikleri kaydetmek istiyor musunuz?";
+"remote.host_key.unknown %@" = "%@ sunucusuna güveniyor musunuz?";
+"remote.host_key.unknown.message %@" = "Bu sunucuya ilk kez bağlanıyorsunuz. Anahtarının parmak izi: %@. Emin değilseniz sunucudaki değerle karşılaştırın.";
+"remote.host_key.changed %@" = "%@ anahtarı değişti";
+"remote.host_key.changed.message %@" = "Birisi bu sunucunun yerine geçiyor olabilir. Yalnızca anahtarın değiştirildiğini biliyorsanız devam edin. Yeni parmak izi: %@";
+"remote.host_key.trust_and_connect" = "Güven ve Bağlan";
+"remote.connection_lost" = "Sunucu bağlantısı kesildi";
+"remote.connection_lost.files_recovered" = "Sunucu bağlantısı kesildi. Kaydedilmemiş dosyalar Recovered Files klasörüne kaydedildi.";
 
 "file.copy" = "Şuraya kopyala...";
 "file.download" = "Şuraya indir...";
@@ -589,8 +597,6 @@
 "file.upload" = "Yükle";
 
 "actions.new_window" = "Yeni Pencere";
-"actions.switch_to_monaco_editor" = "Monaco Editörüne Geç";
-"actions.switch_to_runestone_editor" = "Runestone Editörüne geçin";
 
 "remote.connecting" = "Ana bilgisayara bağlanılıyor";
 "remote.connected" = "Başarıyla bağlandı";
@@ -669,12 +675,6 @@
 "source_control.message_command_enter_to_commit" = "Mesaj (işleme için ⌘Enter)";
 
 "panel.problems.no_problems_detected" = "Çalışma alanında sorun tespit edilmedi.";
-"panel.execution.press_play_to_execute_code" = "Kodu çalıştırmak için oynat düğmesine basın. Program girdisi çalıştırmadan önce doldurulmalıdır.";
-"panel.execution.program_input" = "Program girdisi..";
-"panel.execution.input" = "Girdi";
-"panel.execution.output" = "Çıktı";
-"panel.execution.split_view" = "Bölünmüş görünüm";
-"panel.execution.title" = "Çalıştırma";
 
 "local.execution.title" = "Yerel çalıştırma";
 

@@ -39,6 +39,11 @@ public struct Diff {
 		public var oldFile: File?
 		public var newFile: File?
 
+		/// The path of the file, which is the previous one if the file no longer exists.
+		public var path: String? {
+			newFile?.path ?? oldFile?.path
+		}
+
 		public init(_ delta: git_diff_delta) {
 			self.status = Status(rawValue: UInt32(git_diff_status_char(delta.status)))
 			self.flags = Flags(rawValue: delta.flags)
@@ -53,10 +58,13 @@ public struct Diff {
 		public var size: Int64
 		public var flags: Flags
 
-		public init(_ diffFile: git_diff_file) {
+		/// Returns `nil` if this side of the difference has no file.
+		public init?(_ diffFile: git_diff_file) {
+			guard let path = diffFile.path else {
+				return nil
+			}
 			self.oid = OID(diffFile.id)
-			let path = diffFile.path
-			self.path = path.map(String.init(cString:))!
+			self.path = String(cString: path)
             self.size = Int64(diffFile.size)
 			self.flags = Flags(rawValue: diffFile.flags)
 		}

@@ -1,0 +1,53 @@
+name: Publish OpenSSL libraries
+# Publishes libraries that were built and tested by openssl-libraries.yml as a GitHub release, so that
+# downloadFrameworks.sh has a permanent URL.
+# To publish another build, update the values under `env`. An existing release is never replaced.
+on:
+  push:
+    branches-ignore: [main]
+    paths: [".github/workflows/publish-openssl.yml"]
+
+permissions:
+  actions: read
+  contents: write
+
+env:
+  OPENSSL_VERSION: 3.5.10
+  # The "OpenSSL libraries" run that built and tested the libraries, and the checksum it printed.
+  RUN_ID: 52606251936
+  SHA256: b141cc5637940704342896167a9fda266641d8af8d92e5088d7420ad622d3c2a
+
+jobs:
+  publish:
+    name: Publish release
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Download and verify
+        run: |
+          gh run download "$RUN_ID" --name openssl-libraries
+          echo "$SHA256  openssl-libraries.zip" | sha256sum --check
+
+      - name: Create release
+        run: |
+          cat > notes.md <<EOF
+          Libraries for iOS 14 and later (arm64 devices, arm64 and x86_64 simulators) that use OpenSSL $OPENSSL_VERSION:
+          OpenSSL, libssh2, libgit2, NMSSH, curl and ssh.
+
+          - Built from source by .github/scripts/build-openssl.sh
+          - Build log: https://github.com/$GH_REPO/actions/runs/$RUN_ID
+          - SHA-256: \`$SHA256\`
+
+          The full app was built for devices with this build. The app's tests passed in the iOS 26.2 simulator with
+          run 52577031682, which only differs in the debug symbols of NMSSH. Not yet tested on a physical device.
+
+          The licenses are part of the archive.
+          EOF
+          gh release create "openssl-$OPENSSL_VERSION-ios" openssl-libraries.zip \
+            --target "$GITHUB_SHA" \
+            --title "Libraries with OpenSSL $OPENSSL_VERSION for iOS" \
+            --notes-file notes.md \
+            --latest=false

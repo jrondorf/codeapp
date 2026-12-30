@@ -5,6 +5,7 @@
 //  Created by Ken Chung on 1/2/2023.
 //
 
+import SwiftGit2
 import SwiftUI
 import XCTest
 
@@ -152,6 +153,26 @@ final class NpmScriptParsingTests: XCTestCase {
         XCTAssertEqual(
             words.map(\.value), ["vite", "--host", "0.0.0.0", "--base", "my dir", "a b"])
         XCTAssertFalse(words.contains(where: \.needsShell))
+    }
+
+    func testNativeProgramsAreNotNodeScripts() throws {
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        addTeardownBlock { try? FileManager.default.removeItem(at: directory) }
+        func isNodeScript(_ name: String, _ content: Data) throws -> Bool {
+            let url = directory.appendingPathComponent(name)
+            try content.write(to: url)
+            return CodeUI.isNodeScript(url)
+        }
+
+        XCTAssertTrue(try isNodeScript("a", Data("#!/usr/bin/env node\nrun()".utf8)))
+        XCTAssertTrue(try isNodeScript("b", Data("#!/usr/bin/env -S node --no-warnings".utf8)))
+        XCTAssertTrue(try isNodeScript("c.js", Data("run()".utf8)))
+        XCTAssertFalse(try isNodeScript("d", Data("#!/bin/sh\nnode a.js".utf8)))
+        XCTAssertFalse(try isNodeScript("e", Data("This file is required".utf8)))
+        XCTAssertFalse(try isNodeScript("f", Data([0xcf, 0xfa, 0xed, 0xfe, 0x0c, 0, 0, 0x01])))
+        XCTAssertFalse(CodeUI.isNodeScript(directory.appendingPathComponent("missing")))
     }
 
     func testTokenizeCommandFlagsShellSyntax() {
@@ -424,9 +445,9 @@ final class NodeExtensionTests: XCTestCase {
     /// The editor can connect to another language server without closing its previous connection.
     func testLanguageServerReplacesLanguageServer() async throws {
         let python = try await startLanguageServer(name: "python")
-        let java = try await startLanguageServer(name: "java")
+        let other = try await startLanguageServer(name: "other")
         await assertDisconnected(python)
-        java.cancel(with: .normalClosure, reason: nil)
+        other.cancel(with: .normalClosure, reason: nil)
     }
 
     /// The extension exits after each command, so this also covers its relaunch.
@@ -481,6 +502,25 @@ final class NodeExtensionTests: XCTestCase {
     }
 
     /// The process must not exit before it has delivered the error and the exit code.
+    /// iOS can't run the scripts of packages. This used to end the installation with an error.
+    func testNpmInstallsPackageWithInstallScript() async throws {
+        let directory = try makePackageDirectory()
+        try #"{ "name": "native", "version": "1.0.0", "scripts": { "postinstall": "exit 1" } }"#
+            .write(
+                to: directory.appendingPathComponent("local/package.json"), atomically: true,
+                encoding: .utf8)
+        let result = try await runNpm(
+            "install", directory.appendingPathComponent("local").path, "--install-links",
+            in: directory)
+
+        XCTAssertEqual(result.exitCode, 0, result.output)
+        XCTAssertTrue(
+            result.output.contains(#"native@1.0.0: skipped "postinstall""#), result.output)
+        XCTAssertTrue(
+            FileManager.default.fileExists(
+                atPath: directory.appendingPathComponent("node_modules/native/package.json").path))
+    }
+
     func testNpmReportsFailure() async throws {
         let directory = try makePackageDirectory()
         let result = try await runNpm(
@@ -572,5 +612,952 @@ final class NodeExtensionTests: XCTestCase {
             """#)
         XCTAssertEqual(result.exitCode, 0)
         XCTAssertEqual(result.output, "a\u{e9}\u{20ac}\u{1f600}b\u{fffd}c\u{fffd}")
+    }
+}
+
+final class UnsavedTextTests: XCTestCase {
+
+    private var directory: URL!
+
+    override func setUpWithError() throws {
+        UserDefaults.standard.removePersistentDomain(forName: Bundle.main.bundleIdentifier!)
+        directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent(UUID().uuidString, isDirectory: true)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        addTeardownBlock { [directory] in
+            try? FileManager.default.removeItem(at: directory!)
+        }
+    }
+
+    @MainActor
+    private func openEditor(
+        in app: MainApp, url: URL, content: String, isSaved: Bool = true
+    ) -> TextEditorInstance {
+        let editor = TextEditorInstance(editor: app.monacoInstance, url: url, content: content)
+        editor.currentVersionId = isSaved ? 1 : 2
+        app.appendAndFocusNewEditor(editor: editor, alwaysInNewTab: true)
+        return editor
+    }
+
+    /// Waits for the welcome page, which would become the active editor later on.
+    @MainActor
+    private func makeApp() async throws -> MainApp {
+        let app = MainApp()
+        for _ in 0..<50 where app.editors.isEmpty {
+            try await Task.sleep(for: .milliseconds(100))
+        }
+        XCTAssertFalse(app.editors.isEmpty)
+        return app
+    }
+
+    /// The second URL of each pair was reported by Monaco after it was given the first one.
+    @MainActor
+    func testEditorMatchesURIReportedByMonaco() throws {
+        let app = MainApp()
+        let pairs = [
+            (
+                "file:///private/var/my%20folder/caf%C3%A9%20(1)+x&y=%5Bz%5D.txt",
+                "file:///private/var/my%20folder/caf%C3%A9%20%281%29%2Bx%26y%3D%5Bz%5D.txt"
+            ),
+            (
+                "file:///private/var/it's%20a%25b%23c@d,e.txt",
+                "file:///private/var/it%27s%20a%25b%23c%40d%2Ce.txt"
+            ),
+            ("file:///private/var/UPPER.TXT", "file:///private/var/UPPER.TXT"),
+            ("sftp://10.0.0.1//home/u/%C3%A9.txt", "sftp://10.0.0.1//home/u/%C3%A9.txt"),
+            ("sftp://My-Host:2222/home/A.txt", "sftp://my-host:2222/home/A.txt"),
+        ]
+        for (url, uri) in pairs {
+            let editor = TextEditorInstance(
+                editor: app.monacoInstance, url: try XCTUnwrap(URL(string: url)), content: "")
+            XCTAssertTrue(editor.matches(monacoURI: uri), url)
+            XCTAssertFalse(editor.matches(monacoURI: uri + "x"), url)
+            XCTAssertFalse(
+                editor.matches(
+                    monacoURI: uri.replacingOccurrences(of: ".txt", with: ".TXT")
+                        .replacingOccurrences(of: "UPPER.TXT", with: "upper.txt")), url)
+        }
+    }
+
+    @MainActor
+    func testLateChangeDoesNotEndUpInTheActiveEditor() throws {
+        let app = MainApp()
+        let first = openEditor(in: app, url: URL(string: "file:///a%20(1).txt")!, content: "first")
+        let second = openEditor(in: app, url: URL(string: "file:///b.txt")!, content: "second")
+        XCTAssertTrue(app.activeEditor === second)
+
+        app.editorImplementation(
+            contentDidChangeForModelURL: "file:///a%20%281%29.txt", content: "first, changed",
+            versionID: 2)
+        XCTAssertEqual(first.content, "first, changed")
+        XCTAssertFalse(first.isSaved)
+        XCTAssertEqual(second.content, "second")
+        XCTAssertTrue(second.isSaved)
+
+        app.closeEditor(editor: first, force: true)
+        app.editorImplementation(
+            contentDidChangeForModelURL: "file:///a%20%281%29.txt", content: "first", versionID: 3)
+        XCTAssertEqual(second.content, "second")
+        XCTAssertTrue(second.isSaved)
+    }
+
+    @MainActor
+    func testEditorsStayOpenUntilTheUserConfirms() async throws {
+        let app = try await makeApp()
+        _ = openEditor(in: app, url: URL(string: "file:///saved.txt")!, content: "")
+        let canClose = await app.confirmClosingAllEditors()
+        XCTAssertTrue(canClose)
+
+        _ = openEditor(in: app, url: URL(string: "file:///new.txt")!, content: "", isSaved: false)
+        let editorCount = app.editors.count
+        app.alertManager.isShowingAlert = false
+        app.confirmAndLoadFolder(url: directory)
+        for _ in 0..<50 where !app.alertManager.isShowingAlert {
+            try await Task.sleep(for: .milliseconds(100))
+        }
+        XCTAssertTrue(app.alertManager.isShowingAlert)
+        XCTAssertEqual(app.editors.count, editorCount)
+
+        // An alert that takes the place of the question counts as "Cancel"
+        app.alertManager.showAlert(title: "", content: AnyView(EmptyView()))
+        try await Task.sleep(for: .milliseconds(500))
+        XCTAssertEqual(app.editors.count, editorCount)
+    }
+
+    @MainActor
+    func testSavingAndRenaming() async throws {
+        let app = try await makeApp()
+        let url = directory.appendingPathComponent("a.txt")
+        try "old".write(to: url, atomically: false, encoding: .utf8)
+        let editor = openEditor(in: app, url: url, content: "new", isSaved: false)
+
+        await app.saveCurrentFile()
+        XCTAssertTrue(editor.isSaved)
+        XCTAssertEqual(try String(contentsOf: url, encoding: .utf8), "new")
+
+        editor.currentVersionId = 7
+        try await app.renameFile(url: url, name: "b (1).txt")
+        XCTAssertEqual(editor.url, directory.appendingPathComponent("b (1).txt"))
+        XCTAssertFalse(editor.isSaved)
+        await app.saveCurrentFile()
+        XCTAssertTrue(editor.isSaved)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: url.path))
+    }
+
+    func testURLAfterMoving() throws {
+        func url(_ file: String, afterMoving source: String, to destination: String) throws
+            -> String?
+        {
+            let editor = EditorInstanceWithURL(
+                view: AnyView(EmptyView()), title: "", url: try XCTUnwrap(URL(string: file)))
+            return editor.url(
+                afterMoving: try XCTUnwrap(URL(string: source)),
+                to: try XCTUnwrap(URL(string: destination)))?.absoluteString
+        }
+        XCTAssertEqual(
+            try url("file:///a/b.txt", afterMoving: "file:///a/b.txt", to: "file:///c.txt"),
+            "file:///c.txt")
+        XCTAssertEqual(
+            try url("file:///a/b/c%20d.txt", afterMoving: "file:///a/", to: "file:///e%25/"),
+            "file:///e%25/b/c%20d.txt")
+        XCTAssertEqual(
+            try url("sftp://h:2//a/b.txt", afterMoving: "sftp://h:2//a", to: "sftp://h:2//c"),
+            "sftp://h:2//c/b.txt")
+        XCTAssertNil(try url("file:///ab/c.txt", afterMoving: "file:///a", to: "file:///d"))
+        XCTAssertNil(try url("sftp://h/a.txt", afterMoving: "sftp://i/a.txt", to: "sftp://i/b"))
+    }
+
+    @MainActor
+    func testEditorsFollowMovedFolder() async throws {
+        let app = try await makeApp()
+        let folder = directory.appendingPathComponent("folder", isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let url = folder.appendingPathComponent("a.txt")
+        try "old".write(to: url, atomically: false, encoding: .utf8)
+        let image = EditorInstanceWithURL(
+            view: AnyView(EmptyView()), title: "Preview: b.png",
+            url: folder.appendingPathComponent("b.png"))
+        app.appendAndFocusNewEditor(editor: image, alwaysInNewTab: true)
+        let editor = openEditor(in: app, url: url, content: "new", isSaved: false)
+
+        try await app.renameFile(url: folder, name: "it's new")
+        let renamedFolder = directory.appendingPathComponent("it's new", isDirectory: true)
+        XCTAssertEqual(editor.url.path, renamedFolder.appendingPathComponent("a.txt").path)
+        XCTAssertEqual(image.url.path, renamedFolder.appendingPathComponent("b.png").path)
+        XCTAssertEqual(image.title, "Preview: b.png")
+
+        app.moveFile(fromUrl: editor.url, toUrl: directory.appendingPathComponent("a.txt"))
+        for _ in 0..<50 where editor.url.path.hasPrefix(renamedFolder.path) {
+            try await Task.sleep(for: .milliseconds(100))
+        }
+        XCTAssertEqual(editor.url.path, directory.appendingPathComponent("a.txt").path)
+        XCTAssertFalse(editor.isSaved)
+        await app.saveCurrentFile()
+        XCTAssertEqual(try String(contentsOf: editor.url, encoding: .utf8), "new")
+        XCTAssertFalse(FileManager.default.fileExists(atPath: url.path))
+    }
+
+    @MainActor
+    func testRecoveredFilesKeepTextOfAllEditors() throws {
+        let app = MainApp()
+        let editors = [("one/a.txt", "1"), ("two/a.txt", "2"), ("Makefile", "3")].map {
+            openEditor(
+                in: app, url: URL(string: "sftp://host/\($0.0)")!, content: $0.1, isSaved: false)
+        }
+        let files = try writeRecoveredFiles(of: editors, to: directory)
+
+        XCTAssertEqual(files.map(\.lastPathComponent), ["a.txt", "a (2).txt", "Makefile"])
+        XCTAssertEqual(
+            try files.map { try String(contentsOf: $0, encoding: .utf8) }, ["1", "2", "3"])
+        XCTAssertEqual(try writeRecoveredFiles(of: [], to: directory), [])
+    }
+}
+
+/// A folder that is deleted after the test.
+private func makeTemporaryDirectory(for test: XCTestCase) throws -> URL {
+    let directory = FileManager.default.temporaryDirectory
+        .appendingPathComponent(UUID().uuidString, isDirectory: true)
+    try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+    test.addTeardownBlock { try? FileManager.default.removeItem(at: directory) }
+    return directory
+}
+
+final class GitStatusTests: XCTestCase {
+
+    private var directory: URL!
+    private let signature = Signature(name: "Test", email: "test@example.com")
+
+    override func setUpWithError() throws {
+        directory = try makeTemporaryDirectory(for: self)
+    }
+
+    private func write(_ content: String, to name: String, in folder: URL) throws {
+        try content.write(
+            to: folder.appendingPathComponent(name), atomically: false, encoding: .utf8)
+    }
+
+    private func commitAll(in repository: Repository) throws {
+        try repository.add(path: ".").get()
+        _ = try repository.commit(message: "Test", signature: signature).get()
+    }
+
+    private func makeRepository(_ name: String) throws -> (folder: URL, repository: Repository) {
+        let folder = directory.appendingPathComponent(name, isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let repository = try Repository.create(at: folder).get()
+        try write("1", to: "file", in: folder)
+        try commitAll(in: repository)
+        return (folder, repository)
+    }
+
+    /// Returns the states by the names of the files.
+    private func status(of folder: URL) async throws -> (
+        staged: [String: Diff.Status], workTree: [String: Diff.Status]
+    ) {
+        let entries = try await LocalGitServiceProvider(root: folder).status()
+        let (staged, workTree) = groupStatusEntries(entries, workingURL: folder)
+        func byName(_ states: [URL: Diff.Status]) -> [String: Diff.Status] {
+            Dictionary(uniqueKeysWithValues: states.map { ($0.key.lastPathComponent, $0.value) })
+        }
+        return (byName(staged), byName(workTree))
+    }
+
+    func testConflict() async throws {
+        let (origin, originRepository) = try makeRepository("origin")
+        let folder = directory.appendingPathComponent("clone", isDirectory: true)
+        let repository = try Repository.clone(from: origin, to: folder).get()
+
+        try write("2", to: "file", in: origin)
+        try write("2", to: "added", in: origin)
+        try commitAll(in: originRepository)
+        try write("3", to: "file", in: folder)
+        try write("3", to: "added", in: folder)
+        try commitAll(in: repository)
+
+        let branch = try XCTUnwrap(
+            repository.remoteBranches().get().first { !$0.name.hasSuffix("/HEAD") })
+        XCTAssertThrowsError(
+            try repository.pull(
+                branch: branch, from: repository.remote(named: "origin").get(),
+                credentials: .default, signature: signature))
+
+        var status = try await status(of: folder)
+        XCTAssertEqual(status.workTree, ["file": .conflicted, "added": .conflicted])
+        XCTAssertEqual(status.staged, [:])
+
+        try FileManager.default.removeItem(at: folder.appendingPathComponent("file"))
+        status = try await self.status(of: folder)
+        XCTAssertEqual(status.workTree["file"], .conflicted)
+    }
+
+    /// Git reports the deleted file and the new folder. Whether their URLs are the same depends on the
+    /// version of iOS.
+    func testFileReplacedByRepository() async throws {
+        let (folder, _) = try makeRepository("outer")
+        try FileManager.default.removeItem(at: folder.appendingPathComponent("file"))
+        _ = try makeRepository("outer/file")
+
+        let entries = try await LocalGitServiceProvider(root: folder).status()
+        XCTAssertEqual(entries.count, 2)
+        let (staged, workTree) = groupStatusEntries(entries, workingURL: folder)
+        XCTAssertTrue(workTree.values.contains(.workTreeDeleted))
+        XCTAssertEqual(Set(workTree.keys.map(\.lastPathComponent)), ["file"])
+        XCTAssertEqual(staged, [:])
+    }
+
+    func testStagedAndUnstagedChanges() async throws {
+        let (folder, repository) = try makeRepository("changes")
+        try write("2", to: "file", in: folder)
+        try write("2", to: "added", in: folder)
+        try repository.add(path: ".").get()
+        try write("3", to: "file", in: folder)
+        try FileManager.default.removeItem(at: folder.appendingPathComponent("added"))
+        try write("3", to: "untracked", in: folder)
+
+        let status = try await status(of: folder)
+        XCTAssertEqual(status.staged, ["file": .indexModified, "added": .indexNew])
+        XCTAssertEqual(
+            status.workTree,
+            ["file": .workTreeModified, "added": .workTreeDeleted, "untracked": .workTreeNew])
+    }
+
+    func testOneStatePerGroup() {
+        let status: Diff.Status = [
+            .indexRenamed, .indexModified, .workTreeModified, .workTreeTypeChange,
+        ]
+        XCTAssertEqual(status.stagedCase, .indexRenamed)
+        XCTAssertEqual(status.workTreeCase, .workTreeTypeChange)
+        XCTAssertNil(Diff.Status.ignored.stagedCase)
+        XCTAssertNil(Diff.Status.ignored.workTreeCase)
+    }
+}
+
+final class CommandOutputReaderTests: XCTestCase {
+
+    private func read(_ chunks: [([UInt8], isFinished: Bool)]) -> [String] {
+        var reader = CommandOutputReader()
+        return chunks.map { bytes, isFinished in
+            let (text, isAtEnd) = reader.read(Data(bytes), isFinished: isFinished)
+            return isAtEnd ? text + "|" : text
+        }
+    }
+
+    func testTextInTheSameChunkAsTheEndIsKept() {
+        XCTAssertEqual(read([(Array("a\n".utf8) + [4], true)]), ["a\n|"])
+        XCTAssertEqual(read([(Array("a".utf8), true), ([4], true)]), ["a", "|"])
+        // Written by a thread that outlives the command
+        XCTAssertEqual(read([([0x61, 4, 0x62], true)]), ["ab|"])
+    }
+
+    func testCommandCanPrintTheEndCharacter() {
+        XCTAssertEqual(
+            read([([0x61, 4, 0x62], false), ([4, 0x63, 4], true)]), ["a\u{4}b", "\u{4}c|"])
+    }
+
+    func testSplitCharacters() {
+        XCTAssertEqual(
+            read([([0x61, 0xE2], false), ([0x82, 0xAC], true), ([4], true)]),
+            ["a", "\u{20AC}", "|"])
+        XCTAssertEqual(read([([0xE2], false), ([4], true)]), ["", "\u{FFFD}|"])
+    }
+
+    func testClosedPipe() {
+        XCTAssertEqual(read([([0x61], false), ([], false)]), ["a", "|"])
+    }
+}
+
+final class ExecutorTests: XCTestCase {
+
+    /// A terminal without a user interface.
+    private final class Terminal {
+        let identifier = "\(Executor.defaultSessionIdentifier).\(UUID().uuidString)"
+        private(set) var executor: Executor!
+        private(set) var output = ""
+
+        init(root: URL) {
+            executor = Executor(
+                root: root, sessionIdentifier: identifier,
+                onStdout: { self.output += String(decoding: $0, as: UTF8.self) },
+                onStderr: { self.output += String(decoding: $0, as: UTF8.self) },
+                onRequestInput: { self.output += $0 })
+        }
+
+        @MainActor
+        func start(_ command: String, onEnd: @escaping () -> Void = {}) {
+            output = ""
+            executor.dispatch(command: command) { _ in DispatchQueue.main.async(execute: onEnd) }
+        }
+
+        @MainActor
+        func run(_ command: String) async -> String {
+            await withCheckedContinuation { continuation in
+                start(command) { continuation.resume() }
+            }
+            return output
+        }
+    }
+
+    private var directory: URL!
+
+    override func setUpWithError() throws {
+        directory = try makeTemporaryDirectory(for: self)
+    }
+
+    @MainActor
+    func testNoOutputIsLost() async throws {
+        let text =
+            (0..<20_000).map { "\($0) \u{e9}\u{20ac}\u{1f600}" }.joined(separator: "\n") + "\n"
+        try text.write(
+            to: directory.appendingPathComponent("large"), atomically: false, encoding: .utf8)
+        let terminal = Terminal(root: directory)
+
+        let output = await terminal.run("cat large")
+        // Not XCTAssertEqual, which would print all of it
+        XCTAssertTrue(output == text, "\(output.utf8.count) of \(text.utf8.count) bytes")
+        for index in 0..<50 {
+            let output = await terminal.run("echo \(index)")
+            XCTAssertEqual(output, "\(index)\n")
+        }
+    }
+
+    @MainActor
+    func testPromptShowsNameOfFolder() async throws {
+        for name in ["Bob's project", "100%", "a`${b}`\\c"] {
+            let folder = directory.appendingPathComponent(name, isDirectory: true)
+            try FileManager.default.createDirectory(
+                at: folder, withIntermediateDirectories: true)
+            let terminal = Terminal(root: folder)
+            XCTAssertEqual(terminal.executor.prompt, "\(name) $ ")
+            _ = await terminal.run("echo")
+            try await Task.sleep(for: .milliseconds(100))
+            XCTAssertEqual(terminal.executor.prompt, "\(name) $ ")
+        }
+    }
+
+    @MainActor
+    func testTerminalsKeepTheirFolders() async throws {
+        let folders = ["a", "b"].map { directory.appendingPathComponent($0, isDirectory: true) }
+        for folder in folders {
+            try FileManager.default.createDirectory(
+                at: folder.appendingPathComponent("sub"), withIntermediateDirectories: true)
+            try folder.lastPathComponent.write(
+                to: folder.appendingPathComponent("sub/name"), atomically: false, encoding: .utf8)
+        }
+        let terminals = folders.map { Terminal(root: $0) }
+        for terminal in terminals {
+            _ = await terminal.run("cd sub")
+        }
+        for (terminal, folder) in zip(terminals, folders) {
+            let output = await terminal.run("cat name")
+            XCTAssertEqual(output, folder.lastPathComponent)
+            XCTAssertEqual(terminal.executor.currentWorkingDirectory.lastPathComponent, "sub")
+        }
+    }
+
+    @MainActor
+    func testNewTerminalAfterFolderWasDeleted() async throws {
+        let folder = directory.appendingPathComponent("deleted", isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        _ = await Terminal(root: folder).run("echo")
+        try FileManager.default.removeItem(at: folder)
+
+        let output = await Terminal(root: directory).run("echo text")
+        XCTAssertEqual(output, "text\n")
+    }
+
+    @MainActor
+    func testFilesInFolderWithApostrophe() async throws {
+        let folder = directory.appendingPathComponent("Bob's project", isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let file = folder.appendingPathComponent("a.txt")
+        try "text\n".write(to: file, atomically: false, encoding: .utf8)
+        let terminal = Terminal(root: directory)
+        for path in [
+            #""Bob's project/a.txt""#, #"Bob\'s\ project/a.txt"#, shellQuoted(file.path),
+        ] {
+            let output = await terminal.run("cat \(path)")
+            XCTAssertEqual(output, "text\n", path)
+        }
+    }
+
+    @MainActor
+    func testTerminalAcceptsAnyFolderName() async throws {
+        let name = "Bob's \"p\" `${x}`\\n \u{e9}"
+        let terminal = TerminalInstance(
+            root: directory.appendingPathComponent(name, isDirectory: true),
+            options: TerminalOptions())
+        for _ in 0..<100 where !terminal.isReady {
+            try await Task.sleep(for: .milliseconds(100))
+        }
+        XCTAssertTrue(terminal.isReady)
+
+        let changes = [
+            { terminal.readLine() }, { terminal.clearLine() },
+            { terminal.resetAndSetNewRootDirectory(url: self.directory) },
+        ]
+        let prompts = ["\(name) $ ", "\(name) $ ", "\(directory.lastPathComponent) $ "]
+        for (change, prompt) in zip(changes, prompts) {
+            terminal.executeScript("localEcho._activePrompt.prompt = ''")
+            change()
+            var shownPrompt: String?
+            for _ in 0..<50 where shownPrompt != prompt {
+                try await Task.sleep(for: .milliseconds(100))
+                shownPrompt =
+                    try await terminal.webView.evaluateJavaScript(
+                        "localEcho._activePrompt.prompt") as? String
+            }
+            XCTAssertEqual(shownPrompt, prompt)
+        }
+        terminal.cleanup()
+    }
+
+    @MainActor
+    func testInterruptOnlyStopsProgramOfTheSameTerminal() async throws {
+        // `for (;;) {}` and `exit(0)`, compiled for WASI
+        let endless =
+            "AGFzbQEAAAABCAJgAABgAX8AAiQBFndhc2lfc25hcHNob3RfcHJldmlldzEJcHJvY19leGl0AAEDAgEABQMBAAEHEwIGbWVtb3J5AgAGX3N0YXJ0AAEKCQEHAANADAALCw=="
+        let finite =
+            "AGFzbQEAAAABCAJgAABgAX8AAiQBFndhc2lfc25hcHNob3RfcHJldmlldzEJcHJvY19leGl0AAEDAgEABQMBAAEHEwIGbWVtb3J5AgAGX3N0YXJ0AAEKCAEGAEEAEAAL"
+        for (name, program) in [("endless", endless), ("finite", finite)] {
+            try XCTUnwrap(Data(base64Encoded: program))
+                .write(to: directory.appendingPathComponent(name))
+        }
+        let first = Terminal(root: directory)
+        let second = Terminal(root: directory)
+        // Loads the page
+        _ = await first.run("wasm finite")
+
+        let isStopped = expectation(description: "Program ends")
+        first.start("wasm endless") { isStopped.fulfill() }
+        for _ in 0..<50 where !isWasmRunning(inSession: first.identifier) {
+            try await Task.sleep(for: .milliseconds(100))
+        }
+        XCTAssertTrue(isWasmRunning(inSession: first.identifier))
+        XCTAssertFalse(isWasmRunning(inSession: second.identifier))
+
+        second.executor.kill()
+        try await Task.sleep(for: .seconds(1))
+        XCTAssertTrue(isWasmRunning(inSession: first.identifier))
+
+        first.executor.kill()
+        await fulfillment(of: [isStopped], timeout: 10)
+        XCTAssertFalse(isWasmRunning(inSession: first.identifier))
+
+        // The next program is not affected
+        let output = await second.run("wasm finite")
+        XCTAssertEqual(output.trimmingCharacters(in: .newlines), "")
+        XCTAssertFalse(isWasmRunning(inSession: second.identifier))
+    }
+}
+
+final class RemoveRemoteItemTests: XCTestCase {
+
+    private var directory: URL!
+    private var undeletableName: String?
+
+    override func setUpWithError() throws {
+        directory = try makeTemporaryDirectory(for: self)
+        for folder in ["folder/a/b", "folder/empty", "target"] {
+            try FileManager.default.createDirectory(
+                at: directory.appendingPathComponent(folder), withIntermediateDirectories: true)
+        }
+        for file in ["folder/1", "folder/a/.hidden", "folder/a/b/3", "target/file"] {
+            try Data().write(to: directory.appendingPathComponent(file))
+        }
+        try FileManager.default.createSymbolicLink(
+            atPath: path("folder/a/link"), withDestinationPath: path("target"))
+        try FileManager.default.createSymbolicLink(
+            atPath: path("folder/broken"), withDestinationPath: path("missing"))
+    }
+
+    private func path(_ name: String) -> String {
+        directory.appendingPathComponent(name).path
+    }
+
+    /// Uses the functions that a server uses for the same requests.
+    private func remove(_ name: String, isDirectory: Bool) -> Bool {
+        removeRemoteItem(
+            atPath: path(name), isDirectory: isDirectory,
+            contentsOfDirectory: { folder in
+                try? FileManager.default.contentsOfDirectory(atPath: folder).map { name in
+                    let type =
+                        try? FileManager.default.attributesOfItem(
+                            atPath: folder + "/" + name)[.type] as? FileAttributeType
+                    return RemoteItem(name: name, isDirectory: type == .typeDirectory)
+                }
+            },
+            removeFile: { $0.hasSuffix(self.undeletableName ?? "/") ? false : unlink($0) == 0 },
+            removeEmptyDirectory: { rmdir($0) == 0 })
+    }
+
+    func testFolderIsDeletedWithoutFollowingLinks() {
+        XCTAssertTrue(remove("folder", isDirectory: true))
+        XCTAssertFalse(FileManager.default.fileExists(atPath: path("folder")))
+        XCTAssertTrue(FileManager.default.fileExists(atPath: path("target/file")))
+    }
+
+    func testFilesAndLinks() {
+        XCTAssertTrue(remove("folder/1", isDirectory: false))
+        XCTAssertTrue(remove("folder/a/link", isDirectory: false))
+        XCTAssertTrue(FileManager.default.fileExists(atPath: path("target/file")))
+        XCTAssertFalse(remove("missing", isDirectory: false))
+        XCTAssertFalse(remove("missing", isDirectory: true))
+    }
+
+    func testFailureIsReported() {
+        undeletableName = "/3"
+        XCTAssertFalse(remove("folder", isDirectory: true))
+        XCTAssertTrue(FileManager.default.fileExists(atPath: path("folder/a/b/3")))
+    }
+
+    func testUnreadableNameDoesNotLeadToEndlessRecursion() {
+        XCTAssertFalse(
+            removeRemoteItem(
+                atPath: "/a", isDirectory: true,
+                contentsOfDirectory: { _ in [RemoteItem(name: "", isDirectory: true)] },
+                removeFile: { _ in true }, removeEmptyDirectory: { _ in true }))
+    }
+}
+
+final class TextSearchTests: XCTestCase {
+
+    func testParsing() {
+        let output =
+            "/a: 1/b.txt\u{0}12:  \"url\": \"http://x:80\"\r\n/c\u{0}3:\n"
+            + "Binary file /d matches\n/e\u{0}x:y\n"
+        let results = TextSearchManager.parse(output)
+        XCTAssertEqual(results.map(\.path), ["/a: 1/b.txt", "/c"])
+        XCTAssertEqual(results.map(\.result.line_num), [12, 3])
+        XCTAssertEqual(results.map(\.result.line), [#""url": "http://x:80""#, ""])
+    }
+
+    @MainActor
+    func testSearchingForSpecialCharacters() async throws {
+        let folder = try makeTemporaryDirectory(for: self)
+            .appendingPathComponent("it's: $HOME", isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let line = #"let url = "http://$HOME:80/`a`" // it's"#
+        try "first\n\(line)\n".write(
+            to: folder.appendingPathComponent("a.txt"), atomically: false, encoding: .utf8)
+
+        let manager = TextSearchManager()
+        for term in [#""http://$HOME:80"#, "`A`", "// it's", "url = "] {
+            manager.search(str: term, path: folder.path)
+            for _ in 0..<100 where manager.results.isEmpty {
+                try await Task.sleep(for: .milliseconds(100))
+            }
+            let results = manager.results
+            XCTAssertEqual(
+                results.keys.map { URL(fileURLWithPath: $0).lastPathComponent }, ["a.txt"])
+            XCTAssertEqual(results.values.first?.map(\.line), [line], term)
+            XCTAssertEqual(results.values.first?.map(\.line_num), [2], term)
+        }
+    }
+}
+
+final class LocalFileSystemProviderTests: XCTestCase {
+
+    private var directory: URL!
+    private let provider = LocalFileSystemProvider()
+
+    override func setUpWithError() throws {
+        directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent(UUID().uuidString, isDirectory: true)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        addTeardownBlock { [directory] in
+            try? FileManager.default.setAttributes(
+                [.posixPermissions: 0o755], ofItemAtPath: directory!.path)
+            try? FileManager.default.removeItem(at: directory!)
+        }
+    }
+
+    private func write(_ content: String, to url: URL, overwrite: Bool = true) throws {
+        var result: Error?
+        provider.write(
+            at: url, content: Data(content.utf8), atomically: true, overwrite: overwrite
+        ) { result = $0 }
+        if let result { throw result }
+    }
+
+    private func makeFile(_ name: String, permissions: Int = 0o644) throws -> URL {
+        let url = directory.appendingPathComponent(name)
+        try "old".write(to: url, atomically: false, encoding: .utf8)
+        try FileManager.default.setAttributes(
+            [.posixPermissions: permissions], ofItemAtPath: url.path)
+        return url
+    }
+
+    func testOverwritingKeepsPermissionsAndLeavesNoOtherFiles() throws {
+        let url = try makeFile("run.sh", permissions: 0o755)
+        try write("new", to: url)
+
+        XCTAssertEqual(try String(contentsOf: url, encoding: .utf8), "new")
+        let attributes = try FileManager.default.attributesOfItem(atPath: url.path)
+        XCTAssertEqual(attributes[.posixPermissions] as? Int, 0o755)
+        XCTAssertEqual(
+            try FileManager.default.contentsOfDirectory(atPath: directory.path), ["run.sh"])
+    }
+
+    func testOverwritingKeepsSymbolicLink() throws {
+        let url = try makeFile("target.txt")
+        let link = directory.appendingPathComponent("link.txt")
+        try FileManager.default.createSymbolicLink(at: link, withDestinationURL: url)
+        try write("new", to: link)
+
+        XCTAssertEqual(try String(contentsOf: url, encoding: .utf8), "new")
+        XCTAssertNoThrow(try FileManager.default.destinationOfSymbolicLink(atPath: link.path))
+    }
+
+    /// The same happens when the user opens a single file, because the app can't access its folder.
+    func testOverwritingWorksWithoutWriteAccessToFolder() throws {
+        let url = try makeFile("a.txt")
+        try FileManager.default.setAttributes(
+            [.posixPermissions: 0o555], ofItemAtPath: directory.path)
+        try write("new", to: url)
+        XCTAssertEqual(try String(contentsOf: url, encoding: .utf8), "new")
+    }
+
+    func testExistingFileIsNotOverwrittenUnlessRequested() throws {
+        let url = try makeFile("a.txt")
+        XCTAssertThrowsError(try write("new", to: url, overwrite: false))
+        XCTAssertEqual(try String(contentsOf: url, encoding: .utf8), "old")
+
+        let newFile = directory.appendingPathComponent("b.txt")
+        try write("new", to: newFile, overwrite: false)
+        XCTAssertEqual(try String(contentsOf: newFile, encoding: .utf8), "new")
+    }
+}
+
+final class RemoteConnectionTests: XCTestCase {
+
+    private let remoteURL = URL(string: "sftp://host:22")!
+
+    /// Serves local files under the scheme of a remote server.
+    private class RemoteProvider: LocalFileSystemProvider {}
+
+    @MainActor
+    private func readFile(from storage: WorkSpaceStorage) async throws -> String {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try "local".write(to: url, atomically: false, encoding: .utf8)
+        defer { try? FileManager.default.removeItem(at: url) }
+        return String(decoding: try await storage.contents(at: url), as: UTF8.self)
+    }
+
+    @MainActor
+    func testLocalFilesStayAvailableAfterRemote() async throws {
+        let storage = WorkSpaceStorage(url: FileManager.default.temporaryDirectory)
+        var disconnects: [Bool] = []
+        storage.onRemoteDisconnect { disconnects.append($0) }
+
+        let connection = UUID()
+        storage.didConnect(connection, provider: RemoteProvider(), name: "SFTP", url: remoteURL)
+        XCTAssertTrue(storage.remoteConnected)
+
+        // Opening a local folder closes the connection, which the server may report later
+        storage.closeRemoteConnection()
+        storage.updateDirectory(
+            name: "tmp", url: FileManager.default.temporaryDirectory.absoluteString)
+        storage.didLoseConnection(connection)
+        XCTAssertEqual(disconnects, [])
+
+        // This used to remove the provider of local files
+        storage.disconnect()
+        XCTAssertEqual(disconnects, [false])
+        let content = try await readFile(from: storage)
+        XCTAssertEqual(content, "local")
+        do {
+            _ = try await storage.contents(at: remoteURL)
+            XCTFail("The remote is still connected")
+        } catch WorkSpaceStorage.FSError.SchemeNotRegistered {}
+    }
+
+    @MainActor
+    func testOnlyTheCurrentConnectionCanBeLost() throws {
+        let storage = WorkSpaceStorage(url: FileManager.default.temporaryDirectory)
+        var disconnects: [Bool] = []
+        storage.onRemoteDisconnect { disconnects.append($0) }
+
+        let first = UUID()
+        let second = UUID()
+        storage.didConnect(first, provider: RemoteProvider(), name: "SFTP", url: remoteURL)
+        storage.didConnect(second, provider: RemoteProvider(), name: "SFTP", url: remoteURL)
+
+        storage.didLoseConnection(first)
+        XCTAssertEqual(disconnects, [])
+        storage.didLoseConnection(second)
+        storage.didLoseConnection(second)
+        XCTAssertEqual(disconnects, [true])
+    }
+
+    @MainActor
+    func testUnsavedTextIsRecoveredWhenConnectionIsLost() async throws {
+        let recoveredFiles = getRootDirectory().appendingPathComponent("Recovered Files")
+        try? FileManager.default.removeItem(at: recoveredFiles)
+        addTeardownBlock { try? FileManager.default.removeItem(at: recoveredFiles) }
+
+        let app = MainApp()
+        let connection = UUID()
+        app.workSpaceStorage.didConnect(
+            connection, provider: RemoteProvider(), name: "SFTP", url: remoteURL)
+        let editor = TextEditorInstance(
+            editor: app.monacoInstance, url: remoteURL.appendingPathComponent("a.txt"),
+            content: "unsaved")
+        editor.currentVersionId = 2
+        app.appendAndFocusNewEditor(editor: editor, alwaysInNewTab: true)
+
+        app.workSpaceStorage.didLoseConnection(connection)
+        for _ in 0..<50 where app.workSpaceStorage.remoteConnected {
+            try await Task.sleep(for: .milliseconds(100))
+        }
+        XCTAssertFalse(app.workSpaceStorage.remoteConnected)
+        XCTAssertFalse(app.editors.contains(editor))
+
+        let enumerator = FileManager.default.enumerator(
+            at: recoveredFiles, includingPropertiesForKeys: nil)
+        let files = (enumerator?.allObjects as? [URL] ?? []).filter { !$0.hasDirectoryPath }
+        XCTAssertEqual(files.map(\.lastPathComponent), ["a.txt"])
+        XCTAssertEqual(
+            try String(contentsOf: XCTUnwrap(files.first), encoding: .utf8), "unsaved")
+    }
+}
+
+final class SSHHostKeyTests: XCTestCase {
+
+    private var store = SSHHostKeyStore()
+    private let sha1 = "DA:39:A3:EE:5E:6B:4B:0D:32:55:BF:EF:95:60:18:90:AF:D8:07:09"
+
+    override func setUpWithError() throws {
+        let suite = UUID().uuidString
+        store.defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        addTeardownBlock { UserDefaults.standard.removePersistentDomain(forName: suite) }
+    }
+
+    private func makeKey(host: String = "host", port: Int = 22, lastByte: String = "09") throws
+        -> SSHHostKey
+    {
+        try XCTUnwrap(SSHHostKey(host: host, port: port, sha1: String(sha1.dropLast(2)) + lastByte))
+    }
+
+    func testFingerprintHasFormatOfOpenSSH() throws {
+        XCTAssertEqual(try makeKey().fingerprint, "SHA1:2jmj7l5rSw0yVb/vlWAYkK/YBwk")
+        XCTAssertNil(SSHHostKey(host: "host", port: 22, sha1: nil))
+        XCTAssertNil(SSHHostKey(host: "host", port: 22, sha1: ""))
+        XCTAssertNil(SSHHostKey(host: "host", port: 22, sha1: String(sha1.dropLast(3))))
+    }
+
+    func testStatus() throws {
+        XCTAssertEqual(store.status(of: try makeKey()), .unknown)
+        store.trust(try makeKey())
+        XCTAssertEqual(store.status(of: try makeKey()), .trusted)
+        XCTAssertEqual(store.status(of: try makeKey(host: "HOST")), .trusted)
+        XCTAssertEqual(store.status(of: try makeKey(lastByte: "0A")), .changed)
+        XCTAssertEqual(store.status(of: try makeKey(port: 2222)), .unknown)
+        XCTAssertEqual(store.status(of: try makeKey(host: "other")), .unknown)
+    }
+
+    func testAsksOncePerConnection() async throws {
+        let key = try makeKey()
+        let questions = Counter()
+
+        let refusing = SSHHostKeyVerifier(store: store) { _, _ in
+            await questions.increment()
+            try? await Task.sleep(for: .milliseconds(100))
+            return false
+        }
+        async let first = refusing.isTrusted(key)
+        async let second = refusing.isTrusted(key)
+        let answers = await [first, second, refusing.isTrusted(key)]
+        XCTAssertEqual(answers, [false, false, false])
+        var count = await questions.value
+        XCTAssertEqual(count, 1)
+        XCTAssertEqual(store.status(of: key), .unknown)
+
+        let trusting = SSHHostKeyVerifier(store: store) { _, status in
+            await questions.increment()
+            return status == .unknown
+        }
+        let isTrusted = await trusting.isTrusted(key)
+        XCTAssertTrue(isTrusted)
+        let isChangedKeyTrusted = await trusting.isTrusted(try makeKey(lastByte: "0A"))
+        XCTAssertFalse(isChangedKeyTrusted)
+        let isStillTrusted = await refusing.isTrusted(key)
+        XCTAssertTrue(isStillTrusted)
+        count = await questions.value
+        XCTAssertEqual(count, 3)
+    }
+
+    private actor Counter {
+        private(set) var value = 0
+        func increment() { value += 1 }
+    }
+}
+
+final class PrivacyTests: XCTestCase {
+
+    func testErasingAllSettingsRemovesPasswordsAndKeys() throws {
+        let host = "sftp://host:22"
+        KeychainAccessor.shared.storeCredentials(username: "user", password: "secret", for: host)
+        KeychainAccessor.shared.storeObject(for: "private-key", value: "key")
+        KeychainWrapper.standard.set("secret", forKey: "git-password")
+        UserDefaults.standard.set("value", forKey: "test.setting")
+        XCTAssertTrue(KeychainAccessor.shared.hasCredentials(for: host))
+
+        XCTAssertTrue(eraseAllSettings())
+        XCTAssertFalse(KeychainAccessor.shared.hasCredentials(for: host))
+        XCTAssertNil(KeychainAccessor.shared.getObjectString(for: "private-key"))
+        XCTAssertNil(KeychainWrapper.standard.string(forKey: "git-password"))
+        XCTAssertNil(UserDefaults.standard.string(forKey: "test.setting"))
+    }
+
+    /// Others in the same network must not be able to read the files of the workspace.
+    @MainActor
+    func testWebServersOnlyAcceptLocalConnections() throws {
+        let webPreview = SimpleWebPreviewExtension()
+        webPreview.onWorkSpaceStorageChanged(newUrl: FileManager.default.temporaryDirectory)
+        let editorService = EditorService()
+        defer { withExtendedLifetime(editorService) {} }
+
+        for port in [webPreview.port, EditorService.PORT] {
+            XCTAssertTrue(canConnect(to: "127.0.0.1", port: port), "Port \(port)")
+            for address in networkAddresses() {
+                XCTAssertFalse(canConnect(to: address, port: port), "Port \(port)")
+            }
+        }
+    }
+
+    private func canConnect(to address: String, port: Int) -> Bool {
+        var destination = sockaddr_in()
+        destination.sin_len = UInt8(MemoryLayout<sockaddr_in>.size)
+        destination.sin_family = sa_family_t(AF_INET)
+        destination.sin_port = in_port_t(port).bigEndian
+        inet_pton(AF_INET, address, &destination.sin_addr)
+
+        let socket = Darwin.socket(AF_INET, SOCK_STREAM, 0)
+        defer { close(socket) }
+        return withUnsafePointer(to: &destination) {
+            $0.withMemoryRebound(to: sockaddr.self, capacity: 1) {
+                connect(socket, $0, socklen_t(MemoryLayout<sockaddr_in>.size)) == 0
+            }
+        }
+    }
+
+    /// The IPv4 addresses that others can use to reach this device.
+    private func networkAddresses() -> [String] {
+        var interfaces: UnsafeMutablePointer<ifaddrs>?
+        guard getifaddrs(&interfaces) == 0, let first = interfaces else { return [] }
+        defer { freeifaddrs(interfaces) }
+
+        return sequence(first: first, next: { $0.pointee.ifa_next }).compactMap { interface in
+            let interface = interface.pointee
+            guard let address = interface.ifa_addr,
+                address.pointee.sa_family == sa_family_t(AF_INET),
+                Int32(interface.ifa_flags) & (IFF_LOOPBACK | IFF_UP) == IFF_UP
+            else { return nil }
+            var name = [CChar](repeating: 0, count: Int(NI_MAXHOST))
+            getnameinfo(
+                address, socklen_t(address.pointee.sa_len), &name, socklen_t(name.count), nil, 0,
+                NI_NUMERICHOST)
+            return String(cString: name)
+        }
     }
 }

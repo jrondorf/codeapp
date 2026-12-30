@@ -1,4 +1,5 @@
 /Resources
+/SwiftGit2/Clibgit2.xcframework
 .DS_Store
 git.xcframework
 php.xcframework

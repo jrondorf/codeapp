@@ -24,10 +24,12 @@ class WorkSpaceStorage: ObservableObject {
     private var directoryMonitor = DirectoryMonitor()
     private var onDirectoryChangeAction: ((String) -> Void)? = nil
     private var onTerminalDataAction: ((Data) -> Void)? = nil
-    private var onRemoteDisconnectAction: (() -> Void)? = nil
+    private var onRemoteDisconnectAction: ((_ isUnexpected: Bool) -> Void)? = nil
     private var directoryStorage: [String: [(FileItemRepresentable)]] = [:]
     private var fss: [String: FileSystemProvider] = [:]
     private var isConnecting = false
+    /// Tells whether an event belongs to the current connection. Only accessed on the main thread.
+    private var activeConnection: UUID? = nil
 
     enum FSError: String, LocalizedError {
         case NotImplemented = "errors.fs.not_implemented"
@@ -100,6 +102,7 @@ class WorkSpaceStorage: ObservableObject {
         host: URL, authenticationModeForHost: RemoteAuthenticationMode,
         jumpServer: URL, authenticationModeForJumpServer: RemoteAuthenticationMode,
         onRequestInteractiveKeyboard: @escaping ((String) async -> String),
+        hostKeyVerifier: SSHHostKeyVerifier,
         completionHandler: @escaping (Error?) -> Void
     ) {
         guard host.scheme == "sftp" && jumpServer.scheme == "sftp" else {
@@ -115,6 +118,7 @@ class WorkSpaceStorage: ObservableObject {
             host: host,
             authenticationMode: authenticationModeForHost,
             onRequestInteractiveKeyboard: onRequestInteractiveKeyboard,
+            hostKeyVerifier: hostKeyVerifier,
             sftpJumpHost: SFTPJumpHost(
                 url: jumpServer, username: authenticationModeForJumpServer.credentials.user!,
                 authentication: authenticationModeForJumpServer),
@@ -127,6 +131,7 @@ class WorkSpaceStorage: ObservableObject {
     func connectToServer(
         host: URL, authenticationMode: RemoteAuthenticationMode,
         onRequestInteractiveKeyboard: @escaping ((String) async -> String),
+        hostKeyVerifier: SSHHostKeyVerifier,
         completionHandler: @escaping (Error?) -> Void
     ) {
         if isConnecting {
@@ -136,7 +141,8 @@ class WorkSpaceStorage: ObservableObject {
         isConnecting = true
         _connectToServer(
             host: host, authenticationMode: authenticationMode,
-            onRequestInteractiveKeyboard: onRequestInteractiveKeyboard, sftpJumpHost: nil,
+            onRequestInteractiveKeyboard: onRequestInteractiveKeyboard,
+            hostKeyVerifier: hostKeyVerifier, sftpJumpHost: nil,
             completionHandler: { error in
                 completionHandler(error)
                 self.isConnecting = false
@@ -146,6 +152,7 @@ class WorkSpaceStorage: ObservableObject {
     private func _connectToServer(
         host: URL, authenticationMode: RemoteAuthenticationMode,
         onRequestInteractiveKeyboard: @escaping ((String) async -> String),
+        hostKeyVerifier: SSHHostKeyVerifier,
         sftpJumpHost: SFTPJumpHost?,
         completionHandler: @escaping (Error?) -> Void
     ) {
@@ -164,19 +171,24 @@ class WorkSpaceStorage: ObservableObject {
                     completionHandler(error)
                     return
                 }
-                self.fss[host.scheme!] = fs
-                self.updateDirectory(name: "FTP", url: host.absoluteString)
-                completionHandler(nil)
+                DispatchQueue.main.async {
+                    self.didConnect(UUID(), provider: fs, name: "FTP", url: host)
+                    completionHandler(nil)
+                }
             }
         case "sftp":
+            let connection = UUID()
             guard
                 let fs = SFTPFileSystemProvider(
                     baseURL: host,
                     username: authenticationMode.credentials.user!,
-                    didDisconnect: { error in
-                        self.disconnect()
+                    didDisconnect: { [weak self] _ in
+                        DispatchQueue.main.async {
+                            self?.didLoseConnection(connection)
+                        }
                     },
                     onRequestInteractiveKeyboard: onRequestInteractiveKeyboard,
+                    hostKeyVerifier: hostKeyVerifier,
                     onTerminalData: self.onTerminalDataAction)
             else {
                 completionHandler(FSError.Unknown)
@@ -194,13 +206,9 @@ class WorkSpaceStorage: ObservableObject {
                     return
                 }
 
-                self.fss[host.scheme!] = fs
-                self.updateDirectory(name: "SFTP", url: host.absoluteString)
-
-                if let fingerPrint = fs.fingerPrint {
-                    DispatchQueue.main.async {
-                        self.remoteFingerprint = fingerPrint
-                    }
+                await MainActor.run {
+                    self.didConnect(connection, provider: fs, name: "SFTP", url: host)
+                    self.remoteFingerprint = fs.fingerPrint
                 }
 
                 completionHandler(nil)
@@ -216,7 +224,11 @@ class WorkSpaceStorage: ObservableObject {
                 else {
                     return
                 }
-                self.updateDirectory(name: "SFTP", url: baseURL.absoluteString)
+                await MainActor.run {
+                    // The user may have opened a local folder in the meantime
+                    guard self.activeConnection == connection else { return }
+                    self.updateDirectory(name: "SFTP", url: baseURL.absoluteString)
+                }
             }
         default:
             completionHandler(FSError.SchemeNotRegistered)
@@ -224,13 +236,42 @@ class WorkSpaceStorage: ObservableObject {
         }
     }
 
+    func didConnect(_ connection: UUID, provider: FileSystemProvider, name: String, url: URL) {
+        closeRemoteConnection()
+        fss[url.scheme!] = provider
+        activeConnection = connection
+        updateDirectory(name: name, url: url.absoluteString)
+    }
+
+    /// Does nothing if the connection was closed on purpose, or replaced.
+    func didLoseConnection(_ connection: UUID) {
+        guard activeConnection == connection else { return }
+        leaveRemote(isUnexpected: true)
+    }
+
     func disconnect() {
+        leaveRemote(isUnexpected: false)
+    }
+
+    private func leaveRemote(isUnexpected: Bool) {
         expandedCells.removeAll()
         directoryStorage.removeAll()
+        closeRemoteConnection()
+        onRemoteDisconnectAction?(isUnexpected)
+    }
 
-        fss[currentScheme!] = nil
-
-        onRemoteDisconnectAction?()
+    /// Closes the connection to a remote server, if there is one. Does not call `onRemoteDisconnect`.
+    func closeRemoteConnection() {
+        activeConnection = nil
+        remoteFingerprint = nil
+        // Local files must stay available
+        let remotes = fss.filter { $0.key != LocalFileSystemProvider.registeredScheme }
+        guard !remotes.isEmpty else { return }
+        remotes.keys.forEach { fss[$0] = nil }
+        // Providers disconnect when they are released, which takes a while on a bad network
+        DispatchQueue.global().async {
+            withExtendedLifetime(remotes) {}
+        }
     }
 
     /// Assign the callback that fires when a remote server has terminal data incoming
@@ -244,7 +285,7 @@ class WorkSpaceStorage: ObservableObject {
     }
 
     /// Assign the callback that fires when a remote server is being disconnected
-    func onRemoteDisconnect(_ action: @escaping (() -> Void)) {
+    func onRemoteDisconnect(_ action: @escaping ((_ isUnexpected: Bool) -> Void)) {
         onRemoteDisconnectAction = action
     }
 

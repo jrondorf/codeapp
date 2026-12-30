@@ -23,6 +23,7 @@
 		94196941280316C7008AAEB2 /* DirectoryPickerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 94A77822257BC7E5008FE7B2 /* DirectoryPickerView.swift */; };
 		94196943280316C7008AAEB2 /* SafariView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 94A77831257BDC50008FE7B2 /* SafariView.swift */; };
 		94196944280316C7008AAEB2 /* getRootDirectory.swift in Sources */ = {isa = PBXBuildFile; fileRef = 94A7782C257BCEE2008FE7B2 /* getRootDirectory.swift */; };
+		5B1B02012F0E4C1700A1D3E7 /* RecoveredFiles.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5B1B02002F0E4C1700A1D3E7 /* RecoveredFiles.swift */; };
 		94196945280316C7008AAEB2 /* SourceControlContainer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 94A777DF257B8D8E008FE7B2 /* SourceControlContainer.swift */; };
 		94196946280316C7008AAEB2 /* shortcutsMapping.swift in Sources */ = {isa = PBXBuildFile; fileRef = 94C893E5279D0C3000DFBF29 /* shortcutsMapping.swift */; };
 		94196947280316C7008AAEB2 /* BottomBar.swift in Sources */ = {isa = PBXBuildFile; fileRef = 94A7FFB2268D085300369147 /* BottomBar.swift */; };
@@ -40,7 +41,6 @@
 		94196957280316C7008AAEB2 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 94A777F5257B9260008FE7B2 /* SettingsView.swift */; };
 		94196958280316C7008AAEB2 /* wasm.swift in Sources */ = {isa = PBXBuildFile; fileRef = 94CF58E0265E8A4B00CB6A4B /* wasm.swift */; };
 		94196959280316C7008AAEB2 /* SearchManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 947BF348262453040015DAEB /* SearchManager.swift */; };
-		9419695A280316C7008AAEB2 /* ArchiveDir.swift in Sources */ = {isa = PBXBuildFile; fileRef = 94A7781D257BC473008FE7B2 /* ArchiveDir.swift */; };
 		9419695B280316C7008AAEB2 /* MarkdownView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 94A5682A257CBDE4008A6530 /* MarkdownView.swift */; };
 		9419695D280316C7008AAEB2 /* TopBar.swift in Sources */ = {isa = PBXBuildFile; fileRef = 94D721DE268DA2B8007A63BD /* TopBar.swift */; };
 		9419695E280316C7008AAEB2 /* EditorKeyboardToolBar.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9438C9A125CBD25F00335E82 /* EditorKeyboardToolBar.swift */; };
@@ -49,7 +49,6 @@
 		94196961280316C7008AAEB2 /* String.Encoding.swift in Sources */ = {isa = PBXBuildFile; fileRef = 94E3B96A25866C79006AC043 /* String.Encoding.swift */; };
 		94196962280316C7008AAEB2 /* SettingsThemeConfiguration.swift in Sources */ = {isa = PBXBuildFile; fileRef = 94B3DDF72604F90800C4F2B1 /* SettingsThemeConfiguration.swift */; };
 		94196963280316C7008AAEB2 /* RemoteContainer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9437153E26BF9FC3000376FB /* RemoteContainer.swift */; };
-		94196964280316C7008AAEB2 /* CloudCodeExecutionManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 94A77818257BC332008FE7B2 /* CloudCodeExecutionManager.swift */; };
 		94196965280316C7008AAEB2 /* String+toCString.swift in Sources */ = {isa = PBXBuildFile; fileRef = 949B3CC425DEA89A00BC83B5 /* String+toCString.swift */; };
 		94196967280316C7008AAEB2 /* Executor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 948D12212583F2A5008F877A /* Executor.swift */; };
 		94196969280316C7008AAEB2 /* CodeApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 944EEBF32563C381009D77FE /* CodeApp.swift */; };
@@ -83,7 +82,6 @@
 		9419698A280316C7008AAEB2 /* NewFileView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 94A77801257B960A008FE7B2 /* NewFileView.swift */; };
 		9419698B280316C7008AAEB2 /* EditorInstance.swift in Sources */ = {isa = PBXBuildFile; fileRef = 94A77795257ABB69008FE7B2 /* EditorInstance.swift */; };
 		9419698F280316C7008AAEB2 /* FilesProvider in Frameworks */ = {isa = PBXBuildFile; productRef = 94196937280316C7008AAEB2 /* FilesProvider */; };
-		94196990280316C7008AAEB2 /* ZIPFoundation in Frameworks */ = {isa = PBXBuildFile; productRef = 94196931280316C7008AAEB2 /* ZIPFoundation */; };
 		94196991280316C7008AAEB2 /* ios_system.xcframework in Frameworks */ = {isa = PBXBuildFile; fileRef = 94B7C4B025F5518700F1EF4E /* ios_system.xcframework */; };
 		94196993280316C7008AAEB2 /* MarkdownView in Frameworks */ = {isa = PBXBuildFile; productRef = 94196935280316C7008AAEB2 /* MarkdownView */; };
 		94196995280316C7008AAEB2 /* Dynamic in Frameworks */ = {isa = PBXBuildFile; productRef = 94196933280316C7008AAEB2 /* Dynamic */; };
@@ -115,7 +113,6 @@
 		941CF5FB2641CBDA001199C0 /* Settings.bundle in Resources */ = {isa = PBXBuildFile; fileRef = 941CF5FA2641CBDA001199C0 /* Settings.bundle */; };
 		941E53B628787D3100561C7E /* MenuButtonView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 941E53B528787D3100561C7E /* MenuButtonView.swift */; };
 		941E53B728787D3100561C7E /* MenuButtonView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 941E53B528787D3100561C7E /* MenuButtonView.swift */; };
-		9424437E2C6E337B00BC862F /* java-lsp in Resources */ = {isa = PBXBuildFile; fileRef = 9424437D2C6E337B00BC862F /* java-lsp */; };
 		9424437F2C6F2DF100BC862F /* python-lsp in Resources */ = {isa = PBXBuildFile; fileRef = 94EF4FD92C6DF6A900994D9C /* python-lsp */; };
 		94251F09263E01CA0029427A /* python3_ios-_asyncio.framework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = 94251D80263E019A0029427A /* python3_ios-_asyncio.framework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
 		94251F0A263E01CA0029427A /* python3_ios-_bisect.framework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = 94251CF8263E018E0029427A /* python3_ios-_bisect.framework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
@@ -452,8 +449,6 @@
 		94252055263E01CF0029427A /* pythonA-zmq.backend.cffi._cffi.framework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = 94251D56263E01950029427A /* pythonA-zmq.backend.cffi._cffi.framework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
 		94252056263E01CF0029427A /* pythonA.framework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = 94251CF5263E018D0029427A /* pythonA.framework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
 		94252059263E103E0029427A /* InfoPlist.strings in Resources */ = {isa = PBXBuildFile; fileRef = 9425205B263E103E0029427A /* InfoPlist.strings */; };
-		942A1885285B90650018801F /* Secrets.swift in Sources */ = {isa = PBXBuildFile; fileRef = 942A1884285B90650018801F /* Secrets.swift */; };
-		942A1886285B90650018801F /* Secrets.swift in Sources */ = {isa = PBXBuildFile; fileRef = 942A1884285B90650018801F /* Secrets.swift */; };
 		942ACB9D281312900067114D /* SpellChecker.swift in Sources */ = {isa = PBXBuildFile; fileRef = 942ACB9C281312900067114D /* SpellChecker.swift */; };
 		942ACB9E281312900067114D /* SpellChecker.swift in Sources */ = {isa = PBXBuildFile; fileRef = 942ACB9C281312900067114D /* SpellChecker.swift */; };
 		942E31F828086FE800233441 /* KeyChainAccessor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 942E31F728086FE800233441 /* KeyChainAccessor.swift */; };
@@ -480,7 +475,11 @@
 		9441129D28217D6A00A8F1D7 /* TerminalProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9441129C28217D6A00A8F1D7 /* TerminalProvider.swift */; };
 		9441129E2821816700A8F1D7 /* TerminalProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9441129C28217D6A00A8F1D7 /* TerminalProvider.swift */; };
 		944112A1282181E500A8F1D7 /* SFTPTerminalServiceProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = 944112A0282181E500A8F1D7 /* SFTPTerminalServiceProvider.swift */; };
+		5B1B01012F0E4C1700A1D3E7 /* NMSSHSession+LogIn.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5B1B01002F0E4C1700A1D3E7 /* NMSSHSession+LogIn.swift */; };
+		5B1B00012F0E4C1700A1D3E7 /* SSHHostKeyVerifier.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5B1B00002F0E4C1700A1D3E7 /* SSHHostKeyVerifier.swift */; };
 		944112A2282181E500A8F1D7 /* SFTPTerminalServiceProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = 944112A0282181E500A8F1D7 /* SFTPTerminalServiceProvider.swift */; };
+		5B1B01022F0E4C1700A1D3E7 /* NMSSHSession+LogIn.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5B1B01002F0E4C1700A1D3E7 /* NMSSHSession+LogIn.swift */; };
+		5B1B00022F0E4C1700A1D3E7 /* SSHHostKeyVerifier.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5B1B00002F0E4C1700A1D3E7 /* SSHHostKeyVerifier.swift */; };
 		94465DDA2809491B001DACDF /* NMSSH.xcframework in Frameworks */ = {isa = PBXBuildFile; fileRef = 942E321128093CA600233441 /* NMSSH.xcframework */; };
 		94465DDC28094920001DACDF /* NMSSH.xcframework in Frameworks */ = {isa = PBXBuildFile; fileRef = 942E321128093CA600233441 /* NMSSH.xcframework */; };
 		94465DDD28094920001DACDF /* NMSSH.xcframework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = 942E321128093CA600233441 /* NMSSH.xcframework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
@@ -495,56 +494,18 @@
 		945AEA3827ECCB5F00BA193E /* NodeMobile.xcframework in Frameworks */ = {isa = PBXBuildFile; fileRef = 945AEA3427ECCB3D00BA193E /* NodeMobile.xcframework */; };
 		945C75E6281587DB00D22B35 /* ExplorerCell.swift in Sources */ = {isa = PBXBuildFile; fileRef = 945C75E5281587DB00D22B35 /* ExplorerCell.swift */; };
 		945C75E7281587DB00D22B35 /* ExplorerCell.swift in Sources */ = {isa = PBXBuildFile; fileRef = 945C75E5281587DB00D22B35 /* ExplorerCell.swift */; };
-		945D4E222B4B174400DE0DBA /* tools.jar in Resources */ = {isa = PBXBuildFile; fileRef = 945D4DFF2B4B172700DE0DBA /* tools.jar */; };
-		945D4E232B4B174B00DE0DBA /* java-8-openjdk in Resources */ = {isa = PBXBuildFile; fileRef = 945D4E212B4B173700DE0DBA /* java-8-openjdk */; };
-		945D4F102B4B3FEC00DE0DBA /* libj2pcsc.framework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = 945D4E012B4B173100DE0DBA /* libj2pcsc.framework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
-		945D4F112B4B3FEC00DE0DBA /* libjava_crw_demo.framework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = 945D4E022B4B173100DE0DBA /* libjava_crw_demo.framework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
-		945D4F122B4B3FEC00DE0DBA /* libattach.framework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = 945D4E032B4B173100DE0DBA /* libattach.framework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
-		945D4F132B4B3FEC00DE0DBA /* libsunec.framework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = 945D4E042B4B173100DE0DBA /* libsunec.framework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
-		945D4F142B4B3FEC00DE0DBA /* libffi.8.framework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = 945D4E052B4B173100DE0DBA /* libffi.8.framework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
-		945D4F152B4B3FEC00DE0DBA /* libjaas_unix.framework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = 945D4E062B4B173100DE0DBA /* libjaas_unix.framework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
-		945D4F162B4B3FEC00DE0DBA /* libmlib_image.framework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = 945D4E072B4B173100DE0DBA /* libmlib_image.framework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
-		945D4F172B4B3FEC00DE0DBA /* libawt_headless.framework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = 945D4E082B4B173100DE0DBA /* libawt_headless.framework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
-		945D4F182B4B3FEC00DE0DBA /* libmanagement.framework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = 945D4E092B4B173100DE0DBA /* libmanagement.framework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
-		945D4F192B4B3FEC00DE0DBA /* libjli.framework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = 945D4E0A2B4B173100DE0DBA /* libjli.framework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
-		945D4F1A2B4B3FEC00DE0DBA /* libjava.framework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = 945D4E0B2B4B173100DE0DBA /* libjava.framework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
-		945D4F1B2B4B3FEC00DE0DBA /* libhprof.framework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = 945D4E0C2B4B173100DE0DBA /* libhprof.framework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
-		945D4F1C2B4B3FEC00DE0DBA /* libjsig.framework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = 945D4E0D2B4B173100DE0DBA /* libjsig.framework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
-		945D4F1D2B4B3FEC00DE0DBA /* libfontmanager.framework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = 945D4E0E2B4B173100DE0DBA /* libfontmanager.framework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
-		945D4F1E2B4B3FEC00DE0DBA /* libawt.framework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = 945D4E0F2B4B173100DE0DBA /* libawt.framework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
-		945D4F1F2B4B3FEC00DE0DBA /* libunpack.framework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = 945D4E102B4B173100DE0DBA /* libunpack.framework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
-		945D4F202B4B3FEC00DE0DBA /* libdt_socket.framework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = 945D4E112B4B173100DE0DBA /* libdt_socket.framework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
-		945D4F212B4B3FEC00DE0DBA /* libjsdt.framework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = 945D4E122B4B173100DE0DBA /* libjsdt.framework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
-		945D4F222B4B3FEC00DE0DBA /* libjvm.framework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = 945D4E132B4B173100DE0DBA /* libjvm.framework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
-		945D4F232B4B3FEC00DE0DBA /* libjdwp.framework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = 945D4E142B4B173100DE0DBA /* libjdwp.framework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
-		945D4F242B4B3FEC00DE0DBA /* libfreetype.framework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = 945D4E152B4B173100DE0DBA /* libfreetype.framework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
-		945D4F252B4B3FEC00DE0DBA /* libzip.framework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = 945D4E162B4B173100DE0DBA /* libzip.framework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
-		945D4F262B4B3FEC00DE0DBA /* libnpt.framework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = 945D4E172B4B173100DE0DBA /* libnpt.framework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
-		945D4F272B4B3FEC00DE0DBA /* libjpeg.framework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = 945D4E182B4B173100DE0DBA /* libjpeg.framework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
-		945D4F282B4B3FEC00DE0DBA /* libverify.framework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = 945D4E192B4B173100DE0DBA /* libverify.framework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
-		945D4F292B4B3FEC00DE0DBA /* libj2pkcs11.framework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = 945D4E1A2B4B173100DE0DBA /* libj2pkcs11.framework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
-		945D4F2A2B4B3FEC00DE0DBA /* libj2gss.framework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = 945D4E1B2B4B173100DE0DBA /* libj2gss.framework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
-		945D4F2B2B4B3FEC00DE0DBA /* libnet.framework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = 945D4E1C2B4B173100DE0DBA /* libnet.framework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
-		945D4F2C2B4B3FED00DE0DBA /* libnio.framework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = 945D4E1D2B4B173100DE0DBA /* libnio.framework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
-		945D4F2D2B4B3FED00DE0DBA /* libinstrument.framework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = 945D4E1E2B4B173100DE0DBA /* libinstrument.framework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
-		945D4F2E2B4B3FED00DE0DBA /* libjawt.framework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = 945D4E1F2B4B173100DE0DBA /* libjawt.framework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
-		945D4F2F2B4B3FED00DE0DBA /* liblcms.framework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = 945D4E202B4B173100DE0DBA /* liblcms.framework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
 		945D4F552B50F54600DE0DBA /* VimModeLabel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 945D4F542B50F54600DE0DBA /* VimModeLabel.swift */; };
 		945D4F562B50F54600DE0DBA /* VimModeLabel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 945D4F542B50F54600DE0DBA /* VimModeLabel.swift */; };
 		945D4F582B50F55800DE0DBA /* VimKeyBufferLabel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 945D4F572B50F55800DE0DBA /* VimKeyBufferLabel.swift */; };
 		945D4F592B50F55800DE0DBA /* VimKeyBufferLabel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 945D4F572B50F55800DE0DBA /* VimKeyBufferLabel.swift */; };
 		9469AC9C26A33D52003F569F /* php.xcframework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = 9469AC9A26A33D19003F569F /* php.xcframework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
 		946C67832C33C03400100F3F /* SwiftWS in Frameworks */ = {isa = PBXBuildFile; productRef = 946C67822C33C03400100F3F /* SwiftWS */; };
-		946DAB9E2BBD2F9600E73257 /* TreeSitterJavaScriptRunestone in Frameworks */ = {isa = PBXBuildFile; productRef = 946DAB9D2BBD2F9600E73257 /* TreeSitterJavaScriptRunestone */; };
-		946DABA42BBD98BB00E73257 /* TreeSitterPythonRunestone in Frameworks */ = {isa = PBXBuildFile; productRef = 946DABA32BBD98BB00E73257 /* TreeSitterPythonRunestone */; };
-		946DABA82BBD997800E73257 /* TreeSitterCRunestone in Frameworks */ = {isa = PBXBuildFile; productRef = 946DABA72BBD997800E73257 /* TreeSitterCRunestone */; };
-		946DABAA2BBDADFC00E73257 /* TreeSitterCPPRunestone in Frameworks */ = {isa = PBXBuildFile; productRef = 946DABA92BBDADFC00E73257 /* TreeSitterCPPRunestone */; };
-		946DABAC2BBDADFD00E73257 /* TreeSitterCRunestone in Frameworks */ = {isa = PBXBuildFile; productRef = 946DABAB2BBDADFD00E73257 /* TreeSitterCRunestone */; };
-		946DABAE2BBDADFE00E73257 /* TreeSitterJavaScriptRunestone in Frameworks */ = {isa = PBXBuildFile; productRef = 946DABAD2BBDADFE00E73257 /* TreeSitterJavaScriptRunestone */; };
-		946DABB02BBDADFF00E73257 /* TreeSitterPythonRunestone in Frameworks */ = {isa = PBXBuildFile; productRef = 946DABAF2BBDADFF00E73257 /* TreeSitterPythonRunestone */; };
 		947313122BDFB80D004A9960 /* ExtensionCommunicationHelper.swift in Sources */ = {isa = PBXBuildFile; fileRef = 947313112BDFB80D004A9960 /* ExtensionCommunicationHelper.swift */; };
+		9FC0DE012F0A000100000001 /* UTF8ChunkDecoder.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9FC0DE012F0A000100000004 /* UTF8ChunkDecoder.swift */; };
 		947313132BDFB80D004A9960 /* ExtensionCommunicationHelper.swift in Sources */ = {isa = PBXBuildFile; fileRef = 947313112BDFB80D004A9960 /* ExtensionCommunicationHelper.swift */; };
+		9FC0DE012F0A000100000002 /* UTF8ChunkDecoder.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9FC0DE012F0A000100000004 /* UTF8ChunkDecoder.swift */; };
 		947313142BDFB80D004A9960 /* ExtensionCommunicationHelper.swift in Sources */ = {isa = PBXBuildFile; fileRef = 947313112BDFB80D004A9960 /* ExtensionCommunicationHelper.swift */; };
+		9FC0DE012F0A000100000003 /* UTF8ChunkDecoder.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9FC0DE012F0A000100000004 /* UTF8ChunkDecoder.swift */; };
 		9474D2912B6B454900CCC530 /* EditorImplementation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9474D2902B6B454900CCC530 /* EditorImplementation.swift */; };
 		9474D2922B6B454900CCC530 /* EditorImplementation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9474D2902B6B454900CCC530 /* EditorImplementation.swift */; };
 		9474D2942B6B461E00CCC530 /* MonacoImplementation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9474D2932B6B461E00CCC530 /* MonacoImplementation.swift */; };
@@ -560,75 +521,6 @@
 		94795C4B293259080057C12F /* Encoding.swift in Sources */ = {isa = PBXBuildFile; fileRef = 94795C4A293259080057C12F /* Encoding.swift */; };
 		94795C4C293259080057C12F /* Encoding.swift in Sources */ = {isa = PBXBuildFile; fileRef = 94795C4A293259080057C12F /* Encoding.swift */; };
 		947A9D8927D3C562007680C3 /* UIApplication+getSafeArea.swift in Sources */ = {isa = PBXBuildFile; fileRef = 947A9D8827D3C562007680C3 /* UIApplication+getSafeArea.swift */; };
-		947BBC682C12ED7D00FFD0C5 /* TreeSitterAstroRunestone in Frameworks */ = {isa = PBXBuildFile; productRef = 947BBC672C12ED7D00FFD0C5 /* TreeSitterAstroRunestone */; };
-		947BBC6A2C12ED7D00FFD0C5 /* TreeSitterBashRunestone in Frameworks */ = {isa = PBXBuildFile; productRef = 947BBC692C12ED7D00FFD0C5 /* TreeSitterBashRunestone */; };
-		947BBC6E2C12ED7D00FFD0C5 /* TreeSitterCSharpRunestone in Frameworks */ = {isa = PBXBuildFile; productRef = 947BBC6D2C12ED7D00FFD0C5 /* TreeSitterCSharpRunestone */; };
-		947BBC702C12ED7D00FFD0C5 /* TreeSitterCSSRunestone in Frameworks */ = {isa = PBXBuildFile; productRef = 947BBC6F2C12ED7D00FFD0C5 /* TreeSitterCSSRunestone */; };
-		947BBC722C12ED7D00FFD0C5 /* TreeSitterElixirRunestone in Frameworks */ = {isa = PBXBuildFile; productRef = 947BBC712C12ED7D00FFD0C5 /* TreeSitterElixirRunestone */; };
-		947BBC762C12ED7D00FFD0C5 /* TreeSitterGoRunestone in Frameworks */ = {isa = PBXBuildFile; productRef = 947BBC752C12ED7D00FFD0C5 /* TreeSitterGoRunestone */; };
-		947BBC782C12ED7D00FFD0C5 /* TreeSitterHaskellRunestone in Frameworks */ = {isa = PBXBuildFile; productRef = 947BBC772C12ED7D00FFD0C5 /* TreeSitterHaskellRunestone */; };
-		947BBC7A2C12ED7D00FFD0C5 /* TreeSitterHTMLRunestone in Frameworks */ = {isa = PBXBuildFile; productRef = 947BBC792C12ED7D00FFD0C5 /* TreeSitterHTMLRunestone */; };
-		947BBC7C2C12ED7E00FFD0C5 /* TreeSitterJavaRunestone in Frameworks */ = {isa = PBXBuildFile; productRef = 947BBC7B2C12ED7E00FFD0C5 /* TreeSitterJavaRunestone */; };
-		947BBC822C12ED7E00FFD0C5 /* TreeSitterJSONRunestone in Frameworks */ = {isa = PBXBuildFile; productRef = 947BBC812C12ED7E00FFD0C5 /* TreeSitterJSONRunestone */; };
-		947BBC842C12ED7E00FFD0C5 /* TreeSitterJuliaRunestone in Frameworks */ = {isa = PBXBuildFile; productRef = 947BBC832C12ED7E00FFD0C5 /* TreeSitterJuliaRunestone */; };
-		947BBC862C12ED7E00FFD0C5 /* TreeSitterLaTeXRunestone in Frameworks */ = {isa = PBXBuildFile; productRef = 947BBC852C12ED7E00FFD0C5 /* TreeSitterLaTeXRunestone */; };
-		947BBC882C12ED7E00FFD0C5 /* TreeSitterLuaRunestone in Frameworks */ = {isa = PBXBuildFile; productRef = 947BBC872C12ED7E00FFD0C5 /* TreeSitterLuaRunestone */; };
-		947BBC8A2C12ED7E00FFD0C5 /* TreeSitterMarkdownInlineRunestone in Frameworks */ = {isa = PBXBuildFile; productRef = 947BBC892C12ED7E00FFD0C5 /* TreeSitterMarkdownInlineRunestone */; };
-		947BBC8C2C12ED7E00FFD0C5 /* TreeSitterMarkdownRunestone in Frameworks */ = {isa = PBXBuildFile; productRef = 947BBC8B2C12ED7E00FFD0C5 /* TreeSitterMarkdownRunestone */; };
-		947BBC8E2C12ED7E00FFD0C5 /* TreeSitterOCamlRunestone in Frameworks */ = {isa = PBXBuildFile; productRef = 947BBC8D2C12ED7E00FFD0C5 /* TreeSitterOCamlRunestone */; };
-		947BBC902C12ED7E00FFD0C5 /* TreeSitterPerlRunestone in Frameworks */ = {isa = PBXBuildFile; productRef = 947BBC8F2C12ED7E00FFD0C5 /* TreeSitterPerlRunestone */; };
-		947BBC922C12ED7E00FFD0C5 /* TreeSitterPHPRunestone in Frameworks */ = {isa = PBXBuildFile; productRef = 947BBC912C12ED7E00FFD0C5 /* TreeSitterPHPRunestone */; };
-		947BBC942C12ED7E00FFD0C5 /* TreeSitterRegexRunestone in Frameworks */ = {isa = PBXBuildFile; productRef = 947BBC932C12ED7E00FFD0C5 /* TreeSitterRegexRunestone */; };
-		947BBC962C12ED7E00FFD0C5 /* TreeSitterRRunestone in Frameworks */ = {isa = PBXBuildFile; productRef = 947BBC952C12ED7E00FFD0C5 /* TreeSitterRRunestone */; };
-		947BBC982C12ED7E00FFD0C5 /* TreeSitterRubyRunestone in Frameworks */ = {isa = PBXBuildFile; productRef = 947BBC972C12ED7E00FFD0C5 /* TreeSitterRubyRunestone */; };
-		947BBC9A2C12ED7E00FFD0C5 /* TreeSitterRustRunestone in Frameworks */ = {isa = PBXBuildFile; productRef = 947BBC992C12ED7E00FFD0C5 /* TreeSitterRustRunestone */; };
-		947BBC9C2C12ED7E00FFD0C5 /* TreeSitterSCSSRunestone in Frameworks */ = {isa = PBXBuildFile; productRef = 947BBC9B2C12ED7E00FFD0C5 /* TreeSitterSCSSRunestone */; };
-		947BBC9E2C12ED7E00FFD0C5 /* TreeSitterSQLRunestone in Frameworks */ = {isa = PBXBuildFile; productRef = 947BBC9D2C12ED7E00FFD0C5 /* TreeSitterSQLRunestone */; };
-		947BBCA02C12ED7E00FFD0C5 /* TreeSitterSvelteRunestone in Frameworks */ = {isa = PBXBuildFile; productRef = 947BBC9F2C12ED7E00FFD0C5 /* TreeSitterSvelteRunestone */; };
-		947BBCA22C12ED7E00FFD0C5 /* TreeSitterSwiftRunestone in Frameworks */ = {isa = PBXBuildFile; productRef = 947BBCA12C12ED7E00FFD0C5 /* TreeSitterSwiftRunestone */; };
-		947BBCA42C12ED7E00FFD0C5 /* TreeSitterTOMLRunestone in Frameworks */ = {isa = PBXBuildFile; productRef = 947BBCA32C12ED7E00FFD0C5 /* TreeSitterTOMLRunestone */; };
-		947BBCA62C12ED7E00FFD0C5 /* TreeSitterTSXRunestone in Frameworks */ = {isa = PBXBuildFile; productRef = 947BBCA52C12ED7E00FFD0C5 /* TreeSitterTSXRunestone */; };
-		947BBCA82C12ED7E00FFD0C5 /* TreeSitterTypeScriptRunestone in Frameworks */ = {isa = PBXBuildFile; productRef = 947BBCA72C12ED7E00FFD0C5 /* TreeSitterTypeScriptRunestone */; };
-		947BBCAA2C12ED7E00FFD0C5 /* TreeSitterYAMLRunestone in Frameworks */ = {isa = PBXBuildFile; productRef = 947BBCA92C12ED7E00FFD0C5 /* TreeSitterYAMLRunestone */; };
-		947BBCAC2C12EE0100FFD0C5 /* TreeSitterCPPRunestone in Frameworks */ = {isa = PBXBuildFile; productRef = 947BBCAB2C12EE0100FFD0C5 /* TreeSitterCPPRunestone */; };
-		947BBCAE2C12EE4700FFD0C5 /* TreeSitterCommentRunestone in Frameworks */ = {isa = PBXBuildFile; productRef = 947BBCAD2C12EE4700FFD0C5 /* TreeSitterCommentRunestone */; };
-		947BBCB02C12EE4700FFD0C5 /* TreeSitterElmRunestone in Frameworks */ = {isa = PBXBuildFile; productRef = 947BBCAF2C12EE4700FFD0C5 /* TreeSitterElmRunestone */; };
-		947BBCB22C12EE4700FFD0C5 /* TreeSitterJSDocRunestone in Frameworks */ = {isa = PBXBuildFile; productRef = 947BBCB12C12EE4700FFD0C5 /* TreeSitterJSDocRunestone */; };
-		947BBCB42C12EE4700FFD0C5 /* TreeSitterJSON5Runestone in Frameworks */ = {isa = PBXBuildFile; productRef = 947BBCB32C12EE4700FFD0C5 /* TreeSitterJSON5Runestone */; };
-		947BBCB62C12F59F00FFD0C5 /* TreeSitterAstroRunestone in Frameworks */ = {isa = PBXBuildFile; productRef = 947BBCB52C12F59F00FFD0C5 /* TreeSitterAstroRunestone */; };
-		947BBCB82C12F59F00FFD0C5 /* TreeSitterBashRunestone in Frameworks */ = {isa = PBXBuildFile; productRef = 947BBCB72C12F59F00FFD0C5 /* TreeSitterBashRunestone */; };
-		947BBCBA2C12F59F00FFD0C5 /* TreeSitterCommentRunestone in Frameworks */ = {isa = PBXBuildFile; productRef = 947BBCB92C12F59F00FFD0C5 /* TreeSitterCommentRunestone */; };
-		947BBCBC2C12F5A000FFD0C5 /* TreeSitterCSharpRunestone in Frameworks */ = {isa = PBXBuildFile; productRef = 947BBCBB2C12F5A000FFD0C5 /* TreeSitterCSharpRunestone */; };
-		947BBCBE2C12F5A000FFD0C5 /* TreeSitterCSSRunestone in Frameworks */ = {isa = PBXBuildFile; productRef = 947BBCBD2C12F5A000FFD0C5 /* TreeSitterCSSRunestone */; };
-		947BBCC02C12F5A100FFD0C5 /* TreeSitterElixirRunestone in Frameworks */ = {isa = PBXBuildFile; productRef = 947BBCBF2C12F5A100FFD0C5 /* TreeSitterElixirRunestone */; };
-		947BBCC22C12F5A100FFD0C5 /* TreeSitterElmRunestone in Frameworks */ = {isa = PBXBuildFile; productRef = 947BBCC12C12F5A100FFD0C5 /* TreeSitterElmRunestone */; };
-		947BBCC42C12F5A100FFD0C5 /* TreeSitterGoRunestone in Frameworks */ = {isa = PBXBuildFile; productRef = 947BBCC32C12F5A100FFD0C5 /* TreeSitterGoRunestone */; };
-		947BBCC62C12F5A200FFD0C5 /* TreeSitterHaskellRunestone in Frameworks */ = {isa = PBXBuildFile; productRef = 947BBCC52C12F5A200FFD0C5 /* TreeSitterHaskellRunestone */; };
-		947BBCC82C12F5A200FFD0C5 /* TreeSitterHTMLRunestone in Frameworks */ = {isa = PBXBuildFile; productRef = 947BBCC72C12F5A200FFD0C5 /* TreeSitterHTMLRunestone */; };
-		947BBCCA2C12F5A200FFD0C5 /* TreeSitterJavaRunestone in Frameworks */ = {isa = PBXBuildFile; productRef = 947BBCC92C12F5A200FFD0C5 /* TreeSitterJavaRunestone */; };
-		947BBCCC2C12F5A300FFD0C5 /* TreeSitterJSDocRunestone in Frameworks */ = {isa = PBXBuildFile; productRef = 947BBCCB2C12F5A300FFD0C5 /* TreeSitterJSDocRunestone */; };
-		947BBCCE2C12F5A300FFD0C5 /* TreeSitterJSON5Runestone in Frameworks */ = {isa = PBXBuildFile; productRef = 947BBCCD2C12F5A300FFD0C5 /* TreeSitterJSON5Runestone */; };
-		947BBCD02C12F5A300FFD0C5 /* TreeSitterJSONRunestone in Frameworks */ = {isa = PBXBuildFile; productRef = 947BBCCF2C12F5A300FFD0C5 /* TreeSitterJSONRunestone */; };
-		947BBCD22C12F5A400FFD0C5 /* TreeSitterJuliaRunestone in Frameworks */ = {isa = PBXBuildFile; productRef = 947BBCD12C12F5A400FFD0C5 /* TreeSitterJuliaRunestone */; };
-		947BBCD42C12F5A400FFD0C5 /* TreeSitterLaTeXRunestone in Frameworks */ = {isa = PBXBuildFile; productRef = 947BBCD32C12F5A400FFD0C5 /* TreeSitterLaTeXRunestone */; };
-		947BBCD62C12F5A400FFD0C5 /* TreeSitterLuaRunestone in Frameworks */ = {isa = PBXBuildFile; productRef = 947BBCD52C12F5A400FFD0C5 /* TreeSitterLuaRunestone */; };
-		947BBCD82C12F5A500FFD0C5 /* TreeSitterMarkdownInlineRunestone in Frameworks */ = {isa = PBXBuildFile; productRef = 947BBCD72C12F5A500FFD0C5 /* TreeSitterMarkdownInlineRunestone */; };
-		947BBCDA2C12F5A500FFD0C5 /* TreeSitterMarkdownRunestone in Frameworks */ = {isa = PBXBuildFile; productRef = 947BBCD92C12F5A500FFD0C5 /* TreeSitterMarkdownRunestone */; };
-		947BBCDC2C12F5A500FFD0C5 /* TreeSitterOCamlRunestone in Frameworks */ = {isa = PBXBuildFile; productRef = 947BBCDB2C12F5A500FFD0C5 /* TreeSitterOCamlRunestone */; };
-		947BBCDE2C12F5A600FFD0C5 /* TreeSitterPerlRunestone in Frameworks */ = {isa = PBXBuildFile; productRef = 947BBCDD2C12F5A600FFD0C5 /* TreeSitterPerlRunestone */; };
-		947BBCE02C12F5A600FFD0C5 /* TreeSitterPHPRunestone in Frameworks */ = {isa = PBXBuildFile; productRef = 947BBCDF2C12F5A600FFD0C5 /* TreeSitterPHPRunestone */; };
-		947BBCE22C12F5A600FFD0C5 /* TreeSitterRegexRunestone in Frameworks */ = {isa = PBXBuildFile; productRef = 947BBCE12C12F5A600FFD0C5 /* TreeSitterRegexRunestone */; };
-		947BBCE42C12F5A700FFD0C5 /* TreeSitterRRunestone in Frameworks */ = {isa = PBXBuildFile; productRef = 947BBCE32C12F5A700FFD0C5 /* TreeSitterRRunestone */; };
-		947BBCE62C12F5A700FFD0C5 /* TreeSitterRubyRunestone in Frameworks */ = {isa = PBXBuildFile; productRef = 947BBCE52C12F5A700FFD0C5 /* TreeSitterRubyRunestone */; };
-		947BBCE82C12F5A700FFD0C5 /* TreeSitterRustRunestone in Frameworks */ = {isa = PBXBuildFile; productRef = 947BBCE72C12F5A700FFD0C5 /* TreeSitterRustRunestone */; };
-		947BBCEA2C12F5A800FFD0C5 /* TreeSitterSCSSRunestone in Frameworks */ = {isa = PBXBuildFile; productRef = 947BBCE92C12F5A800FFD0C5 /* TreeSitterSCSSRunestone */; };
-		947BBCEC2C12F5A800FFD0C5 /* TreeSitterSQLRunestone in Frameworks */ = {isa = PBXBuildFile; productRef = 947BBCEB2C12F5A800FFD0C5 /* TreeSitterSQLRunestone */; };
-		947BBCEE2C12F5A800FFD0C5 /* TreeSitterSvelteRunestone in Frameworks */ = {isa = PBXBuildFile; productRef = 947BBCED2C12F5A800FFD0C5 /* TreeSitterSvelteRunestone */; };
-		947BBCF02C12F5A900FFD0C5 /* TreeSitterSwiftRunestone in Frameworks */ = {isa = PBXBuildFile; productRef = 947BBCEF2C12F5A900FFD0C5 /* TreeSitterSwiftRunestone */; };
-		947BBCF22C12F5A900FFD0C5 /* TreeSitterTOMLRunestone in Frameworks */ = {isa = PBXBuildFile; productRef = 947BBCF12C12F5A900FFD0C5 /* TreeSitterTOMLRunestone */; };
-		947BBCF42C12F5A900FFD0C5 /* TreeSitterTSXRunestone in Frameworks */ = {isa = PBXBuildFile; productRef = 947BBCF32C12F5A900FFD0C5 /* TreeSitterTSXRunestone */; };
-		947BBCF62C12F5AA00FFD0C5 /* TreeSitterTypeScriptRunestone in Frameworks */ = {isa = PBXBuildFile; productRef = 947BBCF52C12F5AA00FFD0C5 /* TreeSitterTypeScriptRunestone */; };
-		947BBCF82C12F5AA00FFD0C5 /* TreeSitterYAMLRunestone in Frameworks */ = {isa = PBXBuildFile; productRef = 947BBCF72C12F5AA00FFD0C5 /* TreeSitterYAMLRunestone */; };
 		947BF349262453040015DAEB /* SearchManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 947BF348262453040015DAEB /* SearchManager.swift */; };
 		94801F93266FB5E400B29D80 /* TerminalInstance.swift in Sources */ = {isa = PBXBuildFile; fileRef = 94801F92266FB5E400B29D80 /* TerminalInstance.swift */; };
 		94801F95266FBC3500B29D80 /* ViewRepresentable.swift in Sources */ = {isa = PBXBuildFile; fileRef = 94801F94266FBC3500B29D80 /* ViewRepresentable.swift */; };
@@ -655,7 +547,6 @@
 		949CDF4B2C6658DC00FFC5B1 /* LanguageService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 949CDF492C6658DC00FFC5B1 /* LanguageService.swift */; };
 		949CDF4D2C6C47AD00FFC5B1 /* LSPFrameAdaptor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 949CDF4C2C6C47AD00FFC5B1 /* LSPFrameAdaptor.swift */; };
 		949CDF4E2C6C47AD00FFC5B1 /* LSPFrameAdaptor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 949CDF4C2C6C47AD00FFC5B1 /* LSPFrameAdaptor.swift */; };
-		949D787F2C33C4EB006D7480 /* Java.swift in Sources */ = {isa = PBXBuildFile; fileRef = 949D787E2C33C4EB006D7480 /* Java.swift */; };
 		949D78812C33C51E006D7480 /* OutputListener.swift in Sources */ = {isa = PBXBuildFile; fileRef = 949D78802C33C51E006D7480 /* OutputListener.swift */; };
 		949D78832C33C563006D7480 /* Node.swift in Sources */ = {isa = PBXBuildFile; fileRef = 949D78822C33C563006D7480 /* Node.swift */; };
 		949D78862C33DA72006D7480 /* AppExtensionService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 949D78842C33DA48006D7480 /* AppExtensionService.swift */; };
@@ -718,13 +609,11 @@
 		94A77802257B960A008FE7B2 /* NewFileView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 94A77801257B960A008FE7B2 /* NewFileView.swift */; };
 		94A77808257BBA8A008FE7B2 /* PanelSelector.swift in Sources */ = {isa = PBXBuildFile; fileRef = 94A77807257BBA8A008FE7B2 /* PanelSelector.swift */; };
 		94A7780B257BBCAC008FE7B2 /* PanelView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 94A7780A257BBCAC008FE7B2 /* PanelView.swift */; };
-		94A77819257BC332008FE7B2 /* CloudCodeExecutionManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 94A77818257BC332008FE7B2 /* CloudCodeExecutionManager.swift */; };
-		94A7781C257BC452008FE7B2 /* ZIPFoundation in Frameworks */ = {isa = PBXBuildFile; productRef = 94A7781B257BC452008FE7B2 /* ZIPFoundation */; };
-		94A7781E257BC473008FE7B2 /* ArchiveDir.swift in Sources */ = {isa = PBXBuildFile; fileRef = 94A7781D257BC473008FE7B2 /* ArchiveDir.swift */; };
 		94A77820257BC5AA008FE7B2 /* MainScene.swift in Sources */ = {isa = PBXBuildFile; fileRef = 94A7781F257BC5AA008FE7B2 /* MainScene.swift */; };
 		94A77823257BC7E5008FE7B2 /* DirectoryPickerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 94A77822257BC7E5008FE7B2 /* DirectoryPickerView.swift */; };
 		94A77829257BC951008FE7B2 /* DocumentPickerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 94A77828257BC951008FE7B2 /* DocumentPickerView.swift */; };
 		94A7782D257BCEE2008FE7B2 /* getRootDirectory.swift in Sources */ = {isa = PBXBuildFile; fileRef = 94A7782C257BCEE2008FE7B2 /* getRootDirectory.swift */; };
+		5B1B02022F0E4C1700A1D3E7 /* RecoveredFiles.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5B1B02002F0E4C1700A1D3E7 /* RecoveredFiles.swift */; };
 		94A77830257BD680008FE7B2 /* EditorTabs.swift in Sources */ = {isa = PBXBuildFile; fileRef = 94A7782F257BD680008FE7B2 /* EditorTabs.swift */; };
 		94A77831257BD681008FE7B2 /* TerminalTabBar.swift in Sources */ = {isa = PBXBuildFile; fileRef = 94A77830257BD681008FE7B2 /* TerminalTabBar.swift */; };
 		94A77832257BD682008FE7B2 /* TerminalTabBar.swift in Sources */ = {isa = PBXBuildFile; fileRef = 94A77830257BD681008FE7B2 /* TerminalTabBar.swift */; };
@@ -792,10 +681,6 @@
 		94FA8977292FB86700163800 /* PDFViewerExtension.swift in Sources */ = {isa = PBXBuildFile; fileRef = 94FA8975292FB86700163800 /* PDFViewerExtension.swift */; };
 		94FA8978292FB86700163800 /* PDFViewerExtension.swift in Sources */ = {isa = PBXBuildFile; fileRef = 94FA8975292FB86700163800 /* PDFViewerExtension.swift */; };
 		94FC220B257F7D2A00B85D1B /* SourceControlEntry.swift in Sources */ = {isa = PBXBuildFile; fileRef = 94FC220A257F7D2900B85D1B /* SourceControlEntry.swift */; };
-		94FD17022BAED26A003E1545 /* Runestone in Frameworks */ = {isa = PBXBuildFile; productRef = 94FD17012BAED26A003E1545 /* Runestone */; };
-		94FD17042BAED290003E1545 /* RunestoneImplementation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 94FD17032BAED290003E1545 /* RunestoneImplementation.swift */; };
-		94FD17052BAED290003E1545 /* RunestoneImplementation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 94FD17032BAED290003E1545 /* RunestoneImplementation.swift */; };
-		94FD17072BAED2C8003E1545 /* Runestone in Frameworks */ = {isa = PBXBuildFile; productRef = 94FD17062BAED2C8003E1545 /* Runestone */; };
 		94FE0C94281E50F200C05529 /* UserDefaults+Hosts.swift in Sources */ = {isa = PBXBuildFile; fileRef = 94FE0C93281E50F200C05529 /* UserDefaults+Hosts.swift */; };
 		94FE0C95281E50F200C05529 /* UserDefaults+Hosts.swift in Sources */ = {isa = PBXBuildFile; fileRef = 94FE0C93281E50F200C05529 /* UserDefaults+Hosts.swift */; };
 		94FF3371284348F1003DE5DD /* KBWebViewBase.m in Sources */ = {isa = PBXBuildFile; fileRef = 94FF3370284348F1003DE5DD /* KBWebViewBase.m */; };
@@ -806,8 +691,6 @@
 		9F046C332922203E00BDE4E9 /* ToolbarManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9F046C312922203E00BDE4E9 /* ToolbarManager.swift */; };
 		9F046C3529222D8E00BDE4E9 /* ExtensionManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9F046C3429222D8E00BDE4E9 /* ExtensionManager.swift */; };
 		9F046C3629222D8E00BDE4E9 /* ExtensionManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9F046C3429222D8E00BDE4E9 /* ExtensionManager.swift */; };
-		9F046C3A29223D1600BDE4E9 /* RemoteExecutionExtension.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9F046C3929223D1600BDE4E9 /* RemoteExecutionExtension.swift */; };
-		9F046C3B29223D1600BDE4E9 /* RemoteExecutionExtension.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9F046C3929223D1600BDE4E9 /* RemoteExecutionExtension.swift */; };
 		9F046C3D29223E1500BDE4E9 /* CodeAppExtension.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9F046C3C29223E1500BDE4E9 /* CodeAppExtension.swift */; };
 		9F046C3E29223E1500BDE4E9 /* CodeAppExtension.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9F046C3C29223E1500BDE4E9 /* CodeAppExtension.swift */; };
 		9F062FE32B58D3F4006210AA /* FileTreeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9F062FE22B58D3F4006210AA /* FileTreeView.swift */; };
@@ -871,7 +754,9 @@
 		9FC03E66291F21BD00DECD1B /* SourceControlError.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9FC03E65291F21BD00DECD1B /* SourceControlError.swift */; };
 		9FC03E67291F21BD00DECD1B /* SourceControlError.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9FC03E65291F21BD00DECD1B /* SourceControlError.swift */; };
 		9FC03E69291F303900DECD1B /* Utilities.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9FC03E68291F303900DECD1B /* Utilities.swift */; };
+		5B1B03012F0E4C1700A1D3E7 /* EraseAllSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5B1B03002F0E4C1700A1D3E7 /* EraseAllSettings.swift */; };
 		9FC03E6A291F303900DECD1B /* Utilities.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9FC03E68291F303900DECD1B /* Utilities.swift */; };
+		5B1B03022F0E4C1700A1D3E7 /* EraseAllSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5B1B03002F0E4C1700A1D3E7 /* EraseAllSettings.swift */; };
 		9FC03E6E291F6EE700DECD1B /* ExplorerEditorListSection.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9FC03E6D291F6EE700DECD1B /* ExplorerEditorListSection.swift */; };
 		9FC03E6F291F6EE700DECD1B /* ExplorerEditorListSection.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9FC03E6D291F6EE700DECD1B /* ExplorerEditorListSection.swift */; };
 		9FC03E71291F6FE000DECD1B /* ExplorerFileTreeSection.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9FC03E70291F6FE000DECD1B /* ExplorerFileTreeSection.swift */; };
@@ -908,7 +793,6 @@
 		9FDAD1BA296EAC3C00E8AEB2 /* SourceControlTemplateSection.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9FDAD1B8296EAC3C00E8AEB2 /* SourceControlTemplateSection.swift */; };
 		9FE3E295298A14BC00F63DD0 /* CodeUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9FE3E294298A14BC00F63DD0 /* CodeUITests.swift */; };
 		9FE3E2A0298A166800F63DD0 /* FilesProvider in Frameworks */ = {isa = PBXBuildFile; productRef = 9FE3E29F298A166800F63DD0 /* FilesProvider */; };
-		9FE3E2A2298A167200F63DD0 /* ZIPFoundation in Frameworks */ = {isa = PBXBuildFile; productRef = 9FE3E2A1298A167200F63DD0 /* ZIPFoundation */; };
 		9FE3E2A3298A167800F63DD0 /* ios_system.xcframework in Frameworks */ = {isa = PBXBuildFile; fileRef = 94B7C4B025F5518700F1EF4E /* ios_system.xcframework */; };
 		9FE3E2A5298A167F00F63DD0 /* MarkdownView in Frameworks */ = {isa = PBXBuildFile; productRef = 9FE3E2A4298A167F00F63DD0 /* MarkdownView */; };
 		9FE3E2AA298A169300F63DD0 /* Dynamic in Frameworks */ = {isa = PBXBuildFile; productRef = 9FE3E2A9298A169300F63DD0 /* Dynamic */; };
@@ -985,38 +869,6 @@
 			dstPath = "";
 			dstSubfolderSpec = 10;
 			files = (
-				945D4F102B4B3FEC00DE0DBA /* libj2pcsc.framework in Embed Frameworks */,
-				945D4F112B4B3FEC00DE0DBA /* libjava_crw_demo.framework in Embed Frameworks */,
-				945D4F122B4B3FEC00DE0DBA /* libattach.framework in Embed Frameworks */,
-				945D4F132B4B3FEC00DE0DBA /* libsunec.framework in Embed Frameworks */,
-				945D4F142B4B3FEC00DE0DBA /* libffi.8.framework in Embed Frameworks */,
-				945D4F152B4B3FEC00DE0DBA /* libjaas_unix.framework in Embed Frameworks */,
-				945D4F162B4B3FEC00DE0DBA /* libmlib_image.framework in Embed Frameworks */,
-				945D4F172B4B3FEC00DE0DBA /* libawt_headless.framework in Embed Frameworks */,
-				945D4F182B4B3FEC00DE0DBA /* libmanagement.framework in Embed Frameworks */,
-				945D4F192B4B3FEC00DE0DBA /* libjli.framework in Embed Frameworks */,
-				945D4F1A2B4B3FEC00DE0DBA /* libjava.framework in Embed Frameworks */,
-				945D4F1B2B4B3FEC00DE0DBA /* libhprof.framework in Embed Frameworks */,
-				945D4F1C2B4B3FEC00DE0DBA /* libjsig.framework in Embed Frameworks */,
-				945D4F1D2B4B3FEC00DE0DBA /* libfontmanager.framework in Embed Frameworks */,
-				945D4F1E2B4B3FEC00DE0DBA /* libawt.framework in Embed Frameworks */,
-				945D4F1F2B4B3FEC00DE0DBA /* libunpack.framework in Embed Frameworks */,
-				945D4F202B4B3FEC00DE0DBA /* libdt_socket.framework in Embed Frameworks */,
-				945D4F212B4B3FEC00DE0DBA /* libjsdt.framework in Embed Frameworks */,
-				945D4F222B4B3FEC00DE0DBA /* libjvm.framework in Embed Frameworks */,
-				945D4F232B4B3FEC00DE0DBA /* libjdwp.framework in Embed Frameworks */,
-				945D4F242B4B3FEC00DE0DBA /* libfreetype.framework in Embed Frameworks */,
-				945D4F252B4B3FEC00DE0DBA /* libzip.framework in Embed Frameworks */,
-				945D4F262B4B3FEC00DE0DBA /* libnpt.framework in Embed Frameworks */,
-				945D4F272B4B3FEC00DE0DBA /* libjpeg.framework in Embed Frameworks */,
-				945D4F282B4B3FEC00DE0DBA /* libverify.framework in Embed Frameworks */,
-				945D4F292B4B3FEC00DE0DBA /* libj2pkcs11.framework in Embed Frameworks */,
-				945D4F2A2B4B3FEC00DE0DBA /* libj2gss.framework in Embed Frameworks */,
-				945D4F2B2B4B3FEC00DE0DBA /* libnet.framework in Embed Frameworks */,
-				945D4F2C2B4B3FED00DE0DBA /* libnio.framework in Embed Frameworks */,
-				945D4F2D2B4B3FED00DE0DBA /* libinstrument.framework in Embed Frameworks */,
-				945D4F2E2B4B3FED00DE0DBA /* libjawt.framework in Embed Frameworks */,
-				945D4F2F2B4B3FED00DE0DBA /* liblcms.framework in Embed Frameworks */,
 				94465DDE28094A6F001DACDF /* NMSSH.xcframework in Embed Frameworks */,
 				9469AC9C26A33D52003F569F /* php.xcframework in Embed Frameworks */,
 				94F2FEA726A2D89A007EBC6D /* network_ios.xcframework in Embed Frameworks */,
@@ -1423,7 +1275,6 @@
 		94196B18280316C7008AAEB2 /* CodeUI.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = CodeUI.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		941CF5FA2641CBDA001199C0 /* Settings.bundle */ = {isa = PBXFileReference; lastKnownFileType = "wrapper.plug-in"; path = Settings.bundle; sourceTree = "<group>"; };
 		941E53B528787D3100561C7E /* MenuButtonView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MenuButtonView.swift; sourceTree = "<group>"; };
-		9424437D2C6E337B00BC862F /* java-lsp */ = {isa = PBXFileReference; lastKnownFileType = folder; path = "java-lsp"; sourceTree = "<group>"; };
 		94251C6D263E01810029427A /* pythonA-pandas._libs.tslibs.period.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; path = "pythonA-pandas._libs.tslibs.period.framework"; sourceTree = "<group>"; };
 		94251C6E263E01810029427A /* pythonA-numpy.random._bounded_integers.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; path = "pythonA-numpy.random._bounded_integers.framework"; sourceTree = "<group>"; };
 		94251C6F263E01810029427A /* python3_ios-_codecs_tw.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; path = "python3_ios-_codecs_tw.framework"; sourceTree = "<group>"; };
@@ -1761,7 +1612,6 @@
 		9425205A263E103E0029427A /* zh-Hans */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "zh-Hans"; path = "zh-Hans.lproj/InfoPlist.strings"; sourceTree = "<group>"; };
 		9425205C263E10490029427A /* de */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = de; path = de.lproj/InfoPlist.strings; sourceTree = "<group>"; };
 		3411FCF58BB03C48EFC68DF7 /* fa */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = fa; path = fa.lproj/InfoPlist.strings; sourceTree = "<group>"; };
-		942A1884285B90650018801F /* Secrets.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Secrets.swift; sourceTree = "<group>"; };
 		942ACB9C281312900067114D /* SpellChecker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpellChecker.swift; sourceTree = "<group>"; };
 		942E31F728086FE800233441 /* KeyChainAccessor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeyChainAccessor.swift; sourceTree = "<group>"; };
 		942E31FA280876AA00233441 /* SearchSection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SearchSection.swift; sourceTree = "<group>"; };
@@ -1784,6 +1634,8 @@
 		9438C9A125CBD25F00335E82 /* EditorKeyboardToolBar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EditorKeyboardToolBar.swift; sourceTree = "<group>"; };
 		9441129C28217D6A00A8F1D7 /* TerminalProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TerminalProvider.swift; sourceTree = "<group>"; };
 		944112A0282181E500A8F1D7 /* SFTPTerminalServiceProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SFTPTerminalServiceProvider.swift; sourceTree = "<group>"; };
+		5B1B01002F0E4C1700A1D3E7 /* NMSSHSession+LogIn.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "NMSSHSession+LogIn.swift"; sourceTree = "<group>"; };
+		5B1B00002F0E4C1700A1D3E7 /* SSHHostKeyVerifier.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SSHHostKeyVerifier.swift; sourceTree = "<group>"; };
 		944EEBF02563C381009D77FE /* Code.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Code.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		944EEBF32563C381009D77FE /* CodeApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CodeApp.swift; sourceTree = "<group>"; };
 		944EEBF72563C386009D77FE /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
@@ -1793,45 +1645,12 @@
 		944FC40A25C5F69D00C7C43C /* HierarchyList.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HierarchyList.swift; sourceTree = "<group>"; };
 		945AEA3427ECCB3D00BA193E /* NodeMobile.xcframework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.xcframework; path = NodeMobile.xcframework; sourceTree = "<group>"; };
 		945C75E5281587DB00D22B35 /* ExplorerCell.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExplorerCell.swift; sourceTree = "<group>"; };
-		945D4DFF2B4B172700DE0DBA /* tools.jar */ = {isa = PBXFileReference; lastKnownFileType = archive.jar; name = tools.jar; path = Java/tools.jar; sourceTree = "<group>"; };
-		945D4E012B4B173100DE0DBA /* libj2pcsc.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; path = libj2pcsc.framework; sourceTree = "<group>"; };
-		945D4E022B4B173100DE0DBA /* libjava_crw_demo.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; path = libjava_crw_demo.framework; sourceTree = "<group>"; };
-		945D4E032B4B173100DE0DBA /* libattach.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; path = libattach.framework; sourceTree = "<group>"; };
-		945D4E042B4B173100DE0DBA /* libsunec.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; path = libsunec.framework; sourceTree = "<group>"; };
-		945D4E052B4B173100DE0DBA /* libffi.8.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; path = libffi.8.framework; sourceTree = "<group>"; };
-		945D4E062B4B173100DE0DBA /* libjaas_unix.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; path = libjaas_unix.framework; sourceTree = "<group>"; };
-		945D4E072B4B173100DE0DBA /* libmlib_image.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; path = libmlib_image.framework; sourceTree = "<group>"; };
-		945D4E082B4B173100DE0DBA /* libawt_headless.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; path = libawt_headless.framework; sourceTree = "<group>"; };
-		945D4E092B4B173100DE0DBA /* libmanagement.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; path = libmanagement.framework; sourceTree = "<group>"; };
-		945D4E0A2B4B173100DE0DBA /* libjli.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; path = libjli.framework; sourceTree = "<group>"; };
-		945D4E0B2B4B173100DE0DBA /* libjava.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; path = libjava.framework; sourceTree = "<group>"; };
-		945D4E0C2B4B173100DE0DBA /* libhprof.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; path = libhprof.framework; sourceTree = "<group>"; };
-		945D4E0D2B4B173100DE0DBA /* libjsig.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; path = libjsig.framework; sourceTree = "<group>"; };
-		945D4E0E2B4B173100DE0DBA /* libfontmanager.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; path = libfontmanager.framework; sourceTree = "<group>"; };
-		945D4E0F2B4B173100DE0DBA /* libawt.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; path = libawt.framework; sourceTree = "<group>"; };
-		945D4E102B4B173100DE0DBA /* libunpack.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; path = libunpack.framework; sourceTree = "<group>"; };
-		945D4E112B4B173100DE0DBA /* libdt_socket.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; path = libdt_socket.framework; sourceTree = "<group>"; };
-		945D4E122B4B173100DE0DBA /* libjsdt.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; path = libjsdt.framework; sourceTree = "<group>"; };
-		945D4E132B4B173100DE0DBA /* libjvm.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; path = libjvm.framework; sourceTree = "<group>"; };
-		945D4E142B4B173100DE0DBA /* libjdwp.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; path = libjdwp.framework; sourceTree = "<group>"; };
-		945D4E152B4B173100DE0DBA /* libfreetype.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; path = libfreetype.framework; sourceTree = "<group>"; };
-		945D4E162B4B173100DE0DBA /* libzip.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; path = libzip.framework; sourceTree = "<group>"; };
-		945D4E172B4B173100DE0DBA /* libnpt.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; path = libnpt.framework; sourceTree = "<group>"; };
-		945D4E182B4B173100DE0DBA /* libjpeg.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; path = libjpeg.framework; sourceTree = "<group>"; };
-		945D4E192B4B173100DE0DBA /* libverify.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; path = libverify.framework; sourceTree = "<group>"; };
-		945D4E1A2B4B173100DE0DBA /* libj2pkcs11.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; path = libj2pkcs11.framework; sourceTree = "<group>"; };
-		945D4E1B2B4B173100DE0DBA /* libj2gss.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; path = libj2gss.framework; sourceTree = "<group>"; };
-		945D4E1C2B4B173100DE0DBA /* libnet.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; path = libnet.framework; sourceTree = "<group>"; };
-		945D4E1D2B4B173100DE0DBA /* libnio.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; path = libnio.framework; sourceTree = "<group>"; };
-		945D4E1E2B4B173100DE0DBA /* libinstrument.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; path = libinstrument.framework; sourceTree = "<group>"; };
-		945D4E1F2B4B173100DE0DBA /* libjawt.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; path = libjawt.framework; sourceTree = "<group>"; };
-		945D4E202B4B173100DE0DBA /* liblcms.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; path = liblcms.framework; sourceTree = "<group>"; };
-		945D4E212B4B173700DE0DBA /* java-8-openjdk */ = {isa = PBXFileReference; lastKnownFileType = folder; name = "java-8-openjdk"; path = "Java/java-8-openjdk"; sourceTree = "<group>"; };
 		945D4F542B50F54600DE0DBA /* VimModeLabel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VimModeLabel.swift; sourceTree = "<group>"; };
 		945D4F572B50F55800DE0DBA /* VimKeyBufferLabel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VimKeyBufferLabel.swift; sourceTree = "<group>"; };
 		945E7E3727CA79C900BA1D95 /* NodeMobile.xcframework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.xcframework; name = NodeMobile.xcframework; path = Resources/NodeJS/NodeMobile.xcframework; sourceTree = "<group>"; };
 		9469AC9A26A33D19003F569F /* php.xcframework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.xcframework; path = php.xcframework; sourceTree = "<group>"; };
 		947313112BDFB80D004A9960 /* ExtensionCommunicationHelper.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExtensionCommunicationHelper.swift; sourceTree = "<group>"; };
+		9FC0DE012F0A000100000004 /* UTF8ChunkDecoder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UTF8ChunkDecoder.swift; sourceTree = "<group>"; };
 		9474D2902B6B454900CCC530 /* EditorImplementation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EditorImplementation.swift; sourceTree = "<group>"; };
 		9474D2932B6B461E00CCC530 /* MonacoImplementation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MonacoImplementation.swift; sourceTree = "<group>"; };
 		9474D2962B6B4B1300CCC530 /* EditorImplemenationView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EditorImplemenationView.swift; sourceTree = "<group>"; };
@@ -1859,7 +1678,6 @@
 		949B3CC625DEAAA600BC83B5 /* node.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = node.swift; sourceTree = "<group>"; };
 		949CDF492C6658DC00FFC5B1 /* LanguageService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LanguageService.swift; sourceTree = "<group>"; };
 		949CDF4C2C6C47AD00FFC5B1 /* LSPFrameAdaptor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LSPFrameAdaptor.swift; sourceTree = "<group>"; };
-		949D787E2C33C4EB006D7480 /* Java.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Java.swift; sourceTree = "<group>"; };
 		949D78802C33C51E006D7480 /* OutputListener.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OutputListener.swift; sourceTree = "<group>"; };
 		949D78822C33C563006D7480 /* Node.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Node.swift; sourceTree = "<group>"; };
 		949D78842C33DA48006D7480 /* AppExtensionService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppExtensionService.swift; sourceTree = "<group>"; };
@@ -1905,12 +1723,11 @@
 		94A77801257B960A008FE7B2 /* NewFileView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NewFileView.swift; sourceTree = "<group>"; };
 		94A77807257BBA8A008FE7B2 /* PanelSelector.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PanelSelector.swift; sourceTree = "<group>"; };
 		94A7780A257BBCAC008FE7B2 /* PanelView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PanelView.swift; sourceTree = "<group>"; };
-		94A77818257BC332008FE7B2 /* CloudCodeExecutionManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CloudCodeExecutionManager.swift; sourceTree = "<group>"; };
-		94A7781D257BC473008FE7B2 /* ArchiveDir.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArchiveDir.swift; sourceTree = "<group>"; };
 		94A7781F257BC5AA008FE7B2 /* MainScene.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MainScene.swift; sourceTree = "<group>"; };
 		94A77822257BC7E5008FE7B2 /* DirectoryPickerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DirectoryPickerView.swift; sourceTree = "<group>"; };
 		94A77828257BC951008FE7B2 /* DocumentPickerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DocumentPickerView.swift; sourceTree = "<group>"; };
 		94A7782C257BCEE2008FE7B2 /* getRootDirectory.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = getRootDirectory.swift; sourceTree = "<group>"; };
+		5B1B02002F0E4C1700A1D3E7 /* RecoveredFiles.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecoveredFiles.swift; sourceTree = "<group>"; };
 		94A7782F257BD680008FE7B2 /* EditorTabs.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EditorTabs.swift; sourceTree = "<group>"; };
 		94A77830257BD681008FE7B2 /* TerminalTabBar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TerminalTabBar.swift; sourceTree = "<group>"; };
 		94A77831257BDC50008FE7B2 /* SafariView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SafariView.swift; sourceTree = "<group>"; };
@@ -1972,7 +1789,6 @@
 		94F88FDC2C628AB200326AD0 /* FiraCode-Regular.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; name = "FiraCode-Regular.ttf"; path = "Fonts/FiraCode-Regular.ttf"; sourceTree = "<group>"; };
 		94FA8975292FB86700163800 /* PDFViewerExtension.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = PDFViewerExtension.swift; sourceTree = "<group>"; };
 		94FC220A257F7D2900B85D1B /* SourceControlEntry.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SourceControlEntry.swift; sourceTree = "<group>"; };
-		94FD17032BAED290003E1545 /* RunestoneImplementation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RunestoneImplementation.swift; sourceTree = "<group>"; };
 		94FE0C93281E50F200C05529 /* UserDefaults+Hosts.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "UserDefaults+Hosts.swift"; sourceTree = "<group>"; };
 		94FF336D284348D0003DE5DD /* KBWebViewBase.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = KBWebViewBase.h; sourceTree = "<group>"; };
 		94FF336E284348F1003DE5DD /* Code-Bridging-Header.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = "Code-Bridging-Header.h"; sourceTree = "<group>"; };
@@ -1986,7 +1802,6 @@
 		A1B2C3D42D90000100AA0001 /* tr */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = tr; path = tr.lproj/InfoPlist.strings; sourceTree = "<group>"; };
 		9F046C312922203E00BDE4E9 /* ToolbarManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ToolbarManager.swift; sourceTree = "<group>"; };
 		9F046C3429222D8E00BDE4E9 /* ExtensionManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExtensionManager.swift; sourceTree = "<group>"; };
-		9F046C3929223D1600BDE4E9 /* RemoteExecutionExtension.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RemoteExecutionExtension.swift; sourceTree = "<group>"; };
 		9F046C3C29223E1500BDE4E9 /* CodeAppExtension.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CodeAppExtension.swift; sourceTree = "<group>"; };
 		9F062FE22B58D3F4006210AA /* FileTreeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FileTreeView.swift; sourceTree = "<group>"; };
 		9F062FE52B58D40D006210AA /* FileTreeViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FileTreeViewController.swift; sourceTree = "<group>"; };
@@ -2018,6 +1833,7 @@
 		9FAE499A292F530B00B1B962 /* SourceControlAuxiliaryExtension.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SourceControlAuxiliaryExtension.swift; sourceTree = "<group>"; };
 		9FC03E65291F21BD00DECD1B /* SourceControlError.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SourceControlError.swift; sourceTree = "<group>"; };
 		9FC03E68291F303900DECD1B /* Utilities.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Utilities.swift; sourceTree = "<group>"; };
+		5B1B03002F0E4C1700A1D3E7 /* EraseAllSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EraseAllSettings.swift; sourceTree = "<group>"; };
 		9FC03E6D291F6EE700DECD1B /* ExplorerEditorListSection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExplorerEditorListSection.swift; sourceTree = "<group>"; };
 		9FC03E70291F6FE000DECD1B /* ExplorerFileTreeSection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExplorerFileTreeSection.swift; sourceTree = "<group>"; };
 		9FC03E732920CF1700DECD1B /* Notification.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Notification.swift; sourceTree = "<group>"; };
@@ -2047,51 +1863,11 @@
 			buildActionMask = 2147483647;
 			files = (
 				9419698F280316C7008AAEB2 /* FilesProvider in Frameworks */,
-				94FD17022BAED26A003E1545 /* Runestone in Frameworks */,
-				947BBC862C12ED7E00FFD0C5 /* TreeSitterLaTeXRunestone in Frameworks */,
-				94196990280316C7008AAEB2 /* ZIPFoundation in Frameworks */,
-				947BBC902C12ED7E00FFD0C5 /* TreeSitterPerlRunestone in Frameworks */,
-				947BBC682C12ED7D00FFD0C5 /* TreeSitterAstroRunestone in Frameworks */,
-				947BBCA62C12ED7E00FFD0C5 /* TreeSitterTSXRunestone in Frameworks */,
-				947BBCAE2C12EE4700FFD0C5 /* TreeSitterCommentRunestone in Frameworks */,
-				947BBC8E2C12ED7E00FFD0C5 /* TreeSitterOCamlRunestone in Frameworks */,
 				94196991280316C7008AAEB2 /* ios_system.xcframework in Frameworks */,
-				946DABA82BBD997800E73257 /* TreeSitterCRunestone in Frameworks */,
-				947BBC782C12ED7D00FFD0C5 /* TreeSitterHaskellRunestone in Frameworks */,
-				947BBC7C2C12ED7E00FFD0C5 /* TreeSitterJavaRunestone in Frameworks */,
-				947BBC762C12ED7D00FFD0C5 /* TreeSitterGoRunestone in Frameworks */,
-				947BBCA42C12ED7E00FFD0C5 /* TreeSitterTOMLRunestone in Frameworks */,
-				947BBC8A2C12ED7E00FFD0C5 /* TreeSitterMarkdownInlineRunestone in Frameworks */,
-				947BBC8C2C12ED7E00FFD0C5 /* TreeSitterMarkdownRunestone in Frameworks */,
 				9F6BD9522B46902B00E2F8BC /* GCDWebServers in Frameworks */,
-				947BBCA22C12ED7E00FFD0C5 /* TreeSitterSwiftRunestone in Frameworks */,
-				947BBCA02C12ED7E00FFD0C5 /* TreeSitterSvelteRunestone in Frameworks */,
-				947BBCA82C12ED7E00FFD0C5 /* TreeSitterTypeScriptRunestone in Frameworks */,
-				947BBC962C12ED7E00FFD0C5 /* TreeSitterRRunestone in Frameworks */,
 				94196993280316C7008AAEB2 /* MarkdownView in Frameworks */,
-				947BBCAC2C12EE0100FFD0C5 /* TreeSitterCPPRunestone in Frameworks */,
-				947BBCB02C12EE4700FFD0C5 /* TreeSitterElmRunestone in Frameworks */,
-				947BBCB22C12EE4700FFD0C5 /* TreeSitterJSDocRunestone in Frameworks */,
-				947BBC942C12ED7E00FFD0C5 /* TreeSitterRegexRunestone in Frameworks */,
-				947BBC702C12ED7D00FFD0C5 /* TreeSitterCSSRunestone in Frameworks */,
-				947BBC6A2C12ED7D00FFD0C5 /* TreeSitterBashRunestone in Frameworks */,
-				947BBC882C12ED7E00FFD0C5 /* TreeSitterLuaRunestone in Frameworks */,
-				947BBC9A2C12ED7E00FFD0C5 /* TreeSitterRustRunestone in Frameworks */,
-				946DAB9E2BBD2F9600E73257 /* TreeSitterJavaScriptRunestone in Frameworks */,
-				947BBC722C12ED7D00FFD0C5 /* TreeSitterElixirRunestone in Frameworks */,
-				947BBC982C12ED7E00FFD0C5 /* TreeSitterRubyRunestone in Frameworks */,
-				947BBCB42C12EE4700FFD0C5 /* TreeSitterJSON5Runestone in Frameworks */,
-				947BBC822C12ED7E00FFD0C5 /* TreeSitterJSONRunestone in Frameworks */,
-				946DABA42BBD98BB00E73257 /* TreeSitterPythonRunestone in Frameworks */,
-				947BBC6E2C12ED7D00FFD0C5 /* TreeSitterCSharpRunestone in Frameworks */,
-				947BBC9C2C12ED7E00FFD0C5 /* TreeSitterSCSSRunestone in Frameworks */,
-				947BBC922C12ED7E00FFD0C5 /* TreeSitterPHPRunestone in Frameworks */,
-				947BBC842C12ED7E00FFD0C5 /* TreeSitterJuliaRunestone in Frameworks */,
 				94196995280316C7008AAEB2 /* Dynamic in Frameworks */,
 				94196998280316C7008AAEB2 /* SwiftGit2 in Frameworks */,
-				947BBC7A2C12ED7D00FFD0C5 /* TreeSitterHTMLRunestone in Frameworks */,
-				947BBC9E2C12ED7E00FFD0C5 /* TreeSitterSQLRunestone in Frameworks */,
-				947BBCAA2C12ED7E00FFD0C5 /* TreeSitterYAMLRunestone in Frameworks */,
 				94465DDC28094920001DACDF /* NMSSH.xcframework in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -2109,57 +1885,17 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				947BBCDE2C12F5A600FFD0C5 /* TreeSitterPerlRunestone in Frameworks */,
-				947BBCF22C12F5A900FFD0C5 /* TreeSitterTOMLRunestone in Frameworks */,
 				948F174E26B91C2600B277FC /* FilesProvider in Frameworks */,
-				94A7781C257BC452008FE7B2 /* ZIPFoundation in Frameworks */,
-				947BBCC42C12F5A100FFD0C5 /* TreeSitterGoRunestone in Frameworks */,
-				946DABAE2BBDADFE00E73257 /* TreeSitterJavaScriptRunestone in Frameworks */,
-				947BBCBA2C12F59F00FFD0C5 /* TreeSitterCommentRunestone in Frameworks */,
-				947BBCCC2C12F5A300FFD0C5 /* TreeSitterJSDocRunestone in Frameworks */,
-				946DABB02BBDADFF00E73257 /* TreeSitterPythonRunestone in Frameworks */,
-				947BBCC62C12F5A200FFD0C5 /* TreeSitterHaskellRunestone in Frameworks */,
 				94B7C4C825F551F800F1EF4E /* ios_system.xcframework in Frameworks */,
-				947BBCD82C12F5A500FFD0C5 /* TreeSitterMarkdownInlineRunestone in Frameworks */,
 				94C893B92793D01500DFBF29 /* curl_ios.xcframework in Frameworks */,
-				947BBCC82C12F5A200FFD0C5 /* TreeSitterHTMLRunestone in Frameworks */,
-				947BBCF42C12F5A900FFD0C5 /* TreeSitterTSXRunestone in Frameworks */,
-				947BBCDA2C12F5A500FFD0C5 /* TreeSitterMarkdownRunestone in Frameworks */,
-				947BBCCE2C12F5A300FFD0C5 /* TreeSitterJSON5Runestone in Frameworks */,
-				947BBCE82C12F5A700FFD0C5 /* TreeSitterRustRunestone in Frameworks */,
-				947BBCE62C12F5A700FFD0C5 /* TreeSitterRubyRunestone in Frameworks */,
-				947BBCF82C12F5AA00FFD0C5 /* TreeSitterYAMLRunestone in Frameworks */,
 				948F174826B6A5AB00B277FC /* MarkdownView in Frameworks */,
-				947BBCB82C12F59F00FFD0C5 /* TreeSitterBashRunestone in Frameworks */,
-				94FD17072BAED2C8003E1545 /* Runestone in Frameworks */,
-				947BBCD42C12F5A400FFD0C5 /* TreeSitterLaTeXRunestone in Frameworks */,
-				947BBCBC2C12F5A000FFD0C5 /* TreeSitterCSharpRunestone in Frameworks */,
 				94465DDA2809491B001DACDF /* NMSSH.xcframework in Frameworks */,
 				94C893BF2793D2FB00DFBF29 /* openssl.xcframework in Frameworks */,
 				9F6BD9502B46900400E2F8BC /* GCDWebServers in Frameworks */,
-				947BBCB62C12F59F00FFD0C5 /* TreeSitterAstroRunestone in Frameworks */,
-				947BBCD02C12F5A300FFD0C5 /* TreeSitterJSONRunestone in Frameworks */,
-				947BBCE02C12F5A600FFD0C5 /* TreeSitterPHPRunestone in Frameworks */,
-				946DABAA2BBDADFC00E73257 /* TreeSitterCPPRunestone in Frameworks */,
 				94A7418C25F74A85007A9728 /* Dynamic in Frameworks */,
-				946DABAC2BBDADFD00E73257 /* TreeSitterCRunestone in Frameworks */,
-				947BBCC22C12F5A100FFD0C5 /* TreeSitterElmRunestone in Frameworks */,
-				947BBCD62C12F5A400FFD0C5 /* TreeSitterLuaRunestone in Frameworks */,
 				94C893BC2793D17C00DFBF29 /* libssh2.xcframework in Frameworks */,
 				94B99D9D27D4AA57005B5E3A /* SwiftGit2 in Frameworks */,
-				947BBCE22C12F5A600FFD0C5 /* TreeSitterRegexRunestone in Frameworks */,
-				947BBCDC2C12F5A500FFD0C5 /* TreeSitterOCamlRunestone in Frameworks */,
-				947BBCEC2C12F5A800FFD0C5 /* TreeSitterSQLRunestone in Frameworks */,
-				947BBCF02C12F5A900FFD0C5 /* TreeSitterSwiftRunestone in Frameworks */,
-				947BBCEA2C12F5A800FFD0C5 /* TreeSitterSCSSRunestone in Frameworks */,
-				947BBCD22C12F5A400FFD0C5 /* TreeSitterJuliaRunestone in Frameworks */,
-				947BBCE42C12F5A700FFD0C5 /* TreeSitterRRunestone in Frameworks */,
 				945AEA3527ECCB3D00BA193E /* NodeMobile.xcframework in Frameworks */,
-				947BBCC02C12F5A100FFD0C5 /* TreeSitterElixirRunestone in Frameworks */,
-				947BBCF62C12F5AA00FFD0C5 /* TreeSitterTypeScriptRunestone in Frameworks */,
-				947BBCBE2C12F5A000FFD0C5 /* TreeSitterCSSRunestone in Frameworks */,
-				947BBCEE2C12F5A800FFD0C5 /* TreeSitterSvelteRunestone in Frameworks */,
-				947BBCCA2C12F5A200FFD0C5 /* TreeSitterJavaRunestone in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -2172,7 +1908,6 @@
 				9FE3E2AA298A169300F63DD0 /* Dynamic in Frameworks */,
 				9F6BD9542B4694B500E2F8BC /* GCDWebServers in Frameworks */,
 				9FE3E2A0298A166800F63DD0 /* FilesProvider in Frameworks */,
-				9FE3E2A2298A167200F63DD0 /* ZIPFoundation in Frameworks */,
 				9FE3E2A5298A167F00F63DD0 /* MarkdownView in Frameworks */,
 				9FE3E2AC298A169B00F63DD0 /* SwiftGit2 in Frameworks */,
 			);
@@ -2199,7 +1934,6 @@
 				94369AFE25E3B933008419A0 /* Media.xcassets */,
 				94369B0025E3B933008419A0 /* ActionRequestHandler.swift */,
 				940C68242C646E0400089EA3 /* System.swift */,
-				949D787E2C33C4EB006D7480 /* Java.swift */,
 				949D78822C33C563006D7480 /* Node.swift */,
 				949CDF4C2C6C47AD00FFC5B1 /* LSPFrameAdaptor.swift */,
 				949D78802C33C51E006D7480 /* OutputListener.swift */,
@@ -2231,6 +1965,8 @@
 			children = (
 				94E6CC7A2806FBAF00939E4F /* SFTPFileSystemProvider.swift */,
 				944112A0282181E500A8F1D7 /* SFTPTerminalServiceProvider.swift */,
+				5B1B01002F0E4C1700A1D3E7 /* NMSSHSession+LogIn.swift */,
+				5B1B00002F0E4C1700A1D3E7 /* SSHHostKeyVerifier.swift */,
 			);
 			path = SFTP;
 			sourceTree = "<group>";
@@ -2306,56 +2042,6 @@
 			path = "Preview Content";
 			sourceTree = "<group>";
 		};
-		945D4DFE2B4B171200DE0DBA /* Java */ = {
-			isa = PBXGroup;
-			children = (
-				945D4E212B4B173700DE0DBA /* java-8-openjdk */,
-				945D4E002B4B173100DE0DBA /* java-frameworks */,
-				945D4DFF2B4B172700DE0DBA /* tools.jar */,
-			);
-			name = Java;
-			sourceTree = "<group>";
-		};
-		945D4E002B4B173100DE0DBA /* java-frameworks */ = {
-			isa = PBXGroup;
-			children = (
-				945D4E012B4B173100DE0DBA /* libj2pcsc.framework */,
-				945D4E022B4B173100DE0DBA /* libjava_crw_demo.framework */,
-				945D4E032B4B173100DE0DBA /* libattach.framework */,
-				945D4E042B4B173100DE0DBA /* libsunec.framework */,
-				945D4E052B4B173100DE0DBA /* libffi.8.framework */,
-				945D4E062B4B173100DE0DBA /* libjaas_unix.framework */,
-				945D4E072B4B173100DE0DBA /* libmlib_image.framework */,
-				945D4E082B4B173100DE0DBA /* libawt_headless.framework */,
-				945D4E092B4B173100DE0DBA /* libmanagement.framework */,
-				945D4E0A2B4B173100DE0DBA /* libjli.framework */,
-				945D4E0B2B4B173100DE0DBA /* libjava.framework */,
-				945D4E0C2B4B173100DE0DBA /* libhprof.framework */,
-				945D4E0D2B4B173100DE0DBA /* libjsig.framework */,
-				945D4E0E2B4B173100DE0DBA /* libfontmanager.framework */,
-				945D4E0F2B4B173100DE0DBA /* libawt.framework */,
-				945D4E102B4B173100DE0DBA /* libunpack.framework */,
-				945D4E112B4B173100DE0DBA /* libdt_socket.framework */,
-				945D4E122B4B173100DE0DBA /* libjsdt.framework */,
-				945D4E132B4B173100DE0DBA /* libjvm.framework */,
-				945D4E142B4B173100DE0DBA /* libjdwp.framework */,
-				945D4E152B4B173100DE0DBA /* libfreetype.framework */,
-				945D4E162B4B173100DE0DBA /* libzip.framework */,
-				945D4E172B4B173100DE0DBA /* libnpt.framework */,
-				945D4E182B4B173100DE0DBA /* libjpeg.framework */,
-				945D4E192B4B173100DE0DBA /* libverify.framework */,
-				945D4E1A2B4B173100DE0DBA /* libj2pkcs11.framework */,
-				945D4E1B2B4B173100DE0DBA /* libj2gss.framework */,
-				945D4E1C2B4B173100DE0DBA /* libnet.framework */,
-				945D4E1D2B4B173100DE0DBA /* libnio.framework */,
-				945D4E1E2B4B173100DE0DBA /* libinstrument.framework */,
-				945D4E1F2B4B173100DE0DBA /* libjawt.framework */,
-				945D4E202B4B173100DE0DBA /* liblcms.framework */,
-			);
-			name = "java-frameworks";
-			path = "Java/java-frameworks";
-			sourceTree = "<group>";
-		};
 		9469A8F426A33B1D003F569F /* NodeJS */ = {
 			isa = PBXGroup;
 			children = (
@@ -2376,6 +2062,7 @@
 			isa = PBXGroup;
 			children = (
 				947313112BDFB80D004A9960 /* ExtensionCommunicationHelper.swift */,
+				9FC0DE012F0A000100000004 /* UTF8ChunkDecoder.swift */,
 			);
 			path = Shared;
 			sourceTree = "<group>";
@@ -2386,7 +2073,6 @@
 				9474D2902B6B454900CCC530 /* EditorImplementation.swift */,
 				9474D2932B6B461E00CCC530 /* MonacoImplementation.swift */,
 				9474D2962B6B4B1300CCC530 /* EditorImplemenationView.swift */,
-				94FD17032BAED290003E1545 /* RunestoneImplementation.swift */,
 			);
 			path = EditorImplementation;
 			sourceTree = "<group>";
@@ -2422,9 +2108,9 @@
 			isa = PBXGroup;
 			children = (
 				94A777A7257ABEBE008FE7B2 /* DirectoryFolderMonitor.swift */,
-				94A7781D257BC473008FE7B2 /* ArchiveDir.swift */,
 				94A777DB257B8C99008FE7B2 /* openFilesApp.swift */,
 				94A7782C257BCEE2008FE7B2 /* getRootDirectory.swift */,
+				5B1B02002F0E4C1700A1D3E7 /* RecoveredFiles.swift */,
 			);
 			path = file;
 			sourceTree = "<group>";
@@ -2457,6 +2143,7 @@
 				94FF336E284348F1003DE5DD /* Code-Bridging-Header.h */,
 				94FF336F284348F1003DE5DD /* CodeUI-Bridging-Header.h */,
 				9FC03E68291F303900DECD1B /* Utilities.swift */,
+				5B1B03002F0E4C1700A1D3E7 /* EraseAllSettings.swift */,
 			);
 			path = Utilities;
 			sourceTree = "<group>";
@@ -2485,8 +2172,6 @@
 			children = (
 				94EF4FDB2C6DF80700994D9C /* monaco-textmate.bundle */,
 				94EF4FD92C6DF6A900994D9C /* python-lsp */,
-				9424437D2C6E337B00BC862F /* java-lsp */,
-				945D4DFE2B4B171200DE0DBA /* Java */,
 				9469AC9926A33D19003F569F /* PHP */,
 				9469A8F426A33B1D003F569F /* NodeJS */,
 				94B3D55225F776A900C4F2B1 /* cpython */,
@@ -2938,18 +2623,8 @@
 				9FD5BCF92928E01400F20C4B /* LocalExecution */,
 				9FD5BCE729238B5800F20C4B /* TerminalService */,
 				9FD5BCE12923872800F20C4B /* MonacoLanguageService */,
-				9F046C3829223CCF00BDE4E9 /* RemoteExecution */,
 			);
 			path = Extensions;
-			sourceTree = "<group>";
-		};
-		9F046C3829223CCF00BDE4E9 /* RemoteExecution */ = {
-			isa = PBXGroup;
-			children = (
-				9F046C3929223D1600BDE4E9 /* RemoteExecutionExtension.swift */,
-				94A77818257BC332008FE7B2 /* CloudCodeExecutionManager.swift */,
-			);
-			path = RemoteExecution;
 			sourceTree = "<group>";
 		};
 		9F3C2DCA2918A3B700BFF14C /* Modifiers */ = {
@@ -3179,7 +2854,6 @@
 		9FC03E762920D79400DECD1B /* Constants */ = {
 			isa = PBXGroup;
 			children = (
-				942A1884285B90650018801F /* Secrets.swift */,
 				9F3C2DEC2918EDC400BFF14C /* Resources.swift */,
 				9FD5BCEB292495DF00F20C4B /* DefaultUIState.swift */,
 				94795C4A293259080057C12F /* Encoding.swift */,
@@ -3266,51 +2940,11 @@
 			);
 			name = CodeUI;
 			packageProductDependencies = (
-				94196931280316C7008AAEB2 /* ZIPFoundation */,
 				94196933280316C7008AAEB2 /* Dynamic */,
 				94196935280316C7008AAEB2 /* MarkdownView */,
 				94196937280316C7008AAEB2 /* FilesProvider */,
 				94196939280316C7008AAEB2 /* SwiftGit2 */,
 				9F6BD9512B46902B00E2F8BC /* GCDWebServers */,
-				94FD17012BAED26A003E1545 /* Runestone */,
-				946DAB9D2BBD2F9600E73257 /* TreeSitterJavaScriptRunestone */,
-				946DABA32BBD98BB00E73257 /* TreeSitterPythonRunestone */,
-				946DABA72BBD997800E73257 /* TreeSitterCRunestone */,
-				947BBC672C12ED7D00FFD0C5 /* TreeSitterAstroRunestone */,
-				947BBC692C12ED7D00FFD0C5 /* TreeSitterBashRunestone */,
-				947BBC6D2C12ED7D00FFD0C5 /* TreeSitterCSharpRunestone */,
-				947BBC6F2C12ED7D00FFD0C5 /* TreeSitterCSSRunestone */,
-				947BBC712C12ED7D00FFD0C5 /* TreeSitterElixirRunestone */,
-				947BBC752C12ED7D00FFD0C5 /* TreeSitterGoRunestone */,
-				947BBC772C12ED7D00FFD0C5 /* TreeSitterHaskellRunestone */,
-				947BBC792C12ED7D00FFD0C5 /* TreeSitterHTMLRunestone */,
-				947BBC7B2C12ED7E00FFD0C5 /* TreeSitterJavaRunestone */,
-				947BBC812C12ED7E00FFD0C5 /* TreeSitterJSONRunestone */,
-				947BBC832C12ED7E00FFD0C5 /* TreeSitterJuliaRunestone */,
-				947BBC852C12ED7E00FFD0C5 /* TreeSitterLaTeXRunestone */,
-				947BBC872C12ED7E00FFD0C5 /* TreeSitterLuaRunestone */,
-				947BBC892C12ED7E00FFD0C5 /* TreeSitterMarkdownInlineRunestone */,
-				947BBC8B2C12ED7E00FFD0C5 /* TreeSitterMarkdownRunestone */,
-				947BBC8D2C12ED7E00FFD0C5 /* TreeSitterOCamlRunestone */,
-				947BBC8F2C12ED7E00FFD0C5 /* TreeSitterPerlRunestone */,
-				947BBC912C12ED7E00FFD0C5 /* TreeSitterPHPRunestone */,
-				947BBC932C12ED7E00FFD0C5 /* TreeSitterRegexRunestone */,
-				947BBC952C12ED7E00FFD0C5 /* TreeSitterRRunestone */,
-				947BBC972C12ED7E00FFD0C5 /* TreeSitterRubyRunestone */,
-				947BBC992C12ED7E00FFD0C5 /* TreeSitterRustRunestone */,
-				947BBC9B2C12ED7E00FFD0C5 /* TreeSitterSCSSRunestone */,
-				947BBC9D2C12ED7E00FFD0C5 /* TreeSitterSQLRunestone */,
-				947BBC9F2C12ED7E00FFD0C5 /* TreeSitterSvelteRunestone */,
-				947BBCA12C12ED7E00FFD0C5 /* TreeSitterSwiftRunestone */,
-				947BBCA32C12ED7E00FFD0C5 /* TreeSitterTOMLRunestone */,
-				947BBCA52C12ED7E00FFD0C5 /* TreeSitterTSXRunestone */,
-				947BBCA72C12ED7E00FFD0C5 /* TreeSitterTypeScriptRunestone */,
-				947BBCA92C12ED7E00FFD0C5 /* TreeSitterYAMLRunestone */,
-				947BBCAB2C12EE0100FFD0C5 /* TreeSitterCPPRunestone */,
-				947BBCAD2C12EE4700FFD0C5 /* TreeSitterCommentRunestone */,
-				947BBCAF2C12EE4700FFD0C5 /* TreeSitterElmRunestone */,
-				947BBCB12C12EE4700FFD0C5 /* TreeSitterJSDocRunestone */,
-				947BBCB32C12EE4700FFD0C5 /* TreeSitterJSON5Runestone */,
 			);
 			productName = testfield;
 			productReference = 94196B18280316C7008AAEB2 /* CodeUI.app */;
@@ -3354,51 +2988,11 @@
 			);
 			name = Code;
 			packageProductDependencies = (
-				94A7781B257BC452008FE7B2 /* ZIPFoundation */,
 				94A7418B25F74A85007A9728 /* Dynamic */,
 				948F174726B6A5AB00B277FC /* MarkdownView */,
 				948F174D26B91C2600B277FC /* FilesProvider */,
 				94B99D9C27D4AA57005B5E3A /* SwiftGit2 */,
 				9F6BD94F2B46900400E2F8BC /* GCDWebServers */,
-				94FD17062BAED2C8003E1545 /* Runestone */,
-				946DABA92BBDADFC00E73257 /* TreeSitterCPPRunestone */,
-				946DABAB2BBDADFD00E73257 /* TreeSitterCRunestone */,
-				946DABAD2BBDADFE00E73257 /* TreeSitterJavaScriptRunestone */,
-				946DABAF2BBDADFF00E73257 /* TreeSitterPythonRunestone */,
-				947BBCB52C12F59F00FFD0C5 /* TreeSitterAstroRunestone */,
-				947BBCB72C12F59F00FFD0C5 /* TreeSitterBashRunestone */,
-				947BBCB92C12F59F00FFD0C5 /* TreeSitterCommentRunestone */,
-				947BBCBB2C12F5A000FFD0C5 /* TreeSitterCSharpRunestone */,
-				947BBCBD2C12F5A000FFD0C5 /* TreeSitterCSSRunestone */,
-				947BBCBF2C12F5A100FFD0C5 /* TreeSitterElixirRunestone */,
-				947BBCC12C12F5A100FFD0C5 /* TreeSitterElmRunestone */,
-				947BBCC32C12F5A100FFD0C5 /* TreeSitterGoRunestone */,
-				947BBCC52C12F5A200FFD0C5 /* TreeSitterHaskellRunestone */,
-				947BBCC72C12F5A200FFD0C5 /* TreeSitterHTMLRunestone */,
-				947BBCC92C12F5A200FFD0C5 /* TreeSitterJavaRunestone */,
-				947BBCCB2C12F5A300FFD0C5 /* TreeSitterJSDocRunestone */,
-				947BBCCD2C12F5A300FFD0C5 /* TreeSitterJSON5Runestone */,
-				947BBCCF2C12F5A300FFD0C5 /* TreeSitterJSONRunestone */,
-				947BBCD12C12F5A400FFD0C5 /* TreeSitterJuliaRunestone */,
-				947BBCD32C12F5A400FFD0C5 /* TreeSitterLaTeXRunestone */,
-				947BBCD52C12F5A400FFD0C5 /* TreeSitterLuaRunestone */,
-				947BBCD72C12F5A500FFD0C5 /* TreeSitterMarkdownInlineRunestone */,
-				947BBCD92C12F5A500FFD0C5 /* TreeSitterMarkdownRunestone */,
-				947BBCDB2C12F5A500FFD0C5 /* TreeSitterOCamlRunestone */,
-				947BBCDD2C12F5A600FFD0C5 /* TreeSitterPerlRunestone */,
-				947BBCDF2C12F5A600FFD0C5 /* TreeSitterPHPRunestone */,
-				947BBCE12C12F5A600FFD0C5 /* TreeSitterRegexRunestone */,
-				947BBCE32C12F5A700FFD0C5 /* TreeSitterRRunestone */,
-				947BBCE52C12F5A700FFD0C5 /* TreeSitterRubyRunestone */,
-				947BBCE72C12F5A700FFD0C5 /* TreeSitterRustRunestone */,
-				947BBCE92C12F5A800FFD0C5 /* TreeSitterSCSSRunestone */,
-				947BBCEB2C12F5A800FFD0C5 /* TreeSitterSQLRunestone */,
-				947BBCED2C12F5A800FFD0C5 /* TreeSitterSvelteRunestone */,
-				947BBCEF2C12F5A900FFD0C5 /* TreeSitterSwiftRunestone */,
-				947BBCF12C12F5A900FFD0C5 /* TreeSitterTOMLRunestone */,
-				947BBCF32C12F5A900FFD0C5 /* TreeSitterTSXRunestone */,
-				947BBCF52C12F5AA00FFD0C5 /* TreeSitterTypeScriptRunestone */,
-				947BBCF72C12F5AA00FFD0C5 /* TreeSitterYAMLRunestone */,
 			);
 			productName = testfield;
 			productReference = 944EEBF02563C381009D77FE /* Code.app */;
@@ -3421,7 +3015,6 @@
 			name = CodeUITests;
 			packageProductDependencies = (
 				9FE3E29F298A166800F63DD0 /* FilesProvider */,
-				9FE3E2A1298A167200F63DD0 /* ZIPFoundation */,
 				9FE3E2A4298A167F00F63DD0 /* MarkdownView */,
 				9FE3E2A9298A169300F63DD0 /* Dynamic */,
 				9FE3E2AB298A169A00F63DD0 /* SwiftGit2 */,
@@ -3475,13 +3068,10 @@
 			);
 			mainGroup = 944EEBE72563C381009D77FE;
 			packageReferences = (
-				94A7781A257BC452008FE7B2 /* XCRemoteSwiftPackageReference "ZIPFoundation" */,
 				94A7418A25F74A85007A9728 /* XCRemoteSwiftPackageReference "Dynamic" */,
 				948F174626B6A5AB00B277FC /* XCRemoteSwiftPackageReference "MarkdownView" */,
 				948F174C26B91C2600B277FC /* XCRemoteSwiftPackageReference "FileProvider" */,
 				9F6BD94E2B46900400E2F8BC /* XCRemoteSwiftPackageReference "GCDWebServer" */,
-				94FD17002BAED26A003E1545 /* XCRemoteSwiftPackageReference "Runestone" */,
-				946DAB982BBD2F9600E73257 /* XCRemoteSwiftPackageReference "treesitterlanguages" */,
 				94F88FD72C5B4F3400326AD0 /* XCLocalSwiftPackageReference "SwiftWS" */,
 			);
 			productRefGroup = 944EEBF12563C381009D77FE /* Products */;
@@ -3525,11 +3115,8 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				9424437E2C6E337B00BC862F /* java-lsp in Resources */,
 				9484BDD12B46FAEE003BCB8A /* injection.js in Resources */,
 				94369AFF25E3B933008419A0 /* Media.xcassets in Resources */,
-				945D4E222B4B174400DE0DBA /* tools.jar in Resources */,
-				945D4E232B4B174B00DE0DBA /* java-8-openjdk in Resources */,
 				940C68272C65D36700089EA3 /* commandDictionary.plist in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -3628,6 +3215,7 @@
 				94196943280316C7008AAEB2 /* SafariView.swift in Sources */,
 				945C75E7281587DB00D22B35 /* ExplorerCell.swift in Sources */,
 				94196944280316C7008AAEB2 /* getRootDirectory.swift in Sources */,
+				5B1B02012F0E4C1700A1D3E7 /* RecoveredFiles.swift in Sources */,
 				94A045F5280481A900182275 /* RemoteTypeLabel.swift in Sources */,
 				94A045FF2804853200182275 /* DescriptionText.swift in Sources */,
 				9FC673822AA057F100346FD7 /* PortForwardContainer.swift in Sources */,
@@ -3653,7 +3241,6 @@
 				9FD5BCE62923897200F20C4B /* PanelManager.swift in Sources */,
 				9FAE4998292DD76A00B1B962 /* MarkdownViewerExtension.swift in Sources */,
 				9FA1226F2A8B522100E7B417 /* AheadBehindIndicator.swift in Sources */,
-				9F046C3B29223D1600BDE4E9 /* RemoteExecutionExtension.swift in Sources */,
 				94196952280316C7008AAEB2 /* EditorTab.swift in Sources */,
 				9FD0FAF52939AD86007170F5 /* SimpleWebPreviewExtension.swift in Sources */,
 				94196953280316C7008AAEB2 /* RemoteImage.swift in Sources */,
@@ -3664,7 +3251,6 @@
 				94196958280316C7008AAEB2 /* wasm.swift in Sources */,
 				9F29759D2A1F488E007FDB3D /* deferredRendering.swift in Sources */,
 				94196959280316C7008AAEB2 /* SearchManager.swift in Sources */,
-				9419695A280316C7008AAEB2 /* ArchiveDir.swift in Sources */,
 				9419695B280316C7008AAEB2 /* MarkdownView.swift in Sources */,
 				9FC6737F2AA03A4800346FD7 /* RemotePortForwardSection.swift in Sources */,
 				9F046C3629222D8E00BDE4E9 /* ExtensionManager.swift in Sources */,
@@ -3677,6 +3263,7 @@
 				9434C3F02BA2CCBB00EB1CF6 /* WASMService.swift in Sources */,
 				945D4F592B50F55800DE0DBA /* VimKeyBufferLabel.swift in Sources */,
 				9FC03E6A291F303900DECD1B /* Utilities.swift in Sources */,
+				5B1B03022F0E4C1700A1D3E7 /* EraseAllSettings.swift in Sources */,
 				9419695D280316C7008AAEB2 /* TopBar.swift in Sources */,
 				9419695E280316C7008AAEB2 /* EditorKeyboardToolBar.swift in Sources */,
 				9419695F280316C7008AAEB2 /* NotificationManager.swift in Sources */,
@@ -3685,7 +3272,6 @@
 				94196961280316C7008AAEB2 /* String.Encoding.swift in Sources */,
 				94196962280316C7008AAEB2 /* SettingsThemeConfiguration.swift in Sources */,
 				94196963280316C7008AAEB2 /* RemoteContainer.swift in Sources */,
-				94196964280316C7008AAEB2 /* CloudCodeExecutionManager.swift in Sources */,
 				94FF3372284348F1003DE5DD /* KBWebViewBase.m in Sources */,
 				9F046C3E29223E1500BDE4E9 /* CodeAppExtension.swift in Sources */,
 				FFD081B92925F8FB001D9373 /* TextEditorWithPlaceholder.swift in Sources */,
@@ -3732,7 +3318,6 @@
 				9419697B280316C7008AAEB2 /* FTPFileSystemProvider.swift in Sources */,
 				9F170D022A89CEB800D6D7C1 /* String+throwingRemovingPercentEncoding.swift in Sources */,
 				94FA8978292FB86700163800 /* PDFViewerExtension.swift in Sources */,
-				94FD17052BAED290003E1545 /* RunestoneImplementation.swift in Sources */,
 				945D4F562B50F54600DE0DBA /* VimModeLabel.swift in Sources */,
 				9FAE499C292F530B00B1B962 /* SourceControlAuxiliaryExtension.swift in Sources */,
 				9419697C280316C7008AAEB2 /* View+cornerRadius.swift in Sources */,
@@ -3744,8 +3329,9 @@
 				949D78862C33DA72006D7480 /* AppExtensionService.swift in Sources */,
 				9FAE4994292D153F00B1B962 /* VideoViewerExtension.swift in Sources */,
 				944112A2282181E500A8F1D7 /* SFTPTerminalServiceProvider.swift in Sources */,
+				5B1B01022F0E4C1700A1D3E7 /* NMSSHSession+LogIn.swift in Sources */,
+				5B1B00022F0E4C1700A1D3E7 /* SSHHostKeyVerifier.swift in Sources */,
 				94196980280316C7008AAEB2 /* URL+relativePath.swift in Sources */,
-				942A1886285B90650018801F /* Secrets.swift in Sources */,
 				942E320528087FA400233441 /* SearchResultsSection.swift in Sources */,
 				94196981280316C7008AAEB2 /* KeychainItemAccessibility.swift in Sources */,
 				94196982280316C7008AAEB2 /* ExplorerContainer.swift in Sources */,
@@ -3758,6 +3344,7 @@
 				9FC03E752920CF1700DECD1B /* Notification.swift in Sources */,
 				9FA1225D2A8B209500E7B417 /* CodeAppContributionPointManager.swift in Sources */,
 				947313132BDFB80D004A9960 /* ExtensionCommunicationHelper.swift in Sources */,
+				9FC0DE012F0A000100000002 /* UTF8ChunkDecoder.swift in Sources */,
 				94196986280316C7008AAEB2 /* node.swift in Sources */,
 				94196988280316C7008AAEB2 /* TerminalInstance.swift in Sources */,
 				94801F98266FB5E500B29D80 /* TerminalManager.swift in Sources */,
@@ -3796,11 +3383,11 @@
 				94369B0125E3B933008419A0 /* ActionRequestHandler.swift in Sources */,
 				940C68262C64704C00089EA3 /* String+toCString.swift in Sources */,
 				947313142BDFB80D004A9960 /* ExtensionCommunicationHelper.swift in Sources */,
+				9FC0DE012F0A000100000003 /* UTF8ChunkDecoder.swift in Sources */,
 				94369B1325E3DE02008419A0 /* NodeRunner.mm in Sources */,
 				940C68252C646E0400089EA3 /* System.swift in Sources */,
 				949D78832C33C563006D7480 /* Node.swift in Sources */,
 				949CDF4D2C6C47AD00FFC5B1 /* LSPFrameAdaptor.swift in Sources */,
-				949D787F2C33C4EB006D7480 /* Java.swift in Sources */,
 				949D78812C33C51E006D7480 /* OutputListener.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -3823,6 +3410,7 @@
 				94A77832257BDC50008FE7B2 /* SafariView.swift in Sources */,
 				945C75E6281587DB00D22B35 /* ExplorerCell.swift in Sources */,
 				94A7782D257BCEE2008FE7B2 /* getRootDirectory.swift in Sources */,
+				5B1B02022F0E4C1700A1D3E7 /* RecoveredFiles.swift in Sources */,
 				94A045F4280481A900182275 /* RemoteTypeLabel.swift in Sources */,
 				94A045FE2804853200182275 /* DescriptionText.swift in Sources */,
 				9FC673812AA057F100346FD7 /* PortForwardContainer.swift in Sources */,
@@ -3848,7 +3436,6 @@
 				9FD5BCE52923897200F20C4B /* PanelManager.swift in Sources */,
 				9FAE4997292DD76A00B1B962 /* MarkdownViewerExtension.swift in Sources */,
 				9FA1226E2A8B522100E7B417 /* AheadBehindIndicator.swift in Sources */,
-				9F046C3A29223D1600BDE4E9 /* RemoteExecutionExtension.swift in Sources */,
 				948E478226502B6900A6110D /* EditorTab.swift in Sources */,
 				9FD0FAF42939AD86007170F5 /* SimpleWebPreviewExtension.swift in Sources */,
 				94A777F3257B91CA008FE7B2 /* RemoteImage.swift in Sources */,
@@ -3859,7 +3446,6 @@
 				94CF58E1265E8A4B00CB6A4B /* wasm.swift in Sources */,
 				9F29759C2A1F488E007FDB3D /* deferredRendering.swift in Sources */,
 				947BF349262453040015DAEB /* SearchManager.swift in Sources */,
-				94A7781E257BC473008FE7B2 /* ArchiveDir.swift in Sources */,
 				94A5682B257CBDE4008A6530 /* MarkdownView.swift in Sources */,
 				9FC6737E2AA03A4800346FD7 /* RemotePortForwardSection.swift in Sources */,
 				9F046C3529222D8E00BDE4E9 /* ExtensionManager.swift in Sources */,
@@ -3872,6 +3458,7 @@
 				9434C3EF2BA2CCBB00EB1CF6 /* WASMService.swift in Sources */,
 				945D4F582B50F55800DE0DBA /* VimKeyBufferLabel.swift in Sources */,
 				9FC03E69291F303900DECD1B /* Utilities.swift in Sources */,
+				5B1B03012F0E4C1700A1D3E7 /* EraseAllSettings.swift in Sources */,
 				94D721DF268DA2B8007A63BD /* TopBar.swift in Sources */,
 				9438C9A225CBD25F00335E82 /* EditorKeyboardToolBar.swift in Sources */,
 				94A777BE257B74EE008FE7B2 /* NotificationManager.swift in Sources */,
@@ -3880,7 +3467,6 @@
 				94E3B96B25866C79006AC043 /* String.Encoding.swift in Sources */,
 				94B3DDF82604F90800C4F2B1 /* SettingsThemeConfiguration.swift in Sources */,
 				9437153F26BF9FC3000376FB /* RemoteContainer.swift in Sources */,
-				94A77819257BC332008FE7B2 /* CloudCodeExecutionManager.swift in Sources */,
 				94FF3371284348F1003DE5DD /* KBWebViewBase.m in Sources */,
 				9F046C3D29223E1500BDE4E9 /* CodeAppExtension.swift in Sources */,
 				FFD081B82925F8FB001D9373 /* TextEditorWithPlaceholder.swift in Sources */,
@@ -3927,7 +3513,6 @@
 				941969292802AB64008AAEB2 /* FTPFileSystemProvider.swift in Sources */,
 				9F170D012A89CEB800D6D7C1 /* String+throwingRemovingPercentEncoding.swift in Sources */,
 				94FA8977292FB86700163800 /* PDFViewerExtension.swift in Sources */,
-				94FD17042BAED290003E1545 /* RunestoneImplementation.swift in Sources */,
 				945D4F552B50F54600DE0DBA /* VimModeLabel.swift in Sources */,
 				9FAE499B292F530B00B1B962 /* SourceControlAuxiliaryExtension.swift in Sources */,
 				94A777B7257B6A43008FE7B2 /* View+cornerRadius.swift in Sources */,
@@ -3939,8 +3524,9 @@
 				949D78872C33DA72006D7480 /* AppExtensionService.swift in Sources */,
 				9FAE4993292D153F00B1B962 /* VideoViewerExtension.swift in Sources */,
 				944112A1282181E500A8F1D7 /* SFTPTerminalServiceProvider.swift in Sources */,
+				5B1B01012F0E4C1700A1D3E7 /* NMSSHSession+LogIn.swift in Sources */,
+				5B1B00012F0E4C1700A1D3E7 /* SSHHostKeyVerifier.swift in Sources */,
 				949B3CB925DADCB900BC83B5 /* URL+relativePath.swift in Sources */,
-				942A1885285B90650018801F /* Secrets.swift in Sources */,
 				942E320428087FA400233441 /* SearchResultsSection.swift in Sources */,
 				94F52709259F9B7800337306 /* KeychainItemAccessibility.swift in Sources */,
 				94A777C4257B8042008FE7B2 /* ExplorerContainer.swift in Sources */,
@@ -3953,6 +3539,7 @@
 				9FC03E742920CF1700DECD1B /* Notification.swift in Sources */,
 				9FA1225C2A8B209500E7B417 /* CodeAppContributionPointManager.swift in Sources */,
 				947313122BDFB80D004A9960 /* ExtensionCommunicationHelper.swift in Sources */,
+				9FC0DE012F0A000100000001 /* UTF8ChunkDecoder.swift in Sources */,
 				949B3CC725DEAAA700BC83B5 /* node.swift in Sources */,
 				94801F93266FB5E400B29D80 /* TerminalInstance.swift in Sources */,
 				94801F97266FB5E500B29D80 /* TerminalManager.swift in Sources */,
@@ -4066,7 +3653,6 @@
 					"$(PROJECT_DIR)",
 					"$(PROJECT_DIR)/Resources/cpython",
 					"$(PROJECT_DIR)/Resources/NodeJS",
-					"$(PROJECT_DIR)/Resources/Java/java-frameworks",
 				);
 				INFOPLIST_FILE = CodeUI.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
@@ -4112,7 +3698,6 @@
 					"$(PROJECT_DIR)",
 					"$(PROJECT_DIR)/Resources/cpython",
 					"$(PROJECT_DIR)/Resources/NodeJS",
-					"$(PROJECT_DIR)/Resources/Java/java-frameworks",
 				);
 				GCC_OPTIMIZATION_LEVEL = s;
 				INFOPLIST_FILE = CodeUI.plist;
@@ -4151,7 +3736,6 @@
 					"$(inherited)",
 					"$(PROJECT_DIR)",
 					"$(PROJECT_DIR)/Resources/NodeJS",
-					"$(PROJECT_DIR)/Resources/Java/java-frameworks",
 				);
 				INFOPLIST_FILE = NodeExtension/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
@@ -4160,7 +3744,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 1.7.0;
+				MARKETING_VERSION = 1.12.5;
 				PRODUCT_BUNDLE_IDENTIFIER = "$(APP_BUNDLE_IDENTIFIER).extension";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
@@ -4186,7 +3770,6 @@
 					"$(inherited)",
 					"$(PROJECT_DIR)",
 					"$(PROJECT_DIR)/Resources/NodeJS",
-					"$(PROJECT_DIR)/Resources/Java/java-frameworks",
 				);
 				INFOPLIST_FILE = NodeExtension/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
@@ -4195,7 +3778,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 1.7.0;
+				MARKETING_VERSION = 1.12.5;
 				PRODUCT_BUNDLE_IDENTIFIER = "$(APP_BUNDLE_IDENTIFIER).extension";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
@@ -4515,14 +4098,6 @@
 /* End XCLocalSwiftPackageReference section */
 
 /* Begin XCRemoteSwiftPackageReference section */
-		94196932280316C7008AAEB2 /* XCRemoteSwiftPackageReference "ZIPFoundation" */ = {
-			isa = XCRemoteSwiftPackageReference;
-			repositoryURL = "https://github.com/weichsel/ZIPFoundation.git";
-			requirement = {
-				kind = upToNextMajorVersion;
-				minimumVersion = 0.9.11;
-			};
-		};
 		94196934280316C7008AAEB2 /* XCRemoteSwiftPackageReference "Dynamic" */ = {
 			isa = XCRemoteSwiftPackageReference;
 			repositoryURL = "https://github.com/mhdhejazi/Dynamic.git";
@@ -4545,14 +4120,6 @@
 			requirement = {
 				branch = master;
 				kind = branch;
-			};
-		};
-		946DAB982BBD2F9600E73257 /* XCRemoteSwiftPackageReference "treesitterlanguages" */ = {
-			isa = XCRemoteSwiftPackageReference;
-			repositoryURL = "https://github.com/simonbs/treesitterlanguages";
-			requirement = {
-				kind = upToNextMajorVersion;
-				minimumVersion = 0.1.10;
 			};
 		};
 		948F174626B6A5AB00B277FC /* XCRemoteSwiftPackageReference "MarkdownView" */ = {
@@ -4579,22 +4146,6 @@
 				minimumVersion = 1.2.0;
 			};
 		};
-		94A7781A257BC452008FE7B2 /* XCRemoteSwiftPackageReference "ZIPFoundation" */ = {
-			isa = XCRemoteSwiftPackageReference;
-			repositoryURL = "https://github.com/weichsel/ZIPFoundation.git";
-			requirement = {
-				kind = upToNextMajorVersion;
-				minimumVersion = 0.9.15;
-			};
-		};
-		94FD17002BAED26A003E1545 /* XCRemoteSwiftPackageReference "Runestone" */ = {
-			isa = XCRemoteSwiftPackageReference;
-			repositoryURL = "https://github.com/simonbs/Runestone";
-			requirement = {
-				kind = upToNextMajorVersion;
-				minimumVersion = 0.5.1;
-			};
-		};
 		9F6BD94E2B46900400E2F8BC /* XCRemoteSwiftPackageReference "GCDWebServer" */ = {
 			isa = XCRemoteSwiftPackageReference;
 			repositoryURL = "https://github.com/thebaselab/GCDWebServer";
@@ -4606,11 +4157,6 @@
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
-		94196931280316C7008AAEB2 /* ZIPFoundation */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = 94196932280316C7008AAEB2 /* XCRemoteSwiftPackageReference "ZIPFoundation" */;
-			productName = ZIPFoundation;
-		};
 		94196933280316C7008AAEB2 /* Dynamic */ = {
 			isa = XCSwiftPackageProductDependency;
 			package = 94196934280316C7008AAEB2 /* XCRemoteSwiftPackageReference "Dynamic" */;
@@ -4634,386 +4180,6 @@
 			isa = XCSwiftPackageProductDependency;
 			productName = SwiftWS;
 		};
-		946DAB9D2BBD2F9600E73257 /* TreeSitterJavaScriptRunestone */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = 946DAB982BBD2F9600E73257 /* XCRemoteSwiftPackageReference "treesitterlanguages" */;
-			productName = TreeSitterJavaScriptRunestone;
-		};
-		946DABA32BBD98BB00E73257 /* TreeSitterPythonRunestone */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = 946DAB982BBD2F9600E73257 /* XCRemoteSwiftPackageReference "treesitterlanguages" */;
-			productName = TreeSitterPythonRunestone;
-		};
-		946DABA72BBD997800E73257 /* TreeSitterCRunestone */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = 946DAB982BBD2F9600E73257 /* XCRemoteSwiftPackageReference "treesitterlanguages" */;
-			productName = TreeSitterCRunestone;
-		};
-		946DABA92BBDADFC00E73257 /* TreeSitterCPPRunestone */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = 946DAB982BBD2F9600E73257 /* XCRemoteSwiftPackageReference "treesitterlanguages" */;
-			productName = TreeSitterCPPRunestone;
-		};
-		946DABAB2BBDADFD00E73257 /* TreeSitterCRunestone */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = 946DAB982BBD2F9600E73257 /* XCRemoteSwiftPackageReference "treesitterlanguages" */;
-			productName = TreeSitterCRunestone;
-		};
-		946DABAD2BBDADFE00E73257 /* TreeSitterJavaScriptRunestone */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = 946DAB982BBD2F9600E73257 /* XCRemoteSwiftPackageReference "treesitterlanguages" */;
-			productName = TreeSitterJavaScriptRunestone;
-		};
-		946DABAF2BBDADFF00E73257 /* TreeSitterPythonRunestone */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = 946DAB982BBD2F9600E73257 /* XCRemoteSwiftPackageReference "treesitterlanguages" */;
-			productName = TreeSitterPythonRunestone;
-		};
-		947BBC672C12ED7D00FFD0C5 /* TreeSitterAstroRunestone */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = 946DAB982BBD2F9600E73257 /* XCRemoteSwiftPackageReference "treesitterlanguages" */;
-			productName = TreeSitterAstroRunestone;
-		};
-		947BBC692C12ED7D00FFD0C5 /* TreeSitterBashRunestone */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = 946DAB982BBD2F9600E73257 /* XCRemoteSwiftPackageReference "treesitterlanguages" */;
-			productName = TreeSitterBashRunestone;
-		};
-		947BBC6D2C12ED7D00FFD0C5 /* TreeSitterCSharpRunestone */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = 946DAB982BBD2F9600E73257 /* XCRemoteSwiftPackageReference "treesitterlanguages" */;
-			productName = TreeSitterCSharpRunestone;
-		};
-		947BBC6F2C12ED7D00FFD0C5 /* TreeSitterCSSRunestone */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = 946DAB982BBD2F9600E73257 /* XCRemoteSwiftPackageReference "treesitterlanguages" */;
-			productName = TreeSitterCSSRunestone;
-		};
-		947BBC712C12ED7D00FFD0C5 /* TreeSitterElixirRunestone */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = 946DAB982BBD2F9600E73257 /* XCRemoteSwiftPackageReference "treesitterlanguages" */;
-			productName = TreeSitterElixirRunestone;
-		};
-		947BBC752C12ED7D00FFD0C5 /* TreeSitterGoRunestone */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = 946DAB982BBD2F9600E73257 /* XCRemoteSwiftPackageReference "treesitterlanguages" */;
-			productName = TreeSitterGoRunestone;
-		};
-		947BBC772C12ED7D00FFD0C5 /* TreeSitterHaskellRunestone */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = 946DAB982BBD2F9600E73257 /* XCRemoteSwiftPackageReference "treesitterlanguages" */;
-			productName = TreeSitterHaskellRunestone;
-		};
-		947BBC792C12ED7D00FFD0C5 /* TreeSitterHTMLRunestone */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = 946DAB982BBD2F9600E73257 /* XCRemoteSwiftPackageReference "treesitterlanguages" */;
-			productName = TreeSitterHTMLRunestone;
-		};
-		947BBC7B2C12ED7E00FFD0C5 /* TreeSitterJavaRunestone */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = 946DAB982BBD2F9600E73257 /* XCRemoteSwiftPackageReference "treesitterlanguages" */;
-			productName = TreeSitterJavaRunestone;
-		};
-		947BBC812C12ED7E00FFD0C5 /* TreeSitterJSONRunestone */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = 946DAB982BBD2F9600E73257 /* XCRemoteSwiftPackageReference "treesitterlanguages" */;
-			productName = TreeSitterJSONRunestone;
-		};
-		947BBC832C12ED7E00FFD0C5 /* TreeSitterJuliaRunestone */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = 946DAB982BBD2F9600E73257 /* XCRemoteSwiftPackageReference "treesitterlanguages" */;
-			productName = TreeSitterJuliaRunestone;
-		};
-		947BBC852C12ED7E00FFD0C5 /* TreeSitterLaTeXRunestone */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = 946DAB982BBD2F9600E73257 /* XCRemoteSwiftPackageReference "treesitterlanguages" */;
-			productName = TreeSitterLaTeXRunestone;
-		};
-		947BBC872C12ED7E00FFD0C5 /* TreeSitterLuaRunestone */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = 946DAB982BBD2F9600E73257 /* XCRemoteSwiftPackageReference "treesitterlanguages" */;
-			productName = TreeSitterLuaRunestone;
-		};
-		947BBC892C12ED7E00FFD0C5 /* TreeSitterMarkdownInlineRunestone */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = 946DAB982BBD2F9600E73257 /* XCRemoteSwiftPackageReference "treesitterlanguages" */;
-			productName = TreeSitterMarkdownInlineRunestone;
-		};
-		947BBC8B2C12ED7E00FFD0C5 /* TreeSitterMarkdownRunestone */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = 946DAB982BBD2F9600E73257 /* XCRemoteSwiftPackageReference "treesitterlanguages" */;
-			productName = TreeSitterMarkdownRunestone;
-		};
-		947BBC8D2C12ED7E00FFD0C5 /* TreeSitterOCamlRunestone */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = 946DAB982BBD2F9600E73257 /* XCRemoteSwiftPackageReference "treesitterlanguages" */;
-			productName = TreeSitterOCamlRunestone;
-		};
-		947BBC8F2C12ED7E00FFD0C5 /* TreeSitterPerlRunestone */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = 946DAB982BBD2F9600E73257 /* XCRemoteSwiftPackageReference "treesitterlanguages" */;
-			productName = TreeSitterPerlRunestone;
-		};
-		947BBC912C12ED7E00FFD0C5 /* TreeSitterPHPRunestone */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = 946DAB982BBD2F9600E73257 /* XCRemoteSwiftPackageReference "treesitterlanguages" */;
-			productName = TreeSitterPHPRunestone;
-		};
-		947BBC932C12ED7E00FFD0C5 /* TreeSitterRegexRunestone */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = 946DAB982BBD2F9600E73257 /* XCRemoteSwiftPackageReference "treesitterlanguages" */;
-			productName = TreeSitterRegexRunestone;
-		};
-		947BBC952C12ED7E00FFD0C5 /* TreeSitterRRunestone */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = 946DAB982BBD2F9600E73257 /* XCRemoteSwiftPackageReference "treesitterlanguages" */;
-			productName = TreeSitterRRunestone;
-		};
-		947BBC972C12ED7E00FFD0C5 /* TreeSitterRubyRunestone */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = 946DAB982BBD2F9600E73257 /* XCRemoteSwiftPackageReference "treesitterlanguages" */;
-			productName = TreeSitterRubyRunestone;
-		};
-		947BBC992C12ED7E00FFD0C5 /* TreeSitterRustRunestone */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = 946DAB982BBD2F9600E73257 /* XCRemoteSwiftPackageReference "treesitterlanguages" */;
-			productName = TreeSitterRustRunestone;
-		};
-		947BBC9B2C12ED7E00FFD0C5 /* TreeSitterSCSSRunestone */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = 946DAB982BBD2F9600E73257 /* XCRemoteSwiftPackageReference "treesitterlanguages" */;
-			productName = TreeSitterSCSSRunestone;
-		};
-		947BBC9D2C12ED7E00FFD0C5 /* TreeSitterSQLRunestone */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = 946DAB982BBD2F9600E73257 /* XCRemoteSwiftPackageReference "treesitterlanguages" */;
-			productName = TreeSitterSQLRunestone;
-		};
-		947BBC9F2C12ED7E00FFD0C5 /* TreeSitterSvelteRunestone */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = 946DAB982BBD2F9600E73257 /* XCRemoteSwiftPackageReference "treesitterlanguages" */;
-			productName = TreeSitterSvelteRunestone;
-		};
-		947BBCA12C12ED7E00FFD0C5 /* TreeSitterSwiftRunestone */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = 946DAB982BBD2F9600E73257 /* XCRemoteSwiftPackageReference "treesitterlanguages" */;
-			productName = TreeSitterSwiftRunestone;
-		};
-		947BBCA32C12ED7E00FFD0C5 /* TreeSitterTOMLRunestone */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = 946DAB982BBD2F9600E73257 /* XCRemoteSwiftPackageReference "treesitterlanguages" */;
-			productName = TreeSitterTOMLRunestone;
-		};
-		947BBCA52C12ED7E00FFD0C5 /* TreeSitterTSXRunestone */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = 946DAB982BBD2F9600E73257 /* XCRemoteSwiftPackageReference "treesitterlanguages" */;
-			productName = TreeSitterTSXRunestone;
-		};
-		947BBCA72C12ED7E00FFD0C5 /* TreeSitterTypeScriptRunestone */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = 946DAB982BBD2F9600E73257 /* XCRemoteSwiftPackageReference "treesitterlanguages" */;
-			productName = TreeSitterTypeScriptRunestone;
-		};
-		947BBCA92C12ED7E00FFD0C5 /* TreeSitterYAMLRunestone */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = 946DAB982BBD2F9600E73257 /* XCRemoteSwiftPackageReference "treesitterlanguages" */;
-			productName = TreeSitterYAMLRunestone;
-		};
-		947BBCAB2C12EE0100FFD0C5 /* TreeSitterCPPRunestone */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = 946DAB982BBD2F9600E73257 /* XCRemoteSwiftPackageReference "treesitterlanguages" */;
-			productName = TreeSitterCPPRunestone;
-		};
-		947BBCAD2C12EE4700FFD0C5 /* TreeSitterCommentRunestone */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = 946DAB982BBD2F9600E73257 /* XCRemoteSwiftPackageReference "treesitterlanguages" */;
-			productName = TreeSitterCommentRunestone;
-		};
-		947BBCAF2C12EE4700FFD0C5 /* TreeSitterElmRunestone */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = 946DAB982BBD2F9600E73257 /* XCRemoteSwiftPackageReference "treesitterlanguages" */;
-			productName = TreeSitterElmRunestone;
-		};
-		947BBCB12C12EE4700FFD0C5 /* TreeSitterJSDocRunestone */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = 946DAB982BBD2F9600E73257 /* XCRemoteSwiftPackageReference "treesitterlanguages" */;
-			productName = TreeSitterJSDocRunestone;
-		};
-		947BBCB32C12EE4700FFD0C5 /* TreeSitterJSON5Runestone */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = 946DAB982BBD2F9600E73257 /* XCRemoteSwiftPackageReference "treesitterlanguages" */;
-			productName = TreeSitterJSON5Runestone;
-		};
-		947BBCB52C12F59F00FFD0C5 /* TreeSitterAstroRunestone */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = 946DAB982BBD2F9600E73257 /* XCRemoteSwiftPackageReference "treesitterlanguages" */;
-			productName = TreeSitterAstroRunestone;
-		};
-		947BBCB72C12F59F00FFD0C5 /* TreeSitterBashRunestone */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = 946DAB982BBD2F9600E73257 /* XCRemoteSwiftPackageReference "treesitterlanguages" */;
-			productName = TreeSitterBashRunestone;
-		};
-		947BBCB92C12F59F00FFD0C5 /* TreeSitterCommentRunestone */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = 946DAB982BBD2F9600E73257 /* XCRemoteSwiftPackageReference "treesitterlanguages" */;
-			productName = TreeSitterCommentRunestone;
-		};
-		947BBCBB2C12F5A000FFD0C5 /* TreeSitterCSharpRunestone */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = 946DAB982BBD2F9600E73257 /* XCRemoteSwiftPackageReference "treesitterlanguages" */;
-			productName = TreeSitterCSharpRunestone;
-		};
-		947BBCBD2C12F5A000FFD0C5 /* TreeSitterCSSRunestone */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = 946DAB982BBD2F9600E73257 /* XCRemoteSwiftPackageReference "treesitterlanguages" */;
-			productName = TreeSitterCSSRunestone;
-		};
-		947BBCBF2C12F5A100FFD0C5 /* TreeSitterElixirRunestone */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = 946DAB982BBD2F9600E73257 /* XCRemoteSwiftPackageReference "treesitterlanguages" */;
-			productName = TreeSitterElixirRunestone;
-		};
-		947BBCC12C12F5A100FFD0C5 /* TreeSitterElmRunestone */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = 946DAB982BBD2F9600E73257 /* XCRemoteSwiftPackageReference "treesitterlanguages" */;
-			productName = TreeSitterElmRunestone;
-		};
-		947BBCC32C12F5A100FFD0C5 /* TreeSitterGoRunestone */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = 946DAB982BBD2F9600E73257 /* XCRemoteSwiftPackageReference "treesitterlanguages" */;
-			productName = TreeSitterGoRunestone;
-		};
-		947BBCC52C12F5A200FFD0C5 /* TreeSitterHaskellRunestone */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = 946DAB982BBD2F9600E73257 /* XCRemoteSwiftPackageReference "treesitterlanguages" */;
-			productName = TreeSitterHaskellRunestone;
-		};
-		947BBCC72C12F5A200FFD0C5 /* TreeSitterHTMLRunestone */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = 946DAB982BBD2F9600E73257 /* XCRemoteSwiftPackageReference "treesitterlanguages" */;
-			productName = TreeSitterHTMLRunestone;
-		};
-		947BBCC92C12F5A200FFD0C5 /* TreeSitterJavaRunestone */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = 946DAB982BBD2F9600E73257 /* XCRemoteSwiftPackageReference "treesitterlanguages" */;
-			productName = TreeSitterJavaRunestone;
-		};
-		947BBCCB2C12F5A300FFD0C5 /* TreeSitterJSDocRunestone */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = 946DAB982BBD2F9600E73257 /* XCRemoteSwiftPackageReference "treesitterlanguages" */;
-			productName = TreeSitterJSDocRunestone;
-		};
-		947BBCCD2C12F5A300FFD0C5 /* TreeSitterJSON5Runestone */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = 946DAB982BBD2F9600E73257 /* XCRemoteSwiftPackageReference "treesitterlanguages" */;
-			productName = TreeSitterJSON5Runestone;
-		};
-		947BBCCF2C12F5A300FFD0C5 /* TreeSitterJSONRunestone */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = 946DAB982BBD2F9600E73257 /* XCRemoteSwiftPackageReference "treesitterlanguages" */;
-			productName = TreeSitterJSONRunestone;
-		};
-		947BBCD12C12F5A400FFD0C5 /* TreeSitterJuliaRunestone */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = 946DAB982BBD2F9600E73257 /* XCRemoteSwiftPackageReference "treesitterlanguages" */;
-			productName = TreeSitterJuliaRunestone;
-		};
-		947BBCD32C12F5A400FFD0C5 /* TreeSitterLaTeXRunestone */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = 946DAB982BBD2F9600E73257 /* XCRemoteSwiftPackageReference "treesitterlanguages" */;
-			productName = TreeSitterLaTeXRunestone;
-		};
-		947BBCD52C12F5A400FFD0C5 /* TreeSitterLuaRunestone */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = 946DAB982BBD2F9600E73257 /* XCRemoteSwiftPackageReference "treesitterlanguages" */;
-			productName = TreeSitterLuaRunestone;
-		};
-		947BBCD72C12F5A500FFD0C5 /* TreeSitterMarkdownInlineRunestone */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = 946DAB982BBD2F9600E73257 /* XCRemoteSwiftPackageReference "treesitterlanguages" */;
-			productName = TreeSitterMarkdownInlineRunestone;
-		};
-		947BBCD92C12F5A500FFD0C5 /* TreeSitterMarkdownRunestone */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = 946DAB982BBD2F9600E73257 /* XCRemoteSwiftPackageReference "treesitterlanguages" */;
-			productName = TreeSitterMarkdownRunestone;
-		};
-		947BBCDB2C12F5A500FFD0C5 /* TreeSitterOCamlRunestone */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = 946DAB982BBD2F9600E73257 /* XCRemoteSwiftPackageReference "treesitterlanguages" */;
-			productName = TreeSitterOCamlRunestone;
-		};
-		947BBCDD2C12F5A600FFD0C5 /* TreeSitterPerlRunestone */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = 946DAB982BBD2F9600E73257 /* XCRemoteSwiftPackageReference "treesitterlanguages" */;
-			productName = TreeSitterPerlRunestone;
-		};
-		947BBCDF2C12F5A600FFD0C5 /* TreeSitterPHPRunestone */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = 946DAB982BBD2F9600E73257 /* XCRemoteSwiftPackageReference "treesitterlanguages" */;
-			productName = TreeSitterPHPRunestone;
-		};
-		947BBCE12C12F5A600FFD0C5 /* TreeSitterRegexRunestone */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = 946DAB982BBD2F9600E73257 /* XCRemoteSwiftPackageReference "treesitterlanguages" */;
-			productName = TreeSitterRegexRunestone;
-		};
-		947BBCE32C12F5A700FFD0C5 /* TreeSitterRRunestone */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = 946DAB982BBD2F9600E73257 /* XCRemoteSwiftPackageReference "treesitterlanguages" */;
-			productName = TreeSitterRRunestone;
-		};
-		947BBCE52C12F5A700FFD0C5 /* TreeSitterRubyRunestone */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = 946DAB982BBD2F9600E73257 /* XCRemoteSwiftPackageReference "treesitterlanguages" */;
-			productName = TreeSitterRubyRunestone;
-		};
-		947BBCE72C12F5A700FFD0C5 /* TreeSitterRustRunestone */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = 946DAB982BBD2F9600E73257 /* XCRemoteSwiftPackageReference "treesitterlanguages" */;
-			productName = TreeSitterRustRunestone;
-		};
-		947BBCE92C12F5A800FFD0C5 /* TreeSitterSCSSRunestone */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = 946DAB982BBD2F9600E73257 /* XCRemoteSwiftPackageReference "treesitterlanguages" */;
-			productName = TreeSitterSCSSRunestone;
-		};
-		947BBCEB2C12F5A800FFD0C5 /* TreeSitterSQLRunestone */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = 946DAB982BBD2F9600E73257 /* XCRemoteSwiftPackageReference "treesitterlanguages" */;
-			productName = TreeSitterSQLRunestone;
-		};
-		947BBCED2C12F5A800FFD0C5 /* TreeSitterSvelteRunestone */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = 946DAB982BBD2F9600E73257 /* XCRemoteSwiftPackageReference "treesitterlanguages" */;
-			productName = TreeSitterSvelteRunestone;
-		};
-		947BBCEF2C12F5A900FFD0C5 /* TreeSitterSwiftRunestone */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = 946DAB982BBD2F9600E73257 /* XCRemoteSwiftPackageReference "treesitterlanguages" */;
-			productName = TreeSitterSwiftRunestone;
-		};
-		947BBCF12C12F5A900FFD0C5 /* TreeSitterTOMLRunestone */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = 946DAB982BBD2F9600E73257 /* XCRemoteSwiftPackageReference "treesitterlanguages" */;
-			productName = TreeSitterTOMLRunestone;
-		};
-		947BBCF32C12F5A900FFD0C5 /* TreeSitterTSXRunestone */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = 946DAB982BBD2F9600E73257 /* XCRemoteSwiftPackageReference "treesitterlanguages" */;
-			productName = TreeSitterTSXRunestone;
-		};
-		947BBCF52C12F5AA00FFD0C5 /* TreeSitterTypeScriptRunestone */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = 946DAB982BBD2F9600E73257 /* XCRemoteSwiftPackageReference "treesitterlanguages" */;
-			productName = TreeSitterTypeScriptRunestone;
-		};
-		947BBCF72C12F5AA00FFD0C5 /* TreeSitterYAMLRunestone */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = 946DAB982BBD2F9600E73257 /* XCRemoteSwiftPackageReference "treesitterlanguages" */;
-			productName = TreeSitterYAMLRunestone;
-		};
 		948F174726B6A5AB00B277FC /* MarkdownView */ = {
 			isa = XCSwiftPackageProductDependency;
 			package = 948F174626B6A5AB00B277FC /* XCRemoteSwiftPackageReference "MarkdownView" */;
@@ -5029,24 +4195,9 @@
 			package = 94A7418A25F74A85007A9728 /* XCRemoteSwiftPackageReference "Dynamic" */;
 			productName = Dynamic;
 		};
-		94A7781B257BC452008FE7B2 /* ZIPFoundation */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = 94A7781A257BC452008FE7B2 /* XCRemoteSwiftPackageReference "ZIPFoundation" */;
-			productName = ZIPFoundation;
-		};
 		94B99D9C27D4AA57005B5E3A /* SwiftGit2 */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = SwiftGit2;
-		};
-		94FD17012BAED26A003E1545 /* Runestone */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = 94FD17002BAED26A003E1545 /* XCRemoteSwiftPackageReference "Runestone" */;
-			productName = Runestone;
-		};
-		94FD17062BAED2C8003E1545 /* Runestone */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = 94FD17002BAED26A003E1545 /* XCRemoteSwiftPackageReference "Runestone" */;
-			productName = Runestone;
 		};
 		9F6BD94F2B46900400E2F8BC /* GCDWebServers */ = {
 			isa = XCSwiftPackageProductDependency;
@@ -5067,11 +4218,6 @@
 			isa = XCSwiftPackageProductDependency;
 			package = 948F174C26B91C2600B277FC /* XCRemoteSwiftPackageReference "FileProvider" */;
 			productName = FilesProvider;
-		};
-		9FE3E2A1298A167200F63DD0 /* ZIPFoundation */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = 94A7781A257BC452008FE7B2 /* XCRemoteSwiftPackageReference "ZIPFoundation" */;
-			productName = ZIPFoundation;
 		};
 		9FE3E2A4298A167F00F63DD0 /* MarkdownView */ = {
 			isa = XCSwiftPackageProductDependency;

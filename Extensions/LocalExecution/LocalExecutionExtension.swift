@@ -15,10 +15,6 @@ private let LOCAL_EXECUTION_COMMANDS = [
     "c": ["clang {url}", "wasm a.out"],
     "cpp": ["clang++ {url}", "wasm a.out"],
     "php": ["php {url}"],
-    "java": [
-        "javac {url}",
-        "java -classpath \"{url_parent}\" \"{last_path_component_without_extension}\"",
-    ],
 ]
 
 class LocalExecutionExtension: CodeAppExtension {
@@ -72,29 +68,20 @@ class LocalExecutionExtension: CodeAppExtension {
 
         await app.saveCurrentFile()
 
-        let sanitizedUrl = activeTextEditor.url.path.replacingOccurrences(of: " ", with: #"\ "#)
-        let urlParent = activeTextEditor.url.deletingLastPathComponent().path
-        let lastPathComponentWithoutExtension = activeTextEditor.url.deletingPathExtension()
-            .lastPathComponent
-            .replacingOccurrences(of: " ", with: #"\ "#)
+        let quotedPath = shellQuoted(activeTextEditor.url.path)
         let parsedCommands = commands.map {
-            $0
-                .replacingOccurrences(of: "{url}", with: sanitizedUrl)
-                .replacingOccurrences(of: "{url_parent}", with: urlParent)
-                .replacingOccurrences(
-                    of: "{last_path_component_without_extension}",
-                    with: lastPathComponentWithoutExtension)
+            $0.replacingOccurrences(of: "{url}", with: quotedPath)
         }
 
         if app.terminalOptions.value.shouldShowCompilerPath {
-            activeTerminal.executeScript(
-                "localEcho.println(`\(parsedCommands.joined(separator: " && "))`);readLine('');")
+            activeTerminal.printLine(parsedCommands.joined(separator: " && "))
         } else {
             let commandName =
                 parsedCommands.first?.components(separatedBy: " ").first
                 ?? activeTextEditor.languageIdentifier
-            activeTerminal.executeScript("localEcho.println(`\(commandName)`);readLine('');")
+            activeTerminal.printLine(commandName)
         }
+        activeTerminal.executeScript("readLine('')")
         executor.evaluateCommands(parsedCommands)
     }
 }

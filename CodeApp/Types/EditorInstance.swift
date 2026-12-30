@@ -74,6 +74,35 @@ class EditorInstanceWithURL: EditorInstance {
     }
 }
 
+extension EditorInstanceWithURL {
+    /// Whether an URI reported by Monaco refers to this editor. Monaco encodes more characters than
+    /// `URL` does, and turns the host into lowercase.
+    func matches(monacoURI: String) -> Bool {
+        Self.comparable(url.absoluteString) == Self.comparable(monacoURI)
+    }
+
+    /// The URL of this file after `source` was moved to `destination`. Returns `nil` if the file is
+    /// neither `source` nor inside of it.
+    func url(afterMoving source: URL, to destination: URL) -> URL? {
+        guard url.scheme == source.scheme, url.host == source.host, url.port == source.port else {
+            return nil
+        }
+        if url.path == source.path {
+            return destination
+        }
+        guard url.path.hasPrefix(source.path + "/") else { return nil }
+        return destination.appendingPathComponent(
+            String(url.path.dropFirst(source.path.count + 1)), isDirectory: false)
+    }
+
+    private static func comparable(_ url: String) -> String {
+        let decoded = url.removingPercentEncoding ?? url
+        guard let scheme = decoded.range(of: "://") else { return decoded }
+        let path = decoded[scheme.upperBound...].firstIndex(of: "/") ?? decoded.endIndex
+        return decoded[..<path].lowercased() + decoded[path...]
+    }
+}
+
 class TextEditorInstance: EditorInstanceWithURL {
     @Published var lastSavedVersionId = 1
     @Published var currentVersionId = 1

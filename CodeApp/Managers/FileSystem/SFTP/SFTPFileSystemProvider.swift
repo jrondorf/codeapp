@@ -16,6 +16,7 @@ enum SFTPError: String {
     // TODO: Expose libssh2_sftp_last_error
     case FailedToPerformOperation = "errors.sftp.failed_to_perform_operation"
     case UnableToStartShell = "errors.sftp.unable_to_start_shell"
+    case HostKeyNotTrusted = "errors.sftp.host_key_not_trusted"
 }
 
 extension SFTPError: LocalizedError {
@@ -56,6 +57,9 @@ class SFTPFileSystemProvider: NSObject {
     private var onSocketClosed: ((SFTPSocket) -> Void)? = nil
     private var onTerminalData: ((Data) -> Void)? = nil
     private var onRequestInteractiveKeyboard: ((String) async -> String)
+    private let hostKeyVerifier: SSHHostKeyVerifier
+    /// Stays the same when the sessions connect through a jump server.
+    private let baseURL: URL
     private var session: NMSSHSession!
     private let queue = DispatchQueue(label: "sftp.serial.queue")
     private var jumpHostFSS: [SFTPFileSystemProvider] = []
@@ -63,8 +67,11 @@ class SFTPFileSystemProvider: NSObject {
     init?(
         baseURL: URL, username: String, didDisconnect: @escaping (Error) -> Void,
         onRequestInteractiveKeyboard: @escaping ((String) async -> String),
+        hostKeyVerifier: SSHHostKeyVerifier,
         onTerminalData: ((Data) -> Void)?
     ) {
+        self.baseURL = baseURL
+        self.hostKeyVerifier = hostKeyVerifier
         self.didDisconnect = didDisconnect
         self.onTerminalData = onTerminalData
         self.onRequestInteractiveKeyboard = onRequestInteractiveKeyboard
@@ -122,51 +129,28 @@ class SFTPFileSystemProvider: NSObject {
             try configureTerminalSession(baseURL: terminalURL, username: session.username)
         }
 
-        try await self._terminalServiceProvider?.connect(authentication: authentication)
-        try await withCheckedThrowingContinuation {
-            (continuation: CheckedContinuation<Void, Error>) in
-            queue.async {
-                self.session.connect()
-                self.session.timeout = 10
+        guard let host = baseURL.host, let port = baseURL.port else {
+            throw SFTPError.InvalidHostURL
+        }
+        try await self._terminalServiceProvider?.connect(
+            host: host, port: port, authentication: authentication,
+            hostKeyVerifier: hostKeyVerifier)
 
-                if self.session.isConnected {
-                    switch authentication {
-                    case .plainUsernamePassword(let credentials):
-                        self.session.authenticate(byPassword: credentials.password ?? "")
-
-                    case .inMemorySSHKey(let credentials, let privateKeyContent):
-                        self.session.authenticateBy(
-                            inMemoryPublicKey: nil, privateKey: privateKeyContent,
-                            andPassword: credentials.password)
-
-                    case .inFileSSHKey(let credentials, let _privateKeyURL):
-                        let privateKeyURL =
-                            _privateKeyURL
-                            ?? getRootDirectory().appendingPathComponent(".ssh/id_rsa")
-                        if let privateKeyContent = try? String(contentsOf: privateKeyURL) {
-                            self.session.authenticateBy(
-                                inMemoryPublicKey: nil, privateKey: privateKeyContent,
-                                andPassword: credentials.password)
-                        }
-                    }
-                }
-
-                if !self.session.isAuthorized {
-                    self.session.authenticateByKeyboardInteractive()
-                }
-
-                guard self.session.isConnected && self.session.isAuthorized else {
-                    continuation.resume(throwing: SFTPError.AuthFailure)
-                    return
-                }
-
-                self.fingerPrint = self.session.fingerprint(self.session.fingerprintHash)
-                continuation.resume()
-
-                // This might blocks for 10 seconds on servers without SFTP support
-                // early resume to prevent prolonged connection
-                self.session.sftp.connect()
-            }
+        let hostKey = try await queue.run {
+            try self.session.connectAndReadHostKey(host: host, port: port)
+        }
+        guard await hostKeyVerifier.isTrusted(hostKey) else {
+            try await queue.run { self.session.disconnect() }
+            throw SFTPError.HostKeyNotTrusted
+        }
+        try await queue.run {
+            try self.session.logIn(authentication: authentication)
+            self.fingerPrint = hostKey.fingerprint
+        }
+        queue.async {
+            // This might blocks for 10 seconds on servers without SFTP support
+            // Do not wait for it to prevent prolonged connection
+            self.session.sftp.connect()
         }
     }
 
@@ -177,6 +161,7 @@ class SFTPFileSystemProvider: NSObject {
                 username: jumpHost.username,
                 didDisconnect: didDisconnect,
                 onRequestInteractiveKeyboard: self.onRequestInteractiveKeyboard,
+                hostKeyVerifier: self.hostKeyVerifier,
                 onTerminalData: nil
             ),
             let secondaryJumpServerFS = SFTPFileSystemProvider(
@@ -184,6 +169,7 @@ class SFTPFileSystemProvider: NSObject {
                 username: jumpHost.username,
                 didDisconnect: didDisconnect,
                 onRequestInteractiveKeyboard: self.onRequestInteractiveKeyboard,
+                hostKeyVerifier: self.hostKeyVerifier,
                 onTerminalData: nil
             )
         else {
@@ -248,6 +234,46 @@ extension SFTPFileSystemProvider: NMSSHSocketDelegate {
             self.onSocketClosed?(sftpSocket)
         }
     }
+}
+
+struct RemoteItem {
+    let name: String
+    /// `false` for a symbolic link to a folder.
+    let isDirectory: Bool
+}
+
+extension RemoteItem {
+    fileprivate init(_ file: NMSFTPFile) {
+        // NMSSH appends a slash to the names of folders
+        name = file.isDirectory ? String(file.filename.dropLast()) : file.filename
+        isDirectory = file.isDirectory
+    }
+}
+
+/// Deletes a file, or a folder with everything in it. SFTP itself can only delete empty folders.
+/// Symbolic links are deleted, but never followed. Stops at the first item that can't be deleted.
+func removeRemoteItem(
+    atPath path: String, isDirectory: Bool,
+    contentsOfDirectory: (String) -> [RemoteItem]?,
+    removeFile: (String) -> Bool,
+    removeEmptyDirectory: (String) -> Bool
+) -> Bool {
+    guard isDirectory else {
+        return removeFile(path)
+    }
+    guard let items = contentsOfDirectory(path) else {
+        return false
+    }
+    for item in items {
+        // A name that is not valid UTF-8 is reported as an empty one
+        guard !item.name.isEmpty,
+            removeRemoteItem(
+                atPath: path + "/" + item.name, isDirectory: item.isDirectory,
+                contentsOfDirectory: contentsOfDirectory, removeFile: removeFile,
+                removeEmptyDirectory: removeEmptyDirectory)
+        else { return false }
+    }
+    return removeEmptyDirectory(path)
 }
 
 extension SFTPFileSystemProvider: FileSystemProvider {
@@ -344,7 +370,18 @@ extension SFTPFileSystemProvider: FileSystemProvider {
 
     func removeItem(at: URL, completionHandler: @escaping (Error?) -> Void) {
         queue.async {
-            let success = self.session.sftp.removeFile(atPath: at.path)
+            let sftp = self.session.sftp
+            // The list of the parent folder describes a symbolic link instead of what it points to
+            let siblings = sftp.contentsOfDirectory(
+                atPath: at.deletingLastPathComponent().path)
+            let item = siblings?.map(RemoteItem.init).first {
+                $0.name.utf8.elementsEqual(at.lastPathComponent.utf8)
+            }
+            let success = removeRemoteItem(
+                atPath: at.path, isDirectory: item?.isDirectory ?? false,
+                contentsOfDirectory: { sftp.contentsOfDirectory(atPath: $0)?.map(RemoteItem.init) },
+                removeFile: { sftp.removeFile(atPath: $0) },
+                removeEmptyDirectory: { sftp.removeDirectory(atPath: $0) })
             if success {
                 completionHandler(nil)
             } else {

@@ -8,6 +8,66 @@
 import SwiftUI
 import ios_system
 
+/// Finds the end of the output of a command, which arrives in chunks of any length.
+struct CommandOutputReader {
+    /// Written after the output, because the end of file is only reported once all threads of the
+    /// command have closed the pipe.
+    static let endOfTransmission: UInt8 = 4
+
+    private var decoder = UTF8ChunkDecoder()
+
+    /// - Parameter isFinished: Whether the command has finished. The character is part of the output
+    ///   before that.
+    mutating func read(_ chunk: Data, isFinished: Bool) -> (text: String, isAtEnd: Bool) {
+        var output = chunk
+        let end = isFinished ? output.lastIndex(of: Self.endOfTransmission) : nil
+        if let end {
+            output.remove(at: end)
+        }
+        let isAtEnd = chunk.isEmpty || end != nil
+        let text = decoder.decode(output)
+        return (isAtEnd ? text + decoder.finish() : text, isAtEnd)
+    }
+}
+
+/// Receives the output of a command on another thread than the one that runs the command.
+private final class CommandOutput {
+    private let lock = NSLock()
+    private var reader = CommandOutputReader()
+    private var isFinished = false
+    private let reachedEnd = DispatchSemaphore(value: 0)
+    private let onText: (String) -> Void
+
+    init(onText: @escaping (String) -> Void) {
+        self.onText = onText
+    }
+
+    func receive(from handle: FileHandle) {
+        let data = handle.availableData
+        lock.lock()
+        let (text, isAtEnd) = reader.read(data, isFinished: isFinished)
+        lock.unlock()
+        if !text.isEmpty {
+            onText(text)
+        }
+        if isAtEnd {
+            handle.readabilityHandler = nil
+            reachedEnd.signal()
+        }
+    }
+
+    /// Call this before writing `CommandOutputReader.endOfTransmission`.
+    func commandDidFinish() {
+        lock.lock()
+        isFinished = true
+        lock.unlock()
+    }
+
+    func waitForEnd(timeout: DispatchTimeInterval) -> Bool {
+        reachedEnd.wait(timeout: .now() + timeout) == .success
+    }
+}
+
 class Executor {
 
     enum State {
@@ -16,7 +76,13 @@ class Executor {
         case interactive
     }
 
+    /// The identifiers of all terminals start with this one.
+    static let defaultSessionIdentifier = "com.thebaselab.terminal"
+
     private let persistentIdentifier: String
+    /// `ios_system` finds a session by the address of its identifier and may read it at any time, so
+    /// this is never freed.
+    private let sessionIdentifier: UnsafeMutablePointer<CChar>
     private var pid: pid_t? = nil
 
     private var stdin_file: UnsafeMutablePointer<FILE>?
@@ -27,8 +93,6 @@ class Executor {
     private var receivedStderr: ((_ data: Data) -> Void)
     private var requestInput: ((_ prompt: String) -> Void)
     private var lastCommand: String? = nil
-    private var stdout_active = false
-    private let END_OF_TRANSMISSION = "\u{04}"
 
     var currentWorkingDirectory: URL
     var state: State = .idle
@@ -36,30 +100,37 @@ class Executor {
 
     func setNewWorkingDirectory(url: URL) {
         currentWorkingDirectory = url
-        prompt = "\(url.lastPathComponent) $ "
+        prompt = Self.prompt(for: url)
+    }
+
+    private static func prompt(for directory: URL) -> String {
+        "\(directory.lastPathComponent) $ "
+    }
+
+    /// Commands of all sessions share the working directory of the process. This changes it to the one
+    /// of this session, if another session was active.
+    private func activateSession() {
+        // A new session copies the working directory, which crashes if that folder was deleted
+        if FileManager.default.currentDirectoryPath.isEmpty {
+            FileManager.default.changeCurrentDirectoryPath(NSHomeDirectory())
+        }
+        ios_switchSession(sessionIdentifier)
     }
 
     init(
         root: URL,
-        sessionIdentifier: String = "com.thebaselab.terminal",
+        sessionIdentifier: String = Executor.defaultSessionIdentifier,
         onStdout: @escaping ((_ data: Data) -> Void),
         onStderr: @escaping ((_ data: Data) -> Void),
         onRequestInput: @escaping ((_ prompt: String) -> Void)
     ) {
         persistentIdentifier = sessionIdentifier
+        self.sessionIdentifier = strdup(sessionIdentifier)
         currentWorkingDirectory = root
-        prompt = "\(root.lastPathComponent) $ "
+        prompt = Self.prompt(for: root)
         receivedStdout = onStdout
         receivedStderr = onStderr
         requestInput = onRequestInput
-
-        NotificationCenter.default.addObserver(
-            self, selector: #selector(onNodeStdout), name: Notification.Name("node.stdout"),
-            object: nil)
-    }
-
-    deinit {
-        NotificationCenter.default.removeObserver(self)
     }
 
     func evaluateCommands(_ cmds: [String]) {
@@ -76,8 +147,7 @@ class Executor {
                     }
                 } else {
                     DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
-                        self.prompt =
-                            "\(FileManager().currentDirectoryPath.split(separator: "/").last?.removingPercentEncoding ?? "") $ "
+                        self.prompt = Self.prompt(for: self.currentWorkingDirectory)
                         self.requestInput(self.prompt)
                     }
                 }
@@ -89,16 +159,16 @@ class Executor {
     }
 
     func kill() {
-        if javascriptRunning {
+        if isWasmRunning(inSession: persistentIdentifier) {
             cancelWasmExecution()
             return
         }
-        ios_switchSession(persistentIdentifier.toCString())
+        activateSession()
         ios_kill()
     }
 
     func setWindowSize(cols: Int, rows: Int) {
-        ios_setWindowSize(Int32(cols), Int32(rows), persistentIdentifier.toCString())
+        ios_setWindowSize(Int32(cols), Int32(rows), sessionIdentifier)
     }
 
     func sendInput(input: String) {
@@ -107,11 +177,11 @@ class Executor {
         }
 
         // For wasm
-        if state == .running {
+        if state == .running, isWasmRunning(inSession: persistentIdentifier) {
             stdinString += input + "\n"
         }
 
-        ios_switchSession(persistentIdentifier.toCString())
+        activateSession()
 
         stdin_file_input?.write(data)
 
@@ -123,49 +193,18 @@ class Executor {
 
     }
 
-    private func _onStdout(data: Data) {
-        let str = String(decoding: data, as: UTF8.self)
-
-        if str.contains(END_OF_TRANSMISSION) {
-            stdout_active = false
-            return
-        }
-
+    private func showOutput(_ text: String) {
         DispatchQueue.main.async {
-            if self.state == .running {
-                // Interactive Commands /with control characters
-                if str.contains("\u{8}") || str.contains("\u{13}") || str.contains("\r") {
-                    self.receivedStdout(data)
-                    return
-                }
-                self.requestInput(str)
-                if let prom = str.components(separatedBy: "\n").last {
-                    self.prompt = prom
-                }
-            } else {
-                self.receivedStdout(data)
+            // Interactive commands use control characters
+            guard self.state == .running,
+                !text.contains("\u{8}"), !text.contains("\u{13}"), !text.contains("\r")
+            else {
+                self.receivedStdout(Data(text.utf8))
+                return
             }
-        }
-    }
-
-    private func onStdout(_ stdout: FileHandle) {
-        if !stdout_active { return }
-        let data = stdout.availableData
-        _onStdout(data: data)
-    }
-
-    // Called when the stderr file handle is written to
-    private func onStderr(_ stderr: FileHandle) {
-        let data = stderr.availableData
-        DispatchQueue.main.async {
-            if self.state == .running {
-                let str = String(decoding: data, as: UTF8.self)
-                self.requestInput(str)
-                if let prom = str.components(separatedBy: "\n").last {
-                    self.prompt = prom
-                }
-            } else {
-                self.receivedStdout(data)
+            self.requestInput(text)
+            if let lastLine = text.components(separatedBy: "\n").last {
+                self.prompt = lastLine
             }
         }
     }
@@ -192,9 +231,8 @@ class Executor {
             stdout_pipe = Pipe()
             stdout_file = fdopen(stdout_pipe.fileHandleForWriting.fileDescriptor, "w")
         }
-        stdout_pipe.fileHandleForReading.readabilityHandler = self.onStdout
-
-        stdout_active = true
+        let output = CommandOutput(onText: self.showOutput)
+        stdout_pipe.fileHandleForReading.readabilityHandler = output.receive
 
         let queue = DispatchQueue(label: "\(command)", qos: .utility)
 
@@ -208,32 +246,38 @@ class Executor {
             self.lastCommand = command
             Thread.current.name = command
 
-            ios_switchSession(self.persistentIdentifier.toCString())
+            waitForCSDK()
+
+            self.activateSession()
             ios_setDirectoryURL(self.currentWorkingDirectory)
-            ios_setContext(UnsafeMutableRawPointer(mutating: self.persistentIdentifier.toCString()))
+            ios_setContext(self.sessionIdentifier)
             ios_setStreams(self.stdin_file, self.stdout_file, self.stdout_file)
 
             let code = self.run(command: command)
 
-            close(stdin_pipe.fileHandleForReading.fileDescriptor)
+            try? stdin_pipe.fileHandleForReading.close()
             self.stdin_file_input = nil
 
-            // Send info to the stdout handler that the command has finished:
-            let writeOpen = fcntl(stdout_pipe.fileHandleForWriting.fileDescriptor, F_GETFD)
-            if writeOpen >= 0 {
-                // Pipe is still open, send information to close it, once all output has been processed.
-                stdout_pipe.fileHandleForWriting.write(self.END_OF_TRANSMISSION.data(using: .utf8)!)
-                while self.stdout_active {
+            // Wait until all output has been read
+            output.commandDidFinish()
+            if fcntl(stdout_pipe.fileHandleForWriting.fileDescriptor, F_GETFD) >= 0 {
+                stdout_pipe.fileHandleForWriting.write(
+                    Data([CommandOutputReader.endOfTransmission]))
+                while !output.waitForEnd(timeout: .milliseconds(10)) {
                     fflush(thread_stdout)
                 }
+            } else {
+                // The command closed the pipe
+                _ = output.waitForEnd(timeout: .seconds(1))
             }
-
-            close(stdout_pipe.fileHandleForReading.fileDescriptor)
+            stdout_pipe.fileHandleForReading.readabilityHandler = nil
+            try? stdout_pipe.fileHandleForReading.close()
 
             DispatchQueue.main.async {
                 self.state = .idle
             }
 
+            self.activateSession()
             var url = URL(fileURLWithPath: FileManager().currentDirectoryPath)
 
             // Sometimes pip would change the working directory to an inaccesible location,
@@ -247,8 +291,7 @@ class Executor {
             ios_setMiniRootURL(url)
 
             DispatchQueue.main.async {
-                self.prompt =
-                    "\(FileManager().currentDirectoryPath.split(separator: "/").last?.removingPercentEncoding ?? "") $ "
+                self.prompt = Self.prompt(for: url)
                 self.currentWorkingDirectory = url
             }
 
@@ -275,15 +318,6 @@ class Executor {
         fflush(thread_stderr)
 
         return returnCode
-    }
-
-    @objc private func onNodeStdout(_ notification: Notification) {
-        guard let content = notification.userInfo?["content"] as? String else {
-            return
-        }
-        if let data = content.data(using: .utf8) {
-            _onStdout(data: data)
-        }
     }
 }
 

@@ -7,7 +7,7 @@
 */
 
 "Welcome Message" =
-"# Code App
+"# Shibui IDE
 ##### **v1.12.5 (2026 年 11 月)**
 #### 开始
 [新文件](https://thebaselab.com/code/newfile)
@@ -525,12 +525,10 @@
 "settings.editor.vim.enabled" = "启用 Vim";
 "settings.explorer.confirm_before_delete" = "删除前确认";
 "settings.explorer.show_hidden_files" = "显示隐藏文件";
-"settings.runestone.editor" = "Runestone编辑器";
-"settings.runestone.editor.notes" = "Runestone是一款具有本地文本选择支持的编辑器。在此模式下，某些功能无法使用。";
 "settings.terminal.font" = "字体";
 "settings.language_service" = "语言服务";
 "settings.language_service.enable" = "启用语言服务";
-"settings.language_service.notes" = "语言服务提供自动完成、静态代码分析等语言功能。此功能目前适用于 Python 和 Java。";
+"settings.language_service.notes" = "语言服务提供自动完成、静态代码分析等语言功能。此功能目前适用于 Python。";
 "settings.about.change_app_language" = "更改应用程序语言";
 
 "panels.no_panel_selected" = "没有选中的面板";
@@ -570,6 +568,16 @@
 "errors.sftp.auth_failure" = "身份验证失败";
 "errors.sftp.failed_to_perform_operation" = "无法执行操作";
 "errors.sftp.unable_to_start_shell" = "无法启动 shell";
+"errors.sftp.host_key_not_trusted" = "未信任该服务器，因此未发送密码";
+"errors.keychain.unable_to_erase" = "无法清除已保存的密码和密钥";
+"file.confirm_save_all" = "是否保存对这些文件的更改？";
+"remote.host_key.unknown %@" = "是否信任 %@？";
+"remote.host_key.unknown.message %@" = "您是首次连接到此服务器。其密钥指纹为 %@。如不确定，请与服务器上的指纹进行比对。";
+"remote.host_key.changed %@" = "%@ 的密钥已更改";
+"remote.host_key.changed.message %@" = "可能有人在冒充此服务器。仅当您确定其密钥已更改时才继续。新指纹：%@";
+"remote.host_key.trust_and_connect" = "信任并连接";
+"remote.connection_lost" = "与服务器的连接已断开";
+"remote.connection_lost.files_recovered" = "与服务器的连接已断开。未保存的文件已存放在 Recovered Files 文件夹中。";
 
 "file.copy" = "复制到..";
 "file.download" = "下载到..";
@@ -581,8 +589,6 @@
 "file.upload" = "上传";
 
 "actions.new_window" = "新窗口";
-"actions.switch_to_monaco_editor" = "切换到 Monaco 编辑器";
-"actions.switch_to_runestone_editor" = "切换到 Runestone 编辑器";
 
 "remote.connecting" = "正在连接到主机";
 "remote.connected" = "连接成功";
@@ -660,12 +666,6 @@
 "source_control.message_command_enter_to_commit" = "提交备注 (⌘ + Enter 以提交)";
 
 "panel.problems.no_problems_detected" = "工作区中未检测到问题。";
-"panel.execution.press_play_to_execute_code" = "按下播放按钮执行代码。程序输入需要在执行前填写。";
-"panel.execution.program_input" = "程序输入..";
-"panel.execution.input" = "输入";
-"panel.execution.output" = "输出";
-"panel.execution.split_view" = "分屏";
-"panel.execution.title" = "执行";
 
 "local.execution.title" = "本地执行";
 
@@ -689,3 +689,5 @@
 "terminal.tab.kill_confirmation.cancel" = "取消";
 "terminal.tab.kill_confirmation.kill" = "关闭";
 "terminal.tab.kill_confirmation.message" = "此终端有正在运行的进程。您确定要关闭它吗?";
+
+"Based on Code App by thebaselab" = "基于 thebaselab 的 Code App";

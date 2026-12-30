@@ -176,7 +176,7 @@ struct SourceControlContainer: View {
             App.notificationManager.postActionNotification(
                 title: "source_control.clone_succeeded", level: .success,
                 primary: {
-                    App.loadFolder(url: dirURL)
+                    App.confirmAndLoadFolder(url: dirURL)
                 }, primaryTitle: "common.open_folder", source: repo)
         } catch {
             progress.cancel()

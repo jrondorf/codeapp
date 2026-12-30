@@ -76,6 +76,57 @@ class AlertManager: ObservableObject {
         self.message = message
         isShowingAlert = true
     }
+
+    /// Shows an alert and waits for the answer.
+    ///
+    /// - Parameters:
+    ///   - defaultAnswer: Used if another alert takes the place of this one.
+    ///   - buttons: Each button has to pass on its answer.
+    @MainActor
+    func ask<Answer, Buttons: View>(
+        title: LocalizedStringKey, message: LocalizedStringKey? = nil, defaultAnswer: Answer,
+        @ViewBuilder buttons: (@escaping (Answer) -> Void) -> Buttons
+    ) async -> Answer {
+        await waitForOtherPresentations()
+        return await withCheckedContinuation { continuation in
+            let reply = AlertReply(continuation: continuation, defaultAnswer: defaultAnswer)
+            showAlert(
+                title: title, message: message, content: AnyView(buttons { reply.send($0) }))
+        }
+    }
+
+    /// SwiftUI drops an alert that is presented while a sheet or another alert is still closing.
+    @MainActor
+    private func waitForOtherPresentations() async {
+        for _ in 0..<20 {
+            let isPresenting = UIApplication.shared.connectedScenes
+                .compactMap { $0 as? UIWindowScene }
+                .flatMap(\.windows)
+                .contains { $0.rootViewController?.presentedViewController != nil }
+            guard isPresenting || isShowingAlert else { return }
+            try? await Task.sleep(for: .milliseconds(100))
+        }
+    }
+}
+
+/// Makes sure that whoever waits for an alert gets exactly one answer.
+private class AlertReply<Answer> {
+    private var continuation: CheckedContinuation<Answer, Never>?
+    private let defaultAnswer: Answer
+
+    init(continuation: CheckedContinuation<Answer, Never>, defaultAnswer: Answer) {
+        self.continuation = continuation
+        self.defaultAnswer = defaultAnswer
+    }
+
+    deinit {
+        send(defaultAnswer)
+    }
+
+    func send(_ answer: Answer) {
+        continuation?.resume(returning: answer)
+        continuation = nil
+    }
 }
 
 class AuthenticationRequestManager: ObservableObject {
@@ -218,7 +269,6 @@ class MainApp: ObservableObject {
     @AppStorage("editorLightTheme") var selectedLightTheme: String = "Light+"
     @AppStorage("editorDarkTheme") var selectedTheme: String = "Dark+"
     @AppStorage("stateRestorationEnabled") var stateRestorationEnabled = true
-    @AppStorage("runeStoneEditorEnabled") var runeStoneEditorEnabled: Bool = false
     @AppStorage("languageServiceEnabled") var languageServiceEnabled: Bool = true
 
     init() {
@@ -269,11 +319,9 @@ class MainApp: ObservableObject {
                 )
             }
         }
-        workSpaceStorage.onRemoteDisconnect { [weak self] in
-            guard let self = self else { return }
+        workSpaceStorage.onRemoteDisconnect { [weak self] isUnexpected in
             Task { @MainActor in
-                let documentDir = getRootDirectory()
-                self.loadFolder(url: documentDir)
+                self?.returnToLocalFiles(isUnexpected: isUnexpected)
             }
         }
         loadRepository(url: rootDir)
@@ -311,15 +359,9 @@ class MainApp: ObservableObject {
 
     func setUpEditorInstance() {
         stateManager.isMonacoEditorInitialized = false
-        if runeStoneEditorEnabled {
-            monacoInstance = RunestoneImplementation(
-                options: editorOptions.value,
-                theme: EditorTheme(dark: ThemeManager.darkTheme, light: ThemeManager.lightTheme))
-        } else {
-            monacoInstance = MonacoImplementation(
-                options: editorOptions.value,
-                theme: EditorTheme(dark: ThemeManager.darkTheme, light: ThemeManager.lightTheme))
-        }
+        monacoInstance = MonacoImplementation(
+            options: editorOptions.value,
+            theme: EditorTheme(dark: ThemeManager.darkTheme, light: ThemeManager.lightTheme))
         monacoInstance.delegate = self
         for textEditor in textEditors {
             textEditor.view = AnyView(EditorImplementationView(implementation: monacoInstance))
@@ -331,7 +373,7 @@ class MainApp: ObservableObject {
             terminal.openEditor = { [weak self] url in
                 if url.isDirectory {
                     DispatchQueue.main.async {
-                        self?.loadFolder(url: url)
+                        self?.confirmAndLoadFolder(url: url)
                     }
                 } else {
                     self?.openFile(url: url)
@@ -375,8 +417,7 @@ class MainApp: ObservableObject {
         guard let currentDirectoryURL = workSpaceStorage.currentDirectory._url else {
             return
         }
-        guard !runeStoneEditorEnabled && currentDirectoryURL.isFileURL && languageServiceEnabled
-        else {
+        guard currentDirectoryURL.isFileURL && languageServiceEnabled else {
             monacoInstance.disconnectLanguageService()
             return
         }
@@ -507,7 +548,7 @@ class MainApp: ObservableObject {
                         self.stateManager.showsNewFileSheet.toggle()
                     },
                     onSelectFolderAsWorkspaceStorage: { url in
-                        self.loadFolder(url: url)
+                        self.confirmAndLoadFolder(url: url)
                     },
                     onSelectFolder: {
                         self.stateManager.showsDirectoryPicker.toggle()
@@ -541,22 +582,44 @@ class MainApp: ObservableObject {
     }
 
     func renameFile(url: URL, name: String) async throws {
-        let newURL = url.deletingLastPathComponent().appendingPathComponent(name)
-        do {
-            try await workSpaceStorage.moveItem(at: url, to: newURL)
-        } catch let error {
-            throw error
-        }
-        let editorsToRename = textEditors.filter {
-            [url.absoluteString, url.absoluteURL.absoluteString]
-                .contains($0.url.absoluteString)
-        }
-        for editor in editorsToRename {
+        try await moveItem(
+            at: url, to: url.deletingLastPathComponent().appendingPathComponent(name))
+    }
+
+    /// Moves a file or folder, and the editors of the files in it.
+    func moveItem(at source: URL, to destination: URL) async throws {
+        try await workSpaceStorage.moveItem(at: source, to: destination)
+        await updateEditors(afterMoving: source, to: destination)
+    }
+
+    @MainActor
+    private func updateEditors(afterMoving source: URL, to destination: URL) async {
+        for editor in editorsWithURL {
+            guard let newURL = editor.url(afterMoving: source, to: destination) else { continue }
+            guard let textEditor = editor as? TextEditorInstance else {
+                // The title can contain more than the name of the file
+                let title = editor.title.replacingOccurrences(
+                    of: editor.url.lastPathComponent, with: newURL.lastPathComponent)
+                editor.url = newURL
+                editor.title = title
+                continue
+            }
             await monacoInstance.renameModel(
-                oldURL: editor.url.absoluteString, updatedURL: url.absoluteString)
-            editor.url = newURL
-            editor.isDeleted = false
+                oldURL: textEditor.url.absoluteString, updatedURL: newURL.absoluteString)
+            textEditor.url = newURL
+            textEditor.isDeleted = false
+            // The versions of the renamed model start from 1 again
+            let isSaved = textEditor.isSaved
+            textEditor.currentVersionId = 1
+            textEditor.lastSavedVersionId = isSaved ? 1 : 0
         }
+
+        guard let activeEditor = activeEditor as? EditorInstanceWithURL,
+            activeEditor.url(afterMoving: destination, to: source) != nil
+        else { return }
+        workSpaceStorage.cellState.highlightedCells = [activeEditor.url.absoluteString]
+        // Monaco shows nothing after its current model was renamed
+        await updateActiveEditor()
     }
 
     @MainActor
@@ -581,7 +644,7 @@ class MainApp: ObservableObject {
         func move() {
             Task {
                 do {
-                    try await workSpaceStorage.moveItem(at: fromUrl, to: toUrl)
+                    try await moveItem(at: fromUrl, to: toUrl)
                 } catch {
                     notificationManager.showErrorMessage(error.localizedDescription)
                 }
@@ -731,7 +794,11 @@ class MainApp: ObservableObject {
             }
         }
 
-        guard let data = editor.content.data(using: editor.encoding)
+        // The user can continue to type while the file is being written
+        let (content, versionId) = await MainActor.run {
+            (editor.content, editor.currentVersionId)
+        }
+        guard let data = content.data(using: editor.encoding)
         else {
             throw AppError.encodingFailed
         }
@@ -742,13 +809,13 @@ class MainApp: ObservableObject {
             }
 
             try await workSpaceStorage.write(
-                at: editor.url, content: data, atomically: false, overwrite: true)
+                at: editor.url, content: data, atomically: editor.url.isFileURL, overwrite: true)
 
             let updatedAttributes = try? await workSpaceStorage.attributesOfItem(at: editor.url)
             let updatedModificationDate = updatedAttributes?[.modificationDate] as? Date
             await MainActor.run {
                 editor.lastSavedDate = updatedModificationDate
-                editor.lastSavedVersionId = editor.currentVersionId
+                editor.lastSavedVersionId = versionId
                 editor.isDeleted = false
                 editor.isSaving = false
             }
@@ -795,7 +862,7 @@ class MainApp: ObservableObject {
                     }
                 },
                 secondaryTitle: "common.overwrite",
-                source: "Code App")
+                source: "Shibui IDE")
         } catch {
             self.notificationManager.showErrorMessage(error.localizedDescription)
         }
@@ -807,47 +874,6 @@ class MainApp: ObservableObject {
             return
         }
         loadFolder(url: url, resetEditorsAndTerminals: false)
-    }
-
-    private func groupStatusEntries(entries: [StatusEntry]) -> (
-        [(URL, Diff.Status)], [(URL, Diff.Status)]
-    ) {
-        var indexedGroup = [(URL, Diff.Status)]()
-        var workingGroup = [(URL, Diff.Status)]()
-
-        let workingURL = workSpaceStorage.currentDirectory._url!
-
-        for i in entries {
-            let status = i.status
-
-            let headToIndexURL: URL? = {
-                guard let path = i.headToIndex?.newFile?.path else {
-                    return nil
-                }
-                return workingURL.appendingPathComponent(path)
-            }()
-            let indexToWorkURL: URL? = {
-                guard let path = i.indexToWorkDir?.newFile?.path else {
-                    return nil
-                }
-                return workingURL.appendingPathComponent(path)
-            }()
-
-            status.allIncludedCases.forEach { includedCase in
-                if [
-                    .indexDeleted, .indexRenamed, .indexModified, .indexDeleted,
-                    .indexTypeChange, .indexNew,
-                ].contains(includedCase) {
-                    indexedGroup.append((headToIndexURL!, includedCase))
-                } else if [
-                    .workTreeNew, .workTreeDeleted, .workTreeRenamed, .workTreeModified,
-                    .workTreeUnreadable, .workTreeTypeChange, .conflicted,
-                ].contains(includedCase) {
-                    workingGroup.append((indexToWorkURL!, includedCase))
-                }
-            }
-        }
-        return (indexedGroup, workingGroup)
     }
 
     func updateGitRepositoryStatus() {
@@ -872,7 +898,9 @@ class MainApp: ObservableObject {
             }
         }
 
-        guard let gitServiceProvider = workSpaceStorage.gitServiceProvider else {
+        guard let gitServiceProvider = workSpaceStorage.gitServiceProvider,
+            let workingURL = workSpaceStorage.currentDirectory._url
+        else {
             clearUIState()
             onFinish()
             return
@@ -884,10 +912,8 @@ class MainApp: ObservableObject {
             }
             do {
                 let entries = try await gitServiceProvider.status()
-                let (indexed, worktree) = groupStatusEntries(entries: entries)
-
-                let indexedDictionary = Dictionary(uniqueKeysWithValues: indexed)
-                let workingDictionary = Dictionary(uniqueKeysWithValues: worktree)
+                let (indexedDictionary, workingDictionary) = groupStatusEntries(
+                    entries, workingURL: workingURL)
 
                 await MainActor.run {
                     self.indexedResources = indexedDictionary
@@ -976,8 +1002,14 @@ class MainApp: ObservableObject {
     }
 
     /// Set the specified url as the root directory of the working space. The url can either be a local path or a remote path like sftp://xxxxx
+    ///
+    /// Closes all editors without asking, see `confirmAndLoadFolder`.
     @MainActor
     func loadFolder(url: URL, resetEditorsAndTerminals: Bool = true) {
+        if url.isFileURL {
+            workSpaceStorage.closeRemoteConnection()
+            terminalManager.detachRemoteTerminal()
+        }
         if resetEditorsAndTerminals {
             self.closeAllEditors()
             self.terminalManager.resetAndSetNewRootDirectory(url: url)
@@ -990,9 +1022,6 @@ class MainApp: ObservableObject {
         if url.isFileURL {
             // Local urls
             ios_setDirectoryURL(url)
-            if workSpaceStorage.remoteConnected {
-                workSpaceStorage.disconnect()
-            }
             saveLocalURLToRecentFolders(url: url)
         }
 
@@ -1057,6 +1086,95 @@ class MainApp: ObservableObject {
         activeEditor = editor
 
         return editor
+    }
+
+    /// Asks what to do with unsaved text, and saves it if the user wants that.
+    ///
+    /// - Returns: Whether all editors can be closed.
+    @MainActor
+    func confirmClosingAllEditors() async -> Bool {
+        enum Answer {
+            case save, discard, cancel
+        }
+
+        let unsavedEditors = textEditors.filter { !$0.isSaved }
+        guard !unsavedEditors.isEmpty else { return true }
+
+        let names = unsavedEditors.map(\.title).joined(separator: "\n")
+        let answer = await alertManager.ask(
+            title: "file.confirm_save_all", message: "\(names)", defaultAnswer: Answer.cancel
+        ) { reply in
+            Button("common.save") { reply(.save) }
+            Button("common.dont_save", role: .destructive) { reply(.discard) }
+            Button("common.cancel", role: .cancel) { reply(.cancel) }
+        }
+
+        switch answer {
+        case .save:
+            for editor in unsavedEditors {
+                do {
+                    try await saveTextEditor(editor: editor)
+                } catch {
+                    notificationManager.showErrorMessage(
+                        "%@: %@", editor.title, error.localizedDescription)
+                    return false
+                }
+            }
+            return true
+        case .discard:
+            return true
+        case .cancel:
+            return false
+        }
+    }
+
+    /// Asks about unsaved text before it closes all editors.
+    @MainActor
+    func confirmAndCloseAllEditors() {
+        Task {
+            guard await confirmClosingAllEditors() else { return }
+            closeAllEditors()
+        }
+    }
+
+    /// Asks about unsaved text before it opens the folder, which closes all editors.
+    @MainActor
+    func confirmAndLoadFolder(url: URL, onLoad: @escaping @MainActor () -> Void = {}) {
+        Task {
+            guard await confirmClosingAllEditors() else { return }
+            loadFolder(url: url)
+            onLoad()
+        }
+    }
+
+    @MainActor
+    private func returnToLocalFiles(isUnexpected: Bool) {
+        let rootDirectory = getRootDirectory()
+        guard isUnexpected else {
+            loadFolder(url: rootDirectory)
+            return
+        }
+
+        let unsavedEditors = textEditors.filter { !$0.isSaved }
+        do {
+            let recoveredFiles = try writeRecoveredFiles(of: unsavedEditors, to: rootDirectory)
+            loadFolder(url: rootDirectory)
+            guard !recoveredFiles.isEmpty else {
+                notificationManager.showWarningMessage("remote.connection_lost")
+                return
+            }
+            notificationManager.showWarningMessage("remote.connection_lost.files_recovered")
+            Task {
+                for file in recoveredFiles {
+                    _ = try? await openFile(url: file, alwaysInNewTab: true)
+                }
+            }
+        } catch {
+            // The text only exists in the editors
+            loadFolder(url: rootDirectory, resetEditorsAndTerminals: false)
+            notificationManager.showWarningMessage("remote.connection_lost")
+            notificationManager.showErrorMessage(error.localizedDescription)
+        }
     }
 
     @MainActor
@@ -1282,9 +1400,15 @@ extension MainApp: EditorImplementationDelegate {
     func editorImplementation(
         contentDidChangeForModelURL url: String, content: String, versionID: Int
     ) {
-        // TODO: This can be made more robust
-        activeTextEditor?.currentVersionId = versionID
-        activeTextEditor?.content = content
+        // The active editor may have changed since the text did. A file and its comparison have the same URL.
+        let candidates = [activeTextEditor].compactMap { $0 } + textEditors
+        guard let editor = candidates.first(where: { $0.matches(monacoURI: url) }) else {
+            // Happens when an editor is closed without saving
+            logger.info("Ignored a change of a file that is not open")
+            return
+        }
+        editor.currentVersionId = versionID
+        editor.content = content
     }
 
     func editorImplementation(cursorPositionDidChange line: Int, column: Int) {

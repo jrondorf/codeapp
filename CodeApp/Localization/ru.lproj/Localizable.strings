@@ -7,7 +7,7 @@
 */
 
 "Welcome Message" =
-"# Code App
+"# Shibui IDE
 ##### **v1.12.5 (Ноябрь 2026)**
 #### Начало
 [Новый файл](https://thebaselab.com/code/newfile)
@@ -351,8 +351,6 @@
 "
 ### Лицензии
 ---
-#### Runestone
- - [Runestone](https://github.com/simonbs/Runestone) имеет лицензию [MIT License](https://github.com/simonbs/Runestone/blob/main/LICENSE).
 #### monokai-slate-vscode
  - [monokai-slate-vscode] имеет лицензию [MIT License](https://github.com/hamxiaoz/monokai-slate-vscode/blob/master/LICENSE).
 #### gruvbox-material-vscode
@@ -369,8 +367,6 @@
  - [highlight.js](https://github.com/highlightjs/highlight.js) имеет лицензию [BSD-3-Clause License](https://github.com/highlightjs/highlight.js/blob/master/LICENSE).
 #### ios_system
  - [ios_system](https://github.com/holzschu/ios_system) имеет лицензию [BSD-3-Clause license](https://github.com/holzschu/ios_system/blob/master/LICENSE).
-#### judge0
- - [judge0](https://github.com/judge0/judge0) имеет лицензию [GNU General Public License v3.0](https://github.com/judge0/judge0/blob/master/LICENSE).
 #### libssh2
  - [libssh2](https://github.com/libssh2/libssh2) имеет лицензию [BSD-3-Clause License](https://github.com/swisspol/GCDWebServer/blob/master/LICENSE).
 #### MarkdownView
@@ -380,8 +376,6 @@
 #### Различные Linux-команды
  - `egrep, fgrep, grep, gzip, gunzip, cat, chflag, compress, cp, date, echo, env, link, ln, printenv, pwd, ed, sed, tar, uncompress, uptime, chgrp, chksum, chmod, chown, df, du, groups, id, ls, mkdir, mv, readlink, rm, rmdir, stat, sum, touch, tr, uname, wc, whoami`
 имеют лицензию [BSD-3-Clause License](https://en.wikipedia.org/wiki/BSD_licenses).
-#### ZIPFoundation
- - [ZIPFoundation](https://github.com/weichsel/ZIPFoundation) имеет лицензию [MIT License](https://github.com/weichsel/ZIPFoundation/blob/development/LICENSE).
 ---
 > Этот проект был бы невозможен без вышеупомянутых проектов с открытым исходным кодом.
 > Счастливого кодинга из Гонконга 🇭🇰
@@ -570,12 +564,10 @@
 "settings.editor.vim.enabled" = "Режим Vim";
 "settings.explorer.confirm_before_delete" = "Подтверждать перед удалением";
 "settings.explorer.show_hidden_files" = "Показывать скрытые файлы";
-"settings.runestone.editor" = "Редактор Runestone";
-"settings.runestone.editor.notes" = "Runestone - это редактор с поддержкой нативного выделения текста. Некоторые функции недоступны в этом режиме.";
 "settings.terminal.font" = "Шрифт";
 "settings.language_service" = "Языковой сервис";
 "settings.language_service.enable" = "Включить языковой сервис";
-"settings.language_service.notes" = "Языковой сервис обеспечивает автодополнение, статический анализ кода и другие языковые функции. Эта функция в настоящее время доступна для Python и Java.";
+"settings.language_service.notes" = "Языковой сервис обеспечивает автодополнение, статический анализ кода и другие языковые функции. Эта функция в настоящее время доступна для Python.";
 "settings.about.change_app_language" = "Изменить язык приложения";
 
 "panels.no_panel_selected" = "Панель не выбрана";
@@ -615,6 +607,16 @@
 "errors.sftp.auth_failure" = "Ошибка авторизации";
 "errors.sftp.failed_to_perform_operation" = "Не удалось выполнить операцию";
 "errors.sftp.unable_to_start_shell" = "Не удалось запустить оболочку";
+"errors.sftp.host_key_not_trusted" = "Сервер не был признан доверенным, поэтому пароль не отправлен";
+"errors.keychain.unable_to_erase" = "Не удалось удалить сохранённые пароли и ключи";
+"file.confirm_save_all" = "Сохранить изменения в этих файлах?";
+"remote.host_key.unknown %@" = "Доверять %@?";
+"remote.host_key.unknown.message %@" = "Вы впервые подключаетесь к этому серверу. Отпечаток его ключа: %@. Если вы не уверены, сравните его с отпечатком на сервере.";
+"remote.host_key.changed %@" = "Ключ %@ изменился";
+"remote.host_key.changed.message %@" = "Кто-то может выдавать себя за этот сервер. Продолжайте, только если знаете, что ключ был изменён. Новый отпечаток: %@";
+"remote.host_key.trust_and_connect" = "Доверять и подключиться";
+"remote.connection_lost" = "Соединение с сервером потеряно";
+"remote.connection_lost.files_recovered" = "Соединение с сервером потеряно. Несохранённые файлы помещены в папку Recovered Files.";
 
 "file.copy" = "Скопировать в..";
 "file.download" = "Загрузить в..";
@@ -626,8 +628,6 @@
 "file.upload" = "Выгрузить";
 
 "actions.new_window" = "Новое окно";
-"actions.switch_to_monaco_editor" = "Переключить на Monaco Editor";
-"actions.switch_to_runestone_editor" = "Переключить на Runestone Editor";
 
 "remote.connecting" = "Подключение к хосту";
 "remote.connected" = "Успешно подключен";
@@ -705,12 +705,6 @@
 "source_control.message_command_enter_to_commit" = "Сообщение (⌘Enter для фиксации)";
 
 "panel.problems.no_problems_detected" = "В рабочей области не обнаружено проблем.";
-"panel.execution.press_play_to_execute_code" = "Нажмите кнопку запуска для выполнения кода. Перед выполнением необходимо заполнить входные данные.";
-"panel.execution.program_input" = "Ввод программы..";
-"panel.execution.input" = "Ввод";
-"panel.execution.output" = "Вывод";
-"panel.execution.split_view" = "Ввод и вывод";
-"panel.execution.title" = "Выполнение";
 
 "local.execution.title" = "Локальное выполнение";
 
@@ -734,3 +728,5 @@
 "terminal.tab.kill_confirmation.cancel" = "Отмена";
 "terminal.tab.kill_confirmation.kill" = "Закрыть";
 "terminal.tab.kill_confirmation.message" = "Этот терминал имеет запущенный процесс. Вы уверены, что хотите его закрыть?";
+
+"Based on Code App by thebaselab" = "На основе Code App от thebaselab";

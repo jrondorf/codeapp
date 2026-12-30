@@ -1591,6 +1591,7 @@ public final class Repository {
 
 		// Do this because GIT_STATUS_OPTIONS_INIT is unavailable in swift
 		let pointer = UnsafeMutablePointer<git_status_options>.allocate(capacity: 1)
+		defer { pointer.deallocate() }
 		let optionsResult = git_status_init_options(pointer, UInt32(GIT_STATUS_OPTIONS_VERSION))
 		guard optionsResult == GIT_OK.rawValue else {
 			return .failure(NSError(gitError: optionsResult, pointOfFailure: "git_status_init_options"))
@@ -1609,9 +1610,9 @@ public final class Repository {
 		let count = git_status_list_entrycount(unwrapStatusResult)
 
 		for i in 0..<count {
-			let s = git_status_byindex(unwrapStatusResult, i)
-			let statusEntry = StatusEntry(from: s!.pointee)
-			returnArray.append(statusEntry)
+			if let entry = git_status_byindex(unwrapStatusResult, i) {
+				returnArray.append(StatusEntry(from: entry.pointee))
+			}
 		}
 
 		return .success(returnArray)

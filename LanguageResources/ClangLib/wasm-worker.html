@@ -33,13 +33,18 @@
             }
         };
 
+        // Stops the program that is running, if any. Called by cancelWasmExecution in wasm.swift.
+        var cancelWebAssembly = () => {};
+
         async function executeWebAssembly(bufferString, args, cwd, tty, env) {
             const worker = new Worker("worker.js");
             worker.onmessage = messageHandler;
             const sab = new SharedArrayBuffer(Int32Array.BYTES_PER_ELEMENT * 8192);
             const int32 = new Int32Array(sab);
             worker.postMessage([bufferString, args, cwd, tty, env, sab]);
-            await Atomics.waitAsync(int32, 0, 0, 120000).value;
+            const cancelled = new Promise((resolve) => { cancelWebAssembly = resolve; });
+            await Promise.race([Atomics.waitAsync(int32, 0, 0, 120000).value, cancelled]);
+            cancelWebAssembly = () => {};
             worker.terminate();
             return int32[0];
         }

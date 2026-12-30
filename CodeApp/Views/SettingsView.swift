@@ -25,7 +25,6 @@ struct SettingsView: View {
         value: EditorOptions())
     @AppStorage("terminalOptions") var terminalOptions: CodableWrapper<TerminalOptions> = .init(
         value: TerminalOptions())
-    @AppStorage("runeStoneEditorEnabled") var runeStoneEditorEnabled: Bool = false
     @AppStorage("languageServiceEnabled") var languageServiceEnabled: Bool = true
 
     @State var showAllFonts = false
@@ -241,12 +240,6 @@ struct SettingsView: View {
                         }
                     }
 
-                    Section(
-                        content: {
-                            Toggle("settings.runestone.editor", isOn: $runeStoneEditorEnabled)
-                        }, header: { Text("settings.runestone.editor") },
-                        footer: { Text("settings.runestone.editor.notes") })
-
                     Section(header: Text("TERMINAL")) {
                         NavigationLink(
                             destination: SettingsFontPicker(
@@ -343,24 +336,24 @@ struct SettingsView: View {
                                 primaryButton: .destructive(
                                     Text(NSLocalizedString("Erase", comment: ""))
                                 ) {
-                                    UserDefaults.standard.dictionaryRepresentation().keys.forEach {
-                                        key in
-                                        UserDefaults.standard.removeObject(forKey: key)
+                                    guard eraseAllSettings() else {
+                                        App.notificationManager.showErrorMessage(
+                                            "errors.keychain.unable_to_erase")
+                                        return
                                     }
-                                    KeychainWrapper.standard.set("", forKey: "git-username")
-                                    KeychainWrapper.standard.set("", forKey: "git-password")
-                                    NSUserActivity.deleteAllSavedUserActivities {}
                                     App.notificationManager.showInformationMessage(
                                         "All settings erased")
                                 }, secondaryButton: .cancel())
                         }
 
-                        Text("Code App by thebaselab").font(.footnote).foregroundColor(.gray)
-                            .onTapGesture(
-                                count: 2,
-                                perform: {
-                                    showReceiptInformation = true
-                                })
+                        Text("Based on Code App by thebaselab").font(.footnote).foregroundColor(
+                            .gray
+                        )
+                        .onTapGesture(
+                            count: 2,
+                            perform: {
+                                showReceiptInformation = true
+                            })
                     }
 
                 }

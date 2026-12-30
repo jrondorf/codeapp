@@ -16,7 +16,6 @@ struct TopBar: View {
 
     @SceneStorage("sidebar.visible") var isSideBarExpanded: Bool = DefaultUIState.SIDEBAR_VISIBLE
     @SceneStorage("panel.visible") var isPanelVisible: Bool = DefaultUIState.PANEL_IS_VISIBLE
-    @AppStorage("runeStoneEditorEnabled") var runeStoneEditorEnabled: Bool = false
 
     @Environment(\.horizontalSizeClass) var horizontalSizeClass
     let openConsolePanel: () -> Void
@@ -60,7 +59,7 @@ struct TopBar: View {
                 }
             }
 
-            if App.activeTextEditor != nil && !App.runeStoneEditorEnabled {
+            if App.activeTextEditor != nil {
                 Image(systemName: "doc.text.magnifyingglass").font(.system(size: 17))
                     .foregroundColor(Color.init("T1")).padding(5)
                     .contentShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
@@ -90,13 +89,12 @@ struct TopBar: View {
                 }
                 Section {
                     Button(role: .destructive) {
-                        App.closeAllEditors()
+                        App.confirmAndCloseAllEditors()
                     } label: {
                         Label("Close All", systemImage: "xmark")
                     }
                     Button(role: .destructive) {
-                        App.loadFolder(url: getRootDirectory())
-                        DispatchQueue.main.async {
+                        App.confirmAndLoadFolder(url: getRootDirectory()) {
                             App.showWelcomeMessage()
                         }
                     } label: {
@@ -104,17 +102,6 @@ struct TopBar: View {
                     }
                 }
                 Divider()
-                Section {
-                    Button(action: {
-                        runeStoneEditorEnabled.toggle()
-                    }) {
-                        Label(
-                            runeStoneEditorEnabled
-                                ? "actions.switch_to_monaco_editor"
-                                : "actions.switch_to_runestone_editor",
-                            systemImage: "arrow.left.arrow.right")
-                    }
-                }
                 Section {
                     Button(action: {
                         App.showWelcomeMessage()

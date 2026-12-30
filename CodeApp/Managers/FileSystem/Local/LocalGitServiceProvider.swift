@@ -8,21 +8,45 @@
 import Foundation
 import SwiftGit2
 
-extension Diff.Status: CaseIterable {
-    public static var allCases: [SwiftGit2.Diff.Status] {
-        [
-            .conflicted, .current, .ignored, .indexDeleted, .indexModified, .indexNew,
-            .indexRenamed, .indexTypeChange, .workTreeDeleted, .workTreeNew, .workTreeRenamed,
-            .workTreeModified, .workTreeUnreadable, .workTreeTypeChange,
+extension Diff.Status {
+    /// The state of the staged version. The source control panel shows one state per file.
+    var stagedCase: Diff.Status? {
+        let cases: [Diff.Status] = [
+            .indexDeleted, .indexNew, .indexRenamed, .indexTypeChange, .indexModified,
         ]
+        return cases.first { contains($0) }
     }
 
-    var allIncludedCases: [Diff.Status] {
-        return Diff.Status.allCases.compactMap {
-            if self.contains($0) { return $0 }
-            return nil
+    /// The state of the version in the folder, compared to the staged one.
+    var workTreeCase: Diff.Status? {
+        let cases: [Diff.Status] = [
+            .conflicted, .workTreeDeleted, .workTreeNew, .workTreeRenamed, .workTreeTypeChange,
+            .workTreeModified, .workTreeUnreadable,
+        ]
+        return cases.first { contains($0) }
+    }
+}
+
+/// Returns the state of each file with changes. Several entries can have the same URL, for example
+/// when a file was replaced by a folder with a repository of its own.
+func groupStatusEntries(_ entries: [StatusEntry], workingURL: URL) -> (
+    staged: [URL: Diff.Status], workTree: [URL: Diff.Status]
+) {
+    var staged: [URL: Diff.Status] = [:]
+    var workTree: [URL: Diff.Status] = [:]
+    for entry in entries {
+        if let path = entry.headToIndex?.path ?? entry.indexToWorkDir?.path {
+            let url = workingURL.appendingPathComponent(path)
+            let status = entry.status.union(staged[url] ?? [])
+            staged[url] = status.stagedCase
+        }
+        if let path = entry.indexToWorkDir?.path ?? entry.headToIndex?.path {
+            let url = workingURL.appendingPathComponent(path)
+            let status = entry.status.union(workTree[url] ?? [])
+            workTree[url] = status.workTreeCase
         }
     }
+    return (staged, workTree)
 }
 
 class LocalGitServiceProvider: GitServiceProvider {

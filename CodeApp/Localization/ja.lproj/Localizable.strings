@@ -7,7 +7,7 @@
 */
 
 "Welcome Message" =
-"# Code App
+"# Shibui IDE
 ##### **v1.12.5 (2026 年 11 月)**
 #### 開始
 [新しいファイル](https://thebaselab.com/code/newfile)
@@ -464,7 +464,7 @@
 "Welcome" = "作業の開始";
 "Licenses" = "ライセンス";
 "Version" = "バージョン";
-"Code App by thebaselab" = "Code App by thebaselab";
+"Based on Code App by thebaselab" = "thebaselab の Code App をベースにしています";
 "Themes" = "テーマ";
 "Read-only Mode" = "読み取り専用モード";
 "Show Welcome Page" = "ウェルカムページを表示";
@@ -535,12 +535,10 @@
 "settings.editor.vim.enabled" = "Vim キーバインディングを有効にする";
 "settings.explorer.confirm_before_delete" = "削除する前に確認する";
 "settings.explorer.show_hidden_files" = "隠しファイルを表示";
-"settings.runestone.editor" = "Runestoneエディタ";
-"settings.runestone.editor.notes" = "Runestone はネイティブのテキスト選択をサポートするエディターです。このモードでは一部の機能は使用できません。";
 "settings.terminal.font" = "フォント";
 "settings.language_service" = "言語サービス";
 "settings.language_service.enable" = "言語サービスを有効にする";
-"settings.language_service.notes" = "言語サービスは、オートコンプリート、静的コード分析、その他の言語機能を提供します。この機能は現在、Python と Java で利用できます。";
+"settings.language_service.notes" = "言語サービスは、オートコンプリート、静的コード分析、その他の言語機能を提供します。この機能は現在、Python で利用できます。";
 "settings.about.change_app_language" = "アプリの言語を変更";
 
 "panels.no_panel_selected" = "パネルが選択されていません";
@@ -580,6 +578,16 @@
 "errors.sftp.auth_failure" = "認証に失敗しました";
 "errors.sftp.failed_to_perform_operation" = "操作に失敗しました";
 "errors.sftp.unable_to_start_shell" = "シェルを開始できません";
+"errors.sftp.host_key_not_trusted" = "サーバーが信頼されなかったため、パスワードは送信されませんでした";
+"errors.keychain.unable_to_erase" = "保存されたパスワードと鍵を消去できませんでした";
+"file.confirm_save_all" = "これらのファイルへの変更を保存しますか？";
+"remote.host_key.unknown %@" = "%@ を信頼しますか？";
+"remote.host_key.unknown.message %@" = "このサーバーへの接続は初めてです。鍵のフィンガープリントは %@ です。不明な場合はサーバー側の値と照合してください。";
+"remote.host_key.changed %@" = "%@ の鍵が変更されました";
+"remote.host_key.changed.message %@" = "第三者がこのサーバーになりすましている可能性があります。鍵が変更されたことを把握している場合のみ続行してください。新しいフィンガープリント: %@";
+"remote.host_key.trust_and_connect" = "信頼して接続";
+"remote.connection_lost" = "サーバーとの接続が切断されました";
+"remote.connection_lost.files_recovered" = "サーバーとの接続が切断されました。未保存のファイルは「Recovered Files」フォルダに保存されました。";
 
 "file.copy" = "コピー..";
 "file.download" = "ダウンロード..";
@@ -591,8 +599,6 @@
 "file.upload" = "アップロード";
 
 "actions.new_window" = "新しいウィンドウ";
-"actions.switch_to_monaco_editor" = "Monaco エディターに切り替える";
-"actions.switch_to_runestone_editor" = "Runestone エディターに切り替える";
 
 "remote.connecting" = "ホストに接続中";
 "remote.connected" = "正常に接続されました";
@@ -670,12 +676,6 @@
 "source_control.message_command_enter_to_commit" = "コミットするにはメッセージを入力してください (⌘Enter)";
 
 "panel.problems.no_problems_detected" = "ワークスペースで問題は検出されませんでした。";
-"panel.execution.press_play_to_execute_code" = "実行ボタンを押すとコードが実行されます。プログラムは実行前に入力する必要があります。";
-"panel.execution.program_input" = "プログラム入力..";
-"panel.execution.input" = "インプット";
-"panel.execution.output" = "アウトプット";
-"panel.execution.split_view" = "スプリットビュー";
-"panel.execution.title" = "実行";
 
 "local.execution.title" = "ローカル実行";
 
