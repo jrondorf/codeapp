@@ -86,26 +86,6 @@ jobs:
             -parallel-testing-enabled NO \
             -resultBundlePath "$RUNNER_TEMP/result.xcresult"
 
-      # TEMPORARY: compare the speed with the old editor
-      - name: Old editor
-        if: ${{ !cancelled() }}
-        continue-on-error: true
-        run: |
-          rm -rf Resources/monaco-textmate.bundle
-          (cd Resources && curl -sOL https://github.com/thebaselab/codeapp-monaco/releases/download/2025.9.20/monaco-textmate.bundle.zip && unzip -q monaco-textmate.bundle.zip)
-          for i in 1 2; do
-            xcodebuild test -project Code.xcodeproj -scheme "Code UI" \
-              -destination "platform=iOS Simulator,name=iPad (A16),OS=27.2" -parallel-testing-enabled NO \
-              -only-testing:CodeUITests/MonacoTests > old.log 2>&1 || true
-            echo "OLD EDITOR, run $i"; grep -aE "Editor: |MonacoTests.*(passed|failed)" old.log | cut -c1-200
-            rm -rf Resources/monaco-textmate.bundle; unzip -q monaco-textmate.bundle.zip -d Resources
-            xcodebuild test -project Code.xcodeproj -scheme "Code UI" \
-              -destination "platform=iOS Simulator,name=iPad (A16),OS=27.2" -parallel-testing-enabled NO \
-              -only-testing:CodeUITests/MonacoTests > new.log 2>&1 || true
-            echo "NEW EDITOR, run $i"; grep -aE "Editor: |MonacoTests.*(passed|failed)" new.log | cut -c1-200
-            rm -rf Resources/monaco-textmate.bundle; unzip -q Resources/monaco-textmate.bundle.zip -d Resources
-          done
-
       - name: Print test failures
         if: failure()
         run: xcrun xcresulttool get test-results summary --path "$RUNNER_TEMP/result.xcresult"
