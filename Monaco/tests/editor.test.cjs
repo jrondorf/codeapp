@@ -144,6 +144,10 @@ const tests = {
     assert.equal(await editor.text(), "one");
     await editor.run("editor.getModel().redo()");
     assert.equal(await editor.text(), "one two");
+    // The app compares the versions to know if a file has unsaved changes
+    const versions = (await editor.events("Content changed")).map((e) => [e.currentContent, e.VersionID]);
+    const typed = versions.find(([text]) => text === "one two")[1];
+    assert.deepEqual(versions.slice(-2), [["one", 1], ["one two", typed]]);
     await editor.run(`setValueForModel('${base64(url)}', '${base64("new")}')`);
     assert.equal(await editor.text(), "new");
     await editor.run("editor.getModel().undo()");

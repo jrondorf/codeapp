@@ -221,6 +221,50 @@ export function switchToNormalView() {
   CodeStorage.editor?.getModel()?.dispose();
 }
 
+function reportChange(
+  currentModel: monaco.editor.ITextModel,
+  event: monaco.editor.IModelContentChangedEvent
+) {
+  // The app may have closed the file in the meantime
+  if (currentModel.isDisposed()) return;
+  const versionID = currentModel.getAlternativeVersionId();
+  const content = currentModel.getValue();
+
+  let startLineNumber = Number.NEGATIVE_INFINITY;
+  let endLineNumber = Number.POSITIVE_INFINITY;
+  event.changes.forEach((change) => {
+    if (change.range.startLineNumber > startLineNumber) {
+      startLineNumber = change.range.startLineNumber;
+    }
+    if (change.range.endLineNumber < endLineNumber) {
+      endLineNumber = change.range.endLineNumber;
+    }
+  });
+  const startOffset = currentModel.getOffsetAt({
+    column: 0,
+    lineNumber: startLineNumber,
+  });
+
+  const numberOfLines = currentModel.getLineCount();
+
+  const endOffset =
+    numberOfLines < endLineNumber
+      ? startOffset
+      : currentModel.getOffsetAt({
+          column: currentModel.getLineLength(endLineNumber),
+          lineNumber: endLineNumber,
+        });
+
+  (window as any).webkit.messageHandlers.toggleMessageHandler.postMessage({
+    Event: "Content changed",
+    VersionID: versionID,
+    URI: currentModel.uri.toString(),
+    currentContent: content,
+    startOffset: startOffset,
+    endOffset: endOffset,
+  });
+}
+
 function applyListeners(instance: monaco.editor.ICodeEditor) {
   changeEditorThemeForColorScheme();
 
@@ -281,42 +325,12 @@ function applyListeners(instance: monaco.editor.ICodeEditor) {
       return;
     }
 
-    const versionID = currentModel.getAlternativeVersionId();
-    const content = instance.getValue();
-
-    let startLineNumber = Number.NEGATIVE_INFINITY;
-    let endLineNumber = Number.POSITIVE_INFINITY;
-    event.changes.forEach((change) => {
-      if (change.range.startLineNumber > startLineNumber) {
-        startLineNumber = change.range.startLineNumber;
-      }
-      if (change.range.endLineNumber < endLineNumber) {
-        endLineNumber = change.range.endLineNumber;
-      }
-    });
-    const startOffset = currentModel.getOffsetAt({
-      column: 0,
-      lineNumber: startLineNumber,
-    });
-
-    const numberOfLines = currentModel.getLineCount();
-
-    const endOffset =
-      numberOfLines < endLineNumber
-        ? startOffset
-        : currentModel.getOffsetAt({
-            column: currentModel.getLineLength(endLineNumber),
-            lineNumber: endLineNumber,
-          });
-
-    (window as any).webkit.messageHandlers.toggleMessageHandler.postMessage({
-      Event: "Content changed",
-      VersionID: versionID,
-      URI: modelPath,
-      currentContent: content,
-      startOffset: startOffset,
-      endOffset: endOffset,
-    });
+    if (event.isUndoing || event.isRedoing) {
+      // The model gets the version of the restored text after this event
+      queueMicrotask(() => reportChange(currentModel, event));
+    } else {
+      reportChange(currentModel, event);
+    }
   });
 }
 

@@ -1608,8 +1608,12 @@ final class MonacoTests: XCTestCase {
 
     @MainActor
     private func wait(_ name: String, until condition: () async throws -> Bool) async throws {
+        let start = Date()
         for _ in 0..<300 {
-            if try await condition() { return }
+            if try await condition() {
+                print("Editor: \(name) after \(Date().timeIntervalSince(start)) seconds")
+                return
+            }
             try await Task.sleep(for: .milliseconds(100))
         }
         XCTFail("Timeout: \(name)")
@@ -1630,8 +1634,8 @@ final class MonacoTests: XCTestCase {
         let editor = try await makeEditor()
         let (url, renamedURL) = ("file:///Bob's%20project/a.txt", "file:///Bob's%20project/b.txt")
         await editor.createNewModel(url: url, value: "\u{e9}\u{1f600}")
-        await editor.insertTextAtCurrentCursor(text: "new ".base64Encoded()!)
-        try await wait("change") { self.delegate.changes.last?.content == "new \u{e9}\u{1f600}" }
+        await editor.insertTextAtCurrentCursor(text: "new".base64Encoded()!)
+        try await wait("change") { self.delegate.changes.last?.content == "new\u{e9}\u{1f600}" }
         let version = try XCTUnwrap(delegate.changes.last?.versionID)
 
         // The history and the versions stay, so that the app knows which text was saved
@@ -1639,9 +1643,9 @@ final class MonacoTests: XCTestCase {
         await editor.setModel(url: renamedURL)
         await editor.undo()
         try await wait("undo") { self.delegate.changes.last?.content == "\u{e9}\u{1f600}" }
-        XCTAssertNotEqual(delegate.changes.last?.versionID, version)
+        XCTAssertEqual(delegate.changes.last?.versionID, 1)
         await editor.redo()
-        try await wait("redo") { self.delegate.changes.last?.content == "new \u{e9}\u{1f600}" }
+        try await wait("redo") { self.delegate.changes.last?.content == "new\u{e9}\u{1f600}" }
         XCTAssertEqual(delegate.changes.last?.versionID, version)
         XCTAssertTrue(delegate.changes.last?.url.hasSuffix("/b.txt") == true)
     }
