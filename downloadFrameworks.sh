@@ -82,7 +82,9 @@ rm -f python-lsp.zip
 if [ -n "$MONACO_BUNDLE" ]; then
     cp "$MONACO_BUNDLE" monaco-textmate.bundle.zip
 else
-    curl -OL https://github.com/thebaselab/codeapp-monaco/releases/download/2025.9.20/monaco-textmate.bundle.zip
+    curl -OL https://github.com/jrondorf/codeapp/releases/download/monaco-0.58.0/monaco-textmate.bundle.zip
+    echo "293f8eef4a3f95527c5babdd1f2eb2508171eb4562af8a2d04b80fea60c4d711  monaco-textmate.bundle.zip" \
+        | shasum -a 256 -c - || exit 1
 fi
 unzip -q monaco-textmate.bundle.zip
 rm -f monaco-textmate.bundle.zip
