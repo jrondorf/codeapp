@@ -1,4 +1,4 @@
-# TEMPORARY: records what the app does while its main thread is blocked in the tests
+# TEMPORARY: summarises the recording of the hang (run 52903820524)
 name: Diagnose hang
 on:
   push:
@@ -10,58 +10,39 @@ permissions:
   contents: read
 
 jobs:
-  sample:
-    name: Sample hang
-    runs-on: xcode-27
-    timeout-minutes: 60
-    env:
-      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
-      TARGET: "platform=iOS Simulator,name=iPad (A16),OS=27.2"
+  summary:
+    name: Summary
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-
       - uses: actions/download-artifact@v4
         with:
-          name: monaco-textmate.bundle
-          run-id: 52892615436
-          github-token: ${{ github.token }}
-
-      - name: Build
-        run: |
-          MONACO_BUNDLE="$PWD/monaco-textmate.bundle.zip" sh ./downloadFrameworks.sh > /dev/null
-          xcodebuild build-for-testing -project Code.xcodeproj -scheme "Code UI" \
-            -destination "$TARGET" -derivedDataPath build > build.log 2>&1 || { tail -50 build.log; exit 1; }
-
-      - name: Test and sample
-        run: |
-          mkdir samples
-          sysctl hw.ncpu hw.memsize
-          (while :; do
-            pid=$(pgrep -x CodeUI | head -1)
-            if [ -n "$pid" ]; then
-              sudo sample "$pid" 1 10 -mayDie -file "samples/$(date -u +%H%M%S).txt" > /dev/null 2>&1
-              echo "$(date -u +%T) $(sysctl -n vm.loadavg) free $(memory_pressure -Q | tail -1)" >> samples/load.txt
-              ps -Aro %cpu,comm | sed -n 2,5p >> samples/load.txt
-            fi
-            sleep 3
-          done) &
-          sampler=$!
-          for only in "ExecutorTests MonacoTests" "MonacoTests/testEditorAfterDiffView"; do
-            args=(); for t in $only; do args+=("-only-testing:CodeUITests/$t"); done
-            echo "== $only"
-            xcodebuild test-without-building -project Code.xcodeproj -scheme "Code UI" \
-              -destination "$TARGET" -derivedDataPath build -parallel-testing-enabled NO \
-              "${args[@]}" > test.log 2>&1 || true
-            cat test.log >> samples/test.log
-            grep -aE "Editor: |Test Case .*(started|passed|failed)|: error:|seconds to launch" test.log | cut -c1-220
-          done
-          kill "$sampler"
-          sudo chmod -R a+r samples
-
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
           name: samples
-          path: samples
+          run-id: 52903820524
+          github-token: ${{ github.token }}
+      - run: |
+          cat > main.py <<'P'
+          import glob, re
+          for f in sorted(glob.glob("*.txt")):
+              if f == "load.txt": continue
+              t = open(f, errors="replace").read()
+              m = re.search(r"Call graph:\n(.*?)\n\s*\n?Total number", t, re.S)
+              if not m: print("==", f, "no graph", len(t)); continue
+              lines = m[1].split("\n")
+              tops = [i for i, l in enumerate(lines) if re.match(r"^    \d+ Thread_", l)]
+              end = tops[1] if len(tops) > 1 else len(lines)
+              main = lines[:end]
+              total = int(re.match(r"\s*(\d+)", main[0])[1])
+              # the stack that the main thread has in most samples
+              path = []
+              for l in main:
+                  k = re.match(r"^([ +!:|]*)(\d+) (.*)", l)
+                  if k and int(k[2]) >= total * 0.6:
+                      path.append(re.sub(r"\s+\[0x.*", "", k[3])[:150])
+              idle = any("mach_msg" in p for p in path[-3:]) and not any("BlockUntil" in p or "waitFor" in p or "Sync" in p for p in path)
+              print("==", f, "samples", total, "IDLE" if idle else "BUSY OR BLOCKED")
+              if not idle:
+                  for p in path[-28:]: print("    ", p)
+          P
+          python3 -I main.py
+          echo; echo LOAD; grep -A4 "^06:4[45]" load.txt || head -60 load.txt
