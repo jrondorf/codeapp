@@ -32,7 +32,9 @@ jobs:
               tops = [i for i, l in enumerate(lines) if re.match(r"^    \d+ Thread_", l)]
               end = tops[1] if len(tops) > 1 else len(lines)
               main = lines[:end]
-              total = int(re.match(r"\s*(\d+)", main[0])[1])
+              number = re.match(r"\s*(\d+)", main[0])
+              if not number: print("==", f, "unexpected"); print(t[:1500]); continue
+              total = int(number[1])
               # the stack that the main thread has in most samples
               path = []
               for l in main:
@@ -45,4 +47,6 @@ jobs:
                   for p in path[-28:]: print("    ", p)
           P
           python3 -I main.py
-          echo; echo LOAD; grep -A4 "^06:4[45]" load.txt || head -60 load.txt
+          ls -l --time-style=full-iso
+          echo LOAD; cat load.txt | head -80
+          echo HANG; awk '/testCommandPaletteAndGoToLine\]. started/,/testEditorAfterDiffView\]. passed/' test.log | grep -avE "DEBUG|cfprefsd" | cut -c1-330 | head -150
