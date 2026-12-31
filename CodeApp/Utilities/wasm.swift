@@ -523,9 +523,7 @@ class WasmWebView: WKWebView {
         self.navigationDelegate = delegate
         self.uiDelegate = delegate
         self.isAccessibilityElement = false
-        if #available(iOS 16.4, *) {
-            self.isInspectable = true
-        }
+        self.isInspectable = true
     }
 
     required init?(coder: NSCoder) {

@@ -227,9 +227,7 @@ extension MonacoImplementation: WKScriptMessageHandler {
         case "Editor Initialising":
             Task { @MainActor in
                 await setupEditor()
-                if #available(iOS 27.0, *) {
-                    await applyIOS27FocusPatch()
-                }
+                await applyIOS27FocusPatch()
                 delegate?.didFinishInitialising()
             }
         case "Markers updated":

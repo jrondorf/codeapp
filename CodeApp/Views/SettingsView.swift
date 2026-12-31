@@ -366,22 +366,8 @@ struct SettingsView: View {
                         self.presentationMode.wrappedValue.dismiss()
                     }
             )
-            .configureToolbarBackground()
+            .toolbarBackground(Color.init(id: "editor.background"), for: .navigationBar)
             .preferredColorScheme(themeManager.colorSchemePreference)
-        }
-    }
-}
-
-extension View {
-    @ViewBuilder
-    func configureToolbarBackground() -> some View {
-        if #available(iOS 16.4, *) {
-            self
-                .toolbarBackground(
-                    Color.init(id: "editor.background"), for: .navigationBar
-                )
-        } else {
-            self
         }
     }
 }

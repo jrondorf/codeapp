@@ -230,7 +230,7 @@ private struct MainView: View {
         .onChange(of: terminalOptions) { newValue in
             App.terminalManager.applyOptionsToAll(newValue.value)
         }
-        .hiddenScrollableContentBackground()
+        .scrollContentBackground(.hidden)
         .onAppear {
             let appVersion =
                 Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0.0"
@@ -305,7 +305,7 @@ private struct MainView: View {
                 EmptyView()
             }
         }
-        .hiddenSystemOverlays()
+        .persistentSystemOverlays(.hidden)
         .ignoresSafeArea(.container, edges: .bottom)
     }
 }

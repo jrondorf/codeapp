@@ -33,8 +33,7 @@ export default defineConfig({
         },
       },
     },
-    // Older versions lack syntax that VS Code uses in regular expressions
-    target: "safari16.4",
+    target: "safari26",
   },
   plugins: [vsixPlugin(), removeSourceMaps],
   worker: {

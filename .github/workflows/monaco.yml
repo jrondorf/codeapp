@@ -58,37 +58,13 @@ jobs:
         if: ${{ !cancelled() }}
         run: npm test -- monaco-textmate.bundle webkit
 
-  oldest-webkit:
-    name: Test in WebKit 16.4
-    needs: build
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    container: mcr.microsoft.com/playwright:v1.33.0-jammy
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-
-      - uses: actions/download-artifact@v4
-        with:
-          name: monaco-textmate.bundle
-
-      - name: Test
-        # The browsers belong to the user that built the image
-        env:
-          HOME: /root
-        run: |
-          python3 -m zipfile -e monaco-textmate.bundle.zip .
-          npm install --no-save --ignore-scripts --prefix Monaco/tests playwright@1.33.0
-          node Monaco/tests/editor.test.cjs monaco-textmate.bundle webkit
-
   app-tests:
     name: App tests with new editor
     needs: build
-    runs-on: macos-26
+    runs-on: xcode-27
     timeout-minutes: 90
     env:
-      DEVELOPER_DIR: /Applications/Xcode_26.2.app/Contents/Developer
+      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
     steps:
       - uses: actions/checkout@v4
         with:
@@ -106,7 +82,7 @@ jobs:
           xcodebuild test \
             -project Code.xcodeproj \
             -scheme "Code UI" \
-            -destination "platform=iOS Simulator,name=iPad (A16),OS=26.2" \
+            -destination "platform=iOS Simulator,name=iPad (A16),OS=27.2" \
             -parallel-testing-enabled NO \
             -resultBundlePath "$RUNNER_TEMP/result.xcresult"
 
