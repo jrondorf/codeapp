@@ -1,4 +1,4 @@
-# TEMPORARY: records what the app does while its main thread is blocked after the keyboard appeared
+# TEMPORARY: checks if an app without any of our code is also blocked when the keyboard first appears
 name: Diagnose hang
 on:
   push:
@@ -11,7 +11,7 @@ permissions:
 
 jobs:
   sample:
-    name: Sample hang
+    name: Control app
     runs-on: xcode-27
     timeout-minutes: 60
     env:
@@ -34,23 +34,106 @@ jobs:
           xcodebuild build-for-testing -project Code.xcodeproj -scheme "Code UI" \
             -destination "$TARGET" -derivedDataPath build > build.log 2>&1 || { tail -50 build.log; exit 1; }
 
-      - name: Test and sample
+      - name: Compare with an unrelated app
         run: |
-          for i in 1 2 3; do
-            echo "== RUN $i"
-            : > test.log
-            xcodebuild test-without-building -project Code.xcodeproj -scheme "Code UI" \
-              -destination "$TARGET" -derivedDataPath build -parallel-testing-enabled NO \
-              -only-testing:CodeUITests/MonacoTests/testCommandPaletteAndGoToLine \
-              -only-testing:CodeUITests/MonacoTests/testEditorAfterDiffView > test.log 2>&1 &
-            tests=$!
-            until grep -aq "testCommandPaletteAndGoToLine\]' \(passed\|failed\)" test.log || ! kill -0 $tests 2>/dev/null; do sleep 0.5; done
-            sleep 4
-            echo "$(date -u +%T) $(sysctl -n vm.loadavg)"
-            sudo sample "$(pgrep -x CodeUI | head -1)" 6 50 -mayDie -file "sample$i.txt" || true
-            echo "$(date -u +%T) sample written"
-            wait $tests || true
-            grep -aoE "Editor: [a-z ]+ after [0-9.]+|testEditorAfterDiffView\]' (passed|failed).*" test.log
-            echo "-- main thread"
-            awk '/^Call graph:/{p=1;next} p&&/^    [0-9]+ Thread_/{n++} p&&n==1' "sample$i.txt" | cut -c1-230 | head -230
+          mkdir -p Control.app
+          cat > control.swift <<'S'
+          import SwiftUI
+          import WebKit
+          let start = Date()
+          func log(_ text: String) {
+              fputs(String(format: "CONTROL %6.1f %@\n", Date().timeIntervalSince(start), text), stderr)
+          }
+          final class Loader: NSObject, WKNavigationDelegate {
+              func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) { log("web page loaded") }
+          }
+          struct Page: UIViewRepresentable {
+              func makeCoordinator() -> Loader { Loader() }
+              func makeUIView(context: Context) -> WKWebView {
+                  let view = WKWebView()
+                  view.navigationDelegate = context.coordinator
+                  view.loadHTMLString("<p>text</p>", baseURL: nil)
+                  return view
+              }
+              func updateUIView(_ view: WKWebView, context: Context) {}
+          }
+          struct Content: View {
+              @State var text = ""
+              @State var showsPage = false
+              @FocusState var focused: Bool
+              var body: some View {
+                  VStack {
+                      if showsPage { Page() } else { TextField("text", text: $text).focused($focused) }
+                  }
+                  .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardDidShowNotification)) { _ in
+                      log("keyboard shown")
+                  }
+                  .task {
+                      Thread.detachNewThread {
+                          while true {
+                              let begin = Date()
+                              DispatchQueue.main.sync {}
+                              let time = Date().timeIntervalSince(begin)
+                              if time > 0.5 { log(String(format: "main thread was blocked for %.1f s", time)) }
+                              usleep(50000)
+                          }
+                      }
+                      try? await Task.sleep(for: .seconds(2))
+                      log("focus")
+                      focused = true
+                      try? await Task.sleep(for: .seconds(2))
+                      log("show web page")
+                      showsPage = true
+                  }
+              }
+          }
+          @main struct Control: App { var body: some Scene { WindowGroup { Content() } } }
+          S
+          xcrun -sdk iphonesimulator swiftc -parse-as-library -target arm64-apple-ios27.0-simulator \
+            control.swift -o Control.app/Control
+          cat > Control.app/Info.plist <<'P'
+          <?xml version="1.0" encoding="UTF-8"?>
+          <plist version="1.0"><dict>
+          <key>CFBundleIdentifier</key><string>test.control</string>
+          <key>CFBundleExecutable</key><string>Control</string>
+          <key>CFBundleName</key><string>Control</string>
+          <key>CFBundlePackageType</key><string>APPL</string>
+          <key>CFBundleVersion</key><string>1</string>
+          <key>CFBundleShortVersionString</key><string>1</string>
+          <key>MinimumOSVersion</key><string>27.0</string>
+          <key>UIDeviceFamily</key><array><integer>1</integer><integer>2</integer></array>
+          <key>UILaunchScreen</key><dict/>
+          <key>UIApplicationSceneManifest</key><dict><key>UIApplicationSupportsMultipleScenes</key><false/></dict>
+          </dict></plist>
+          P
+          codesign -s - Control.app
+          runtime=$(xcrun simctl list runtimes | grep -o "com.apple.CoreSimulator.SimRuntime.iOS-27-2" | head -1)
+          type=$(xcrun simctl list devicetypes | grep "^iPad (A16)" | grep -o "com.apple[^)]*")
+          for i in 1 2; do
+            echo "== CONTROL APP on new simulator $i"
+            id=$(xcrun simctl create "control$i" "$type" "$runtime")
+            xcrun simctl boot "$id"; xcrun simctl bootstatus "$id" > /dev/null
+            xcrun simctl install "$id" Control.app
+            for launch in 1 2; do
+              echo "-- launch $launch, load $(sysctl -n vm.loadavg)"
+              xcrun simctl launch --console-pty "$id" test.control > control.log 2>&1 &
+              console=$!
+              sleep 100
+              xcrun simctl terminate "$id" test.control || true
+              wait $console || true
+              grep -a CONTROL control.log || tail -5 control.log
+            done
+            xcrun simctl shutdown "$id"
+            echo "== OUR APP on new simulator $i"
+            id=$(xcrun simctl create "app$i" "$type" "$runtime")
+            xcrun simctl boot "$id"; xcrun simctl bootstatus "$id" > /dev/null
+            for launch in 1 2; do
+              echo "-- launch $launch, load $(sysctl -n vm.loadavg)"
+              xcodebuild test-without-building -project Code.xcodeproj -scheme "Code UI" \
+                -destination "platform=iOS Simulator,id=$id" -derivedDataPath build -parallel-testing-enabled NO \
+                -only-testing:CodeUITests/MonacoTests/testCommandPaletteAndGoToLine \
+                -only-testing:CodeUITests/MonacoTests/testEditorAfterDiffView > test.log 2>&1 || true
+              grep -aoE "Editor: [a-z ]+ after [0-9.]+|test[A-Za-z]+\]' (passed|failed).*" test.log
+            done
+            xcrun simctl shutdown "$id"
           done
