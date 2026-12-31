@@ -1,4 +1,4 @@
-# TEMPORARY: checks if an app without any of our code is also blocked when the keyboard first appears
+# TEMPORARY: records where the main thread of the app is blocked after the keyboard first appeared
 name: Diagnose hang
 on:
   push:
@@ -11,7 +11,7 @@ permissions:
 
 jobs:
   sample:
-    name: Control app
+    name: Main thread
     runs-on: xcode-27
     timeout-minutes: 60
     env:
@@ -28,112 +28,112 @@ jobs:
           run-id: 52903820431
           github-token: ${{ github.token }}
 
+      - name: Add recorder to the tests
+        run: |
+          cat >> CodeUITests/CodeUITests.swift <<'S'
+
+          enum StallRecorder {
+              static var isRunning = false
+              static let start = Date()
+
+              static func log(_ text: String) {
+                  fputs(String(format: "\nSTALL %6.1f ", Date().timeIntervalSince(start)) + text + "\n", stderr)
+              }
+
+              /// Has to be called on the main thread
+              static func run() {
+                  guard !isRunning else { return }
+                  isRunning = true
+                  let main = mach_thread_self()
+                  Thread.detachNewThread { watch(main) }
+              }
+
+              private static func watch(_ main: thread_t) {
+                  while true {
+                      let begin = Date()
+                      let done = DispatchSemaphore(value: 0)
+                      DispatchQueue.main.async { done.signal() }
+                      var reports = 0
+                      while done.wait(timeout: .now() + (reports == 0 ? 2 : 8)) == .timedOut {
+                          reports += 1
+                          if reports <= 12 {
+                              let stack = capture(main)
+                              log("blocked, stack \(reports)")
+                              for address in stack { fputs("STACK " + describe(address) + "\n", stderr) }
+                          }
+                      }
+                      let time = Date().timeIntervalSince(begin)
+                      if time > 1 { log(String(format: "was blocked for %.1f s", time)) }
+                      usleep(100_000)
+                  }
+              }
+
+              private static func capture(_ thread: thread_t) -> [UInt] {
+                  let limit = 100
+                  let mask: UInt = 0x7f_ffff_ffff
+                  let frames = UnsafeMutablePointer<UInt>.allocate(capacity: limit)
+                  defer { frames.deallocate() }
+                  var count = 0
+                  var state = arm_thread_state64_t()
+                  var size = mach_msg_type_number_t(
+                      MemoryLayout<arm_thread_state64_t>.size / MemoryLayout<natural_t>.size)
+                  // Nothing may allocate until the thread runs again
+                  guard thread_suspend(thread) == KERN_SUCCESS else { return [] }
+                  let result = withUnsafeMutablePointer(to: &state) {
+                      $0.withMemoryRebound(to: natural_t.self, capacity: Int(size)) {
+                          thread_get_state(thread, thread_state_flavor_t(ARM_THREAD_STATE64), $0, &size)
+                      }
+                  }
+                  if result == KERN_SUCCESS {
+                      frames[0] = UInt(state.__pc) & mask
+                      frames[1] = UInt(state.__lr) & mask
+                      count = 2
+                      var frame = UInt(state.__fp)
+                      while count < limit, frame != 0, frame % 8 == 0,
+                          let pointer = UnsafePointer<UInt>(bitPattern: frame)
+                      {
+                          frames[count] = pointer[1] & mask
+                          count += 1
+                          guard pointer[0] > frame else { break }
+                          frame = pointer[0]
+                      }
+                  }
+                  thread_resume(thread)
+                  return (0..<count).map { frames[$0] }
+              }
+
+              private static func describe(_ address: UInt) -> String {
+                  var info = Dl_info()
+                  guard dladdr(UnsafeRawPointer(bitPattern: address), &info) != 0 else {
+                      return String(address, radix: 16)
+                  }
+                  let image = info.dli_fname.map { (String(cString: $0) as NSString).lastPathComponent } ?? "?"
+                  return image + "  " + (info.dli_sname.map { String(cString: $0) } ?? "?")
+              }
+          }
+          S
+          sed -i '' 's|^        let editor = MonacoImplementation(options: options, theme: EditorTheme())|        StallRecorder.run()\n&|' CodeUITests/CodeUITests.swift
+          grep -n -A1 "StallRecorder.run()" CodeUITests/CodeUITests.swift
+
       - name: Build
         run: |
           MONACO_BUNDLE="$PWD/monaco-textmate.bundle.zip" sh ./downloadFrameworks.sh > /dev/null
           xcodebuild build-for-testing -project Code.xcodeproj -scheme "Code UI" \
             -destination "$TARGET" -derivedDataPath build > build.log 2>&1 || { tail -50 build.log; exit 1; }
 
-      - name: Compare with an unrelated app
+      - name: Record
         run: |
-          mkdir -p Control.app
-          cat > control.swift <<'S'
-          import SwiftUI
-          import WebKit
-          let start = Date()
-          func log(_ text: String) {
-              fputs(String(format: "CONTROL %6.1f %@\n", Date().timeIntervalSince(start), text), stderr)
-          }
-          final class Loader: NSObject, WKNavigationDelegate {
-              func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) { log("web page loaded") }
-          }
-          struct Page: UIViewRepresentable {
-              func makeCoordinator() -> Loader { Loader() }
-              func makeUIView(context: Context) -> WKWebView {
-                  let view = WKWebView()
-                  view.navigationDelegate = context.coordinator
-                  view.loadHTMLString("<p>text</p>", baseURL: nil)
-                  return view
-              }
-              func updateUIView(_ view: WKWebView, context: Context) {}
-          }
-          struct Content: View {
-              @State var text = ""
-              @State var showsPage = false
-              @FocusState var focused: Bool
-              var body: some View {
-                  VStack {
-                      if showsPage { Page() } else { TextField("text", text: $text).focused($focused) }
-                  }
-                  .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardDidShowNotification)) { _ in
-                      log("keyboard shown")
-                  }
-                  .task {
-                      Thread.detachNewThread {
-                          while true {
-                              let begin = Date()
-                              DispatchQueue.main.sync {}
-                              let time = Date().timeIntervalSince(begin)
-                              if time > 0.5 { log(String(format: "main thread was blocked for %.1f s", time)) }
-                              usleep(50000)
-                          }
-                      }
-                      try? await Task.sleep(for: .seconds(2))
-                      log("focus")
-                      focused = true
-                      try? await Task.sleep(for: .seconds(2))
-                      log("show web page")
-                      showsPage = true
-                  }
-              }
-          }
-          @main struct Control: App { var body: some Scene { WindowGroup { Content() } } }
-          S
-          xcrun -sdk iphonesimulator swiftc -parse-as-library -target arm64-apple-ios27.0-simulator \
-            control.swift -o Control.app/Control
-          cat > Control.app/Info.plist <<'P'
-          <?xml version="1.0" encoding="UTF-8"?>
-          <plist version="1.0"><dict>
-          <key>CFBundleIdentifier</key><string>test.control</string>
-          <key>CFBundleExecutable</key><string>Control</string>
-          <key>CFBundleName</key><string>Control</string>
-          <key>CFBundlePackageType</key><string>APPL</string>
-          <key>CFBundleVersion</key><string>1</string>
-          <key>CFBundleShortVersionString</key><string>1</string>
-          <key>MinimumOSVersion</key><string>27.0</string>
-          <key>UIDeviceFamily</key><array><integer>1</integer><integer>2</integer></array>
-          <key>UILaunchScreen</key><dict/>
-          <key>UIApplicationSceneManifest</key><dict><key>UIApplicationSupportsMultipleScenes</key><false/></dict>
-          </dict></plist>
-          P
-          codesign -s - Control.app
-          runtime=$(xcrun simctl list runtimes | grep -o "com.apple.CoreSimulator.SimRuntime.iOS-27-2" | head -1)
+          runtime=com.apple.CoreSimulator.SimRuntime.iOS-27-2
           type=$(xcrun simctl list devicetypes | grep "^iPad (A16)" | grep -o "com.apple[^)]*")
           for i in 1 2; do
-            echo "== CONTROL APP on new simulator $i"
-            id=$(xcrun simctl create "control$i" "$type" "$runtime")
-            xcrun simctl boot "$id"; xcrun simctl bootstatus "$id" > /dev/null
-            xcrun simctl install "$id" Control.app
-            for launch in 1 2; do
-              echo "-- launch $launch, load $(sysctl -n vm.loadavg)"
-              xcrun simctl launch --console-pty "$id" test.control > control.log 2>&1 &
-              console=$!
-              sleep 100
-              xcrun simctl terminate "$id" test.control || true
-              wait $console || true
-              grep -a CONTROL control.log || tail -5 control.log
-            done
-            xcrun simctl shutdown "$id"
-            echo "== OUR APP on new simulator $i"
+            echo "== NEW SIMULATOR $i"
             id=$(xcrun simctl create "app$i" "$type" "$runtime")
             xcrun simctl boot "$id"; xcrun simctl bootstatus "$id" > /dev/null
-            for launch in 1 2; do
-              echo "-- launch $launch, load $(sysctl -n vm.loadavg)"
-              xcodebuild test-without-building -project Code.xcodeproj -scheme "Code UI" \
-                -destination "platform=iOS Simulator,id=$id" -derivedDataPath build -parallel-testing-enabled NO \
-                -only-testing:CodeUITests/MonacoTests/testCommandPaletteAndGoToLine \
-                -only-testing:CodeUITests/MonacoTests/testEditorAfterDiffView > test.log 2>&1 || true
-              grep -aoE "Editor: [a-z ]+ after [0-9.]+|test[A-Za-z]+\]' (passed|failed).*" test.log
-            done
+            xcodebuild test-without-building -project Code.xcodeproj -scheme "Code UI" \
+              -destination "platform=iOS Simulator,id=$id" -derivedDataPath build -parallel-testing-enabled NO \
+              -only-testing:CodeUITests/MonacoTests/testCommandPaletteAndGoToLine \
+              -only-testing:CodeUITests/MonacoTests/testEditorAfterDiffView > test.log 2>&1 || true
+            grep -aoE "STALL +[0-9].*|STACK .*|Editor: [a-z ]+ after [0-9.]+|test[A-Za-z]+\]' (started|passed|failed).*" test.log \
+              | cut -c1-260 | xcrun swift-demangle --simplified
             xcrun simctl shutdown "$id"
           done
