@@ -1,5 +1,5 @@
-# TEMPORARY: compares how long the editor takes to start after the keyboard first appeared,
-# in the app and in a small app without its code
+# TEMPORARY: records all threads of the app while the web server for the editor doesn't answer,
+# with and without the messages that the system writes for xcodebuild
 name: Diagnose hang
 on:
   push:
@@ -29,147 +29,6 @@ jobs:
           run-id: 52903820431
           github-token: ${{ github.token }}
 
-      - name: Build the small app
-        run: |
-          mkdir -p Control.app
-          cat > focus.m <<'S'
-          #import <WebKit/WebKit.h>
-          #import <objc/runtime.h>
-          // Shows the keyboard when a script focuses an element, which the app also needs
-          @interface KeyboardFocus : NSObject
-          @end
-          @implementation KeyboardFocus
-          + (void)load {
-            Class cls = NSClassFromString(@"WKContentView");
-            SEL selector = sel_getUid("_elementDidFocus:userIsInteracting:blurPreviousNode:activityStateChanges:userObject:");
-            Method method = class_getInstanceMethod(cls, selector);
-            IMP original = method_getImplementation(method);
-            method_setImplementation(method, imp_implementationWithBlock(^void(id me, void *a, BOOL b, BOOL c, BOOL d, id e) {
-              ((void (*)(id, SEL, void *, BOOL, BOOL, BOOL, id))original)(me, selector, a, TRUE, c, d, e);
-            }));
-          }
-          @end
-          S
-          cat > control.swift <<'S'
-          import UIKit
-          import WebKit
-
-          let start = Date()
-          func log(_ text: String) {
-              let line = String(format: "CONTROL %6.1f ", Date().timeIntervalSince(start)) + text + "\n"
-              fputs(line, stderr)
-          }
-          let timings = """
-              JSON.stringify({sinceNavigation: Math.round(performance.now()),
-              page: performance.getEntriesByType("navigation").map(e => [e.responseEnd, e.domInteractive, e.domComplete].map(Math.round)),
-              files: performance.getEntriesByType("resource").length,
-              lastFile: Math.round(Math.max(...performance.getEntriesByType("resource").map(e => e.responseEnd))),
-              slowest: performance.getEntriesByType("resource").sort((a, b) => b.duration - a.duration).slice(0, 4)
-              .map(e => [e.name.split("/").pop().slice(0, 30), Math.round(e.startTime), Math.round(e.duration)])})
-              """
-
-          class Controller: UIViewController, WKScriptMessageHandler {
-              let field = UITextField(frame: CGRect(x: 20, y: 40, width: 300, height: 40))
-              var webView: WKWebView?
-              var loadStart = Date()
-              var number = 0
-              let usesField = ProcessInfo.processInfo.arguments.contains("field")
-
-              override func viewDidLoad() {
-                  super.viewDidLoad()
-                  view.backgroundColor = .white
-                  NotificationCenter.default.addObserver(
-                      forName: UIResponder.keyboardDidShowNotification, object: nil, queue: .main
-                  ) { _ in log("keyboard shown") }
-                  Thread.detachNewThread {
-                      while true {
-                          let begin = Date()
-                          DispatchQueue.main.sync {}
-                          let time = Date().timeIntervalSince(begin)
-                          if time > 0.5 { log(String(format: "main thread was blocked for %.1f s", time)) }
-                          usleep(50000)
-                      }
-                  }
-                  loadEditor()
-              }
-
-              func loadEditor() {
-                  number += 1
-                  let view = WKWebView(frame: CGRect(x: 0, y: 100, width: 800, height: 600))
-                  view.customUserAgent = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15) AppleWebKit/605.1.15 (KHTML, like Gecko) CodeApp"
-                  view.configuration.userContentController.add(self, name: "toggleMessageHandler")
-                  self.view.addSubview(view)
-                  webView = view
-                  loadStart = Date()
-                  view.load(URLRequest(url: URL(string: "http://localhost:20234/index.html")!))
-              }
-
-              func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
-                  guard let body = message.body as? [String: Any], body["Event"] as? String == "Editor Initialising" else { return }
-                  log(String(format: "EDITOR \(number) started after %.1f s", Date().timeIntervalSince(loadStart)))
-                  webView?.evaluateJavaScript(timings) { result, _ in log("page \(result ?? "")") }
-                  guard number == 1 else { return }
-                  DispatchQueue.main.asyncAfter(deadline: .now() + 1) {
-                      log("focus")
-                      if self.usesField {
-                          self.view.addSubview(self.field)
-                          self.field.becomeFirstResponder()
-                      } else {
-                          self.webView?.evaluateJavaScript("editor.focus(); editor.trigger('', 'editor.action.quickCommand'); 1")
-                      }
-                      DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
-                          log("next editor")
-                          self.field.removeFromSuperview()
-                          self.webView?.removeFromSuperview()
-                          self.loadEditor()
-                      }
-                  }
-              }
-          }
-
-          @main class Delegate: UIResponder, UIApplicationDelegate {
-              func application(
-                  _ application: UIApplication, configurationForConnecting session: UISceneSession,
-                  options: UIScene.ConnectionOptions
-              ) -> UISceneConfiguration {
-                  let configuration = UISceneConfiguration(name: nil, sessionRole: session.role)
-                  configuration.delegateClass = Scene.self
-                  return configuration
-              }
-          }
-          class Scene: UIResponder, UIWindowSceneDelegate {
-              var window: UIWindow?
-              func scene(_ scene: UIScene, willConnectTo session: UISceneSession, options: UIScene.ConnectionOptions) {
-                  let window = UIWindow(windowScene: scene as! UIWindowScene)
-                  window.rootViewController = Controller()
-                  window.makeKeyAndVisible()
-                  self.window = window
-              }
-          }
-          S
-          clang=$(xcrun -sdk iphonesimulator -f clang)
-          sdk=$(xcrun -sdk iphonesimulator --show-sdk-path)
-          "$clang" -target arm64-apple-ios27.0-simulator -isysroot "$sdk" -fobjc-arc -c focus.m -o focus.o
-          xcrun -sdk iphonesimulator swiftc -swift-version 5 -parse-as-library -target arm64-apple-ios27.0-simulator \
-            control.swift focus.o -o Control.app/Control
-          cat > Control.app/Info.plist <<'P'
-          <?xml version="1.0" encoding="UTF-8"?>
-          <plist version="1.0"><dict>
-          <key>CFBundleIdentifier</key><string>test.control</string>
-          <key>CFBundleExecutable</key><string>Control</string>
-          <key>CFBundleName</key><string>Control</string>
-          <key>CFBundlePackageType</key><string>APPL</string>
-          <key>CFBundleVersion</key><string>1</string>
-          <key>CFBundleShortVersionString</key><string>1</string>
-          <key>MinimumOSVersion</key><string>27.0</string>
-          <key>UIDeviceFamily</key><array><integer>1</integer><integer>2</integer></array>
-          <key>UILaunchScreen</key><dict/>
-          <key>UIApplicationSceneManifest</key><dict><key>UIApplicationSupportsMultipleScenes</key><false/></dict>
-          <key>NSAppTransportSecurity</key><dict><key>NSAllowsArbitraryLoads</key><true/></dict>
-          </dict></plist>
-          P
-          codesign -s - Control.app
-
       - name: Add recorder to the tests
         run: |
           cat >> CodeUITests/CodeUITests.swift <<'S'
@@ -185,6 +44,26 @@ jobs:
                   fflush(file)
               }
 
+              /// Set while an editor starts
+              static var loadStart: Date? { didSet { dumps = 0 } }
+              static var dumps = 0
+
+              private static func dumpAllThreads() {
+                  var threads: thread_act_array_t?
+                  var count = mach_msg_type_number_t(0)
+                  guard task_threads(mach_task_self_, &threads, &count) == KERN_SUCCESS, let threads else { return }
+                  let own = mach_thread_self()
+                  var groups = [String: Int]()
+                  for index in 0..<Int(count) where threads[index] != own {
+                      let text = capture(threads[index]).prefix(45).map(describe).joined(separator: " < ")
+                      groups[text, default: 0] += 1
+                  }
+                  log("ALL \(count) THREADS")
+                  for (text, number) in groups.sorted(by: { $0.value > $1.value }) {
+                      log("  THREADS \(number): \(text)")
+                  }
+              }
+
               /// Has to be called on the main thread
               static func run() {
                   guard !isRunning else { return }
@@ -195,6 +74,8 @@ jobs:
               }
 
               private final class Latency: @unchecked Sendable {
+                  private let queue: DispatchQueue
+                  init(_ queue: DispatchQueue) { self.queue = queue }
                   private let lock = NSLock()
                   private var pending: Date?
                   private var longest = 0.0
@@ -207,7 +88,7 @@ jobs:
                           return
                       }
                       pending = Date()
-                      DispatchQueue.main.async { self.finish() }
+                      queue.async { self.finish() }
                   }
 
                   private func finish() {
@@ -226,25 +107,30 @@ jobs:
               }
 
               private static func watch(_ main: thread_t) {
-                  let latency = Latency()
+                  let (latency, sharedLatency) = (Latency(.main), Latency(.global()))
                   var stacks = [[UInt]]()
                   var windowStart = Date()
                   var cpu = cpuTime(of: main)
                   while true {
                       latency.measure()
+                      sharedLatency.measure()
+                      if let load = loadStart, dumps < 3, Date().timeIntervalSince(load) > 10 * Double(dumps + 1) {
+                          dumps += 1
+                          dumpAllThreads()
+                      }
                       stacks.append(capture(main))
                       usleep(50_000)
                       let time = Date().timeIntervalSince(windowStart)
                       guard time > 10 else { continue }
                       let newCPU = cpuTime(of: main)
-                      report(stacks, time: time, cpu: newCPU - cpu, longest: latency.reset())
+                      report(stacks, time: time, cpu: newCPU - cpu, longest: latency.reset(), shared: sharedLatency.reset())
                       stacks = []
                       cpu = newCPU
                       windowStart = Date()
                   }
               }
 
-              private static func report(_ stacks: [[UInt]], time: Double, cpu: Double, longest: Double) {
+              private static func report(_ stacks: [[UInt]], time: Double, cpu: Double, longest: Double, shared: Double) {
                   var names = [UInt: String]()
                   var counts = [String: Int]()
                   var leaves = [String: Int]()
@@ -260,12 +146,12 @@ jobs:
                           counts[symbol, default: 0] += 1
                       }
                   }
-                  log(String(format: "main thread: %.1f s of CPU in %.1f s, longest wait %.1f s, %d samples",
-                      cpu, time, longest, stacks.count))
+                  log(String(format: "main thread: %.1f s of CPU in %.1f s, longest wait %.1f s, shared queue %.1f s, %d samples",
+                      cpu, time, longest, shared, stacks.count))
                   for (name, count) in leaves.sorted(by: { $0.value > $1.value }).prefix(4) {
                       log("  LEAF \(count) \(name)")
                   }
-                  for (name, count) in counts.sorted(by: { $0.value > $1.value }).prefix(14) {
+                  for (name, count) in counts.sorted(by: { $0.value > $1.value }).prefix(3) {
                       log("  IN \(count) \(name)")
                   }
               }
@@ -342,10 +228,11 @@ jobs:
           text = open(path).read()
           old = "        let editor = MonacoImplementation(options: options, theme: EditorTheme())\n"
           assert text.count(old) == 1
-          text = text.replace(old, '        Recorder.run()\n        Recorder.log("load editor")\n' + old)
+          text = text.replace(old, '        Recorder.run()\n        Recorder.log("load editor")\n        Recorder.loadStart = Date()\n' + old)
           old = '        try await wait("start of the editor") { self.delegate.isInitialised }\n'
           assert text.count(old) == 1
           text = text.replace(old, old + '''        Recorder.log("EDITOR started")
+                  Recorder.loadStart = nil
                   let page = try await evaluate(Recorder.timings, in: editor) as? String
                   Recorder.log("page " + (page ?? ""))
           ''')
@@ -363,50 +250,24 @@ jobs:
         run: |
           runtime=com.apple.CoreSimulator.SimRuntime.iOS-27-2
           type=$(xcrun simctl list devicetypes | grep "^iPad (A16)" | grep -o "com.apple[^)]*")
-          bundle=$(find Resources -maxdepth 2 -name "monaco-textmate.bundle" | head -1)
           boot() {
             id=$(xcrun simctl create "$1" "$type" "$runtime")
             xcrun simctl boot "$id"; xcrun simctl bootstatus "$id" > /dev/null
           }
-          processes() {
-            while true; do
-              echo "CPU $(date +%T) load$(sysctl -n vm.loadavg | cut -d' ' -f2-3)" \
-                "$(ps -Aceo pcpu,comm -r | sed 1d | head -7 | awk '{p=$1; $1=""; printf "%s%%%s; ", p, $0}')"
-              sleep 10
-            done
-          }
           for i in 1 2; do
-            for variant in web field; do
-              echo "== SMALL APP, new simulator, keyboard for $variant"
-              python3 -m http.server 20234 --bind 127.0.0.1 --directory "$bundle" > /dev/null 2>&1 &
-              server=$!
-              boot "small$variant$i"
-              xcrun simctl install "$id" Control.app
-              processes > cpu.log & sampler=$!
-              xcrun simctl launch --console-pty "$id" test.control $variant > control.log 2>&1 &
-              console=$!
-              for _ in $(seq 60); do
-                sleep 5
-                [ "$(grep -ac "CONTROL.*page {" control.log)" -ge 2 ] && break
-              done
-              xcrun simctl terminate "$id" test.control || true
-              wait $console || true
-              kill $sampler $server
-              grep -a CONTROL control.log | cut -c1-700 || tail -5 control.log
-              cat cpu.log
-              xcrun simctl shutdown "$id"; xcrun simctl delete "$id"
-            done
-            echo "== OUR APP, new simulator"
-            boot "app$i"
+            for messages in with without; do
+            echo "== NEW SIMULATOR, $messages system messages"
+            unset TEST_RUNNER_OS_ACTIVITY_MODE
+            [ $messages = without ] && export TEST_RUNNER_OS_ACTIVITY_MODE=disable || true
+            boot "app$messages$i"
             rm -f /tmp/recorder.log
-            processes > cpu.log & sampler=$!
             xcodebuild test-without-building -project Code.xcodeproj -scheme "Code UI" \
               -destination "platform=iOS Simulator,id=$id" -derivedDataPath build -parallel-testing-enabled NO \
               -only-testing:CodeUITests/MonacoTests/testCommandPaletteAndGoToLine \
               -only-testing:CodeUITests/MonacoTests/testEditorAfterDiffView > test.log 2>&1 || true
-            kill $sampler
-            cut -c1-700 /tmp/recorder.log | xcrun swift-demangle --simplified
-            grep -aoE "test[A-Za-z]+\]' (passed|failed).*" test.log
-            cat cpu.log
+            cut -c1-3500 /tmp/recorder.log | xcrun swift-demangle --simplified
+            echo "output of the test: $(wc -c < test.log) bytes"
+            grep -aoE "test[A-Za-z]+\]' (passed|failed).*" test.log || true
             xcrun simctl shutdown "$id"; xcrun simctl delete "$id"
+            done
           done
