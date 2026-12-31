@@ -1,5 +1,5 @@
-# TEMPORARY: records all threads of the app while the web server for the editor doesn't answer,
-# with and without the messages that the system writes for xcodebuild
+# TEMPORARY: checks that the editor starts quickly while Apple's Screen Time service blocks
+# the threads of the default priority
 name: Diagnose hang
 on:
   push:
@@ -55,7 +55,7 @@ jobs:
                   let own = mach_thread_self()
                   var groups = [String: Int]()
                   for index in 0..<Int(count) where threads[index] != own {
-                      let text = capture(threads[index]).prefix(45).map(describe).joined(separator: " < ")
+                      let text = capture(threads[index]).prefix(70).map(describe).joined(separator: " < ")
                       groups[text, default: 0] += 1
                   }
                   log("ALL \(count) THREADS")
@@ -108,29 +108,31 @@ jobs:
 
               private static func watch(_ main: thread_t) {
                   let (latency, sharedLatency) = (Latency(.main), Latency(.global()))
+                  let highLatency = Latency(.global(qos: .userInitiated))
                   var stacks = [[UInt]]()
                   var windowStart = Date()
                   var cpu = cpuTime(of: main)
                   while true {
                       latency.measure()
                       sharedLatency.measure()
-                      if let load = loadStart, dumps < 3, Date().timeIntervalSince(load) > 10 * Double(dumps + 1) {
+                      highLatency.measure()
+                      if let load = loadStart, dumps < 3, Date().timeIntervalSince(load) > 4 * Double(dumps + 1) {
                           dumps += 1
                           dumpAllThreads()
                       }
                       stacks.append(capture(main))
                       usleep(50_000)
                       let time = Date().timeIntervalSince(windowStart)
-                      guard time > 10 else { continue }
+                      guard time > 5 else { continue }
                       let newCPU = cpuTime(of: main)
-                      report(stacks, time: time, cpu: newCPU - cpu, longest: latency.reset(), shared: sharedLatency.reset())
+                      report(stacks, time: time, cpu: newCPU - cpu, longest: latency.reset(), shared: sharedLatency.reset(), high: highLatency.reset())
                       stacks = []
                       cpu = newCPU
                       windowStart = Date()
                   }
               }
 
-              private static func report(_ stacks: [[UInt]], time: Double, cpu: Double, longest: Double, shared: Double) {
+              private static func report(_ stacks: [[UInt]], time: Double, cpu: Double, longest: Double, shared: Double, high: Double) {
                   var names = [UInt: String]()
                   var counts = [String: Int]()
                   var leaves = [String: Int]()
@@ -146,8 +148,8 @@ jobs:
                           counts[symbol, default: 0] += 1
                       }
                   }
-                  log(String(format: "main thread: %.1f s of CPU in %.1f s, longest wait %.1f s, shared queue %.1f s, %d samples",
-                      cpu, time, longest, shared, stacks.count))
+                  log(String(format: "main thread: %.1f s of CPU in %.1f s, longest wait %.1f s, shared queue %.1f s, high priority %.1f s, %d samples",
+                      cpu, time, longest, shared, high, stacks.count))
                   for (name, count) in leaves.sorted(by: { $0.value > $1.value }).prefix(4) {
                       log("  LEAF \(count) \(name)")
                   }
@@ -254,20 +256,16 @@ jobs:
             id=$(xcrun simctl create "$1" "$type" "$runtime")
             xcrun simctl boot "$id"; xcrun simctl bootstatus "$id" > /dev/null
           }
-          for i in 1 2; do
-            for messages in with without; do
-            echo "== NEW SIMULATOR, $messages system messages"
-            unset TEST_RUNNER_OS_ACTIVITY_MODE
-            [ $messages = without ] && export TEST_RUNNER_OS_ACTIVITY_MODE=disable || true
-            boot "app$messages$i"
+          for i in 1 2 3 4 5; do
+            echo "== NEW SIMULATOR $i"
+            boot "app$i"
             rm -f /tmp/recorder.log
             xcodebuild test-without-building -project Code.xcodeproj -scheme "Code UI" \
               -destination "platform=iOS Simulator,id=$id" -derivedDataPath build -parallel-testing-enabled NO \
               -only-testing:CodeUITests/MonacoTests/testCommandPaletteAndGoToLine \
               -only-testing:CodeUITests/MonacoTests/testEditorAfterDiffView > test.log 2>&1 || true
-            cut -c1-3500 /tmp/recorder.log | xcrun swift-demangle --simplified
+            cut -c1-6000 /tmp/recorder.log | xcrun swift-demangle --simplified
             echo "output of the test: $(wc -c < test.log) bytes"
             grep -aoE "test[A-Za-z]+\]' (passed|failed).*" test.log || true
             xcrun simctl shutdown "$id"; xcrun simctl delete "$id"
-            done
           done
