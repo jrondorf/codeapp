@@ -25,9 +25,6 @@ class EditorService {
             GCDWebServerOption_AutomaticallySuspendInBackground: true,
             GCDWebServerOption_Port: EditorService.PORT,
             GCDWebServerOption_BindToLocalhost: true,
-            // DISPATCH_QUEUE_PRIORITY_HIGH. WebKit asks the Screen Time service about each web
-            // view and can block the threads of the default priority until it answers.
-            GCDWebServerOption_DispatchQueuePriority: 2,
         ])
     }
 }
