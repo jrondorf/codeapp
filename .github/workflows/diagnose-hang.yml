@@ -1,4 +1,4 @@
-# TEMPORARY: summarises the recording of the hang (run 52903820524)
+# TEMPORARY: records what the app does while its main thread is blocked after the keyboard appeared
 name: Diagnose hang
 on:
   push:
@@ -10,43 +10,47 @@ permissions:
   contents: read
 
 jobs:
-  summary:
-    name: Summary
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
+  sample:
+    name: Sample hang
+    runs-on: xcode-27
+    timeout-minutes: 60
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
+      TARGET: "platform=iOS Simulator,name=iPad (A16),OS=27.2"
     steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
       - uses: actions/download-artifact@v4
         with:
-          name: samples
-          run-id: 52903820524
+          name: monaco-textmate.bundle
+          run-id: 52903820431
           github-token: ${{ github.token }}
-      - run: |
-          cat > main.py <<'P'
-          import glob, re
-          for f in sorted(glob.glob("*.txt")):
-              if f == "load.txt": continue
-              t = open(f, errors="replace").read()
-              m = re.search(r"Call graph:\n(.*?)\n\s*\n?Total number", t, re.S)
-              if not m: print("==", f, "no graph", len(t)); continue
-              lines = m[1].split("\n")
-              tops = [i for i, l in enumerate(lines) if re.match(r"^    \d+ Thread_", l)]
-              end = tops[1] if len(tops) > 1 else len(lines)
-              main = lines[:end]
-              number = re.match(r"\s*(\d+)", main[0])
-              if not number: print("==", f, "unexpected"); print(t[:1500]); continue
-              total = int(number[1])
-              # the stack that the main thread has in most samples
-              path = []
-              for l in main:
-                  k = re.match(r"^([ +!:|]*)(\d+) (.*)", l)
-                  if k and int(k[2]) >= total * 0.6:
-                      path.append(re.sub(r"\s+\[0x.*", "", k[3])[:150])
-              idle = any("mach_msg" in p for p in path[-3:]) and not any("BlockUntil" in p or "waitFor" in p or "Sync" in p for p in path)
-              print("==", f, "samples", total, "IDLE" if idle else "BUSY OR BLOCKED")
-              if not idle:
-                  for p in path[-28:]: print("    ", p)
-          P
-          python3 -I main.py
-          ls -l --time-style=full-iso
-          echo LOAD; cat load.txt | head -80
-          echo HANG; awk '/testCommandPaletteAndGoToLine\]. started/,/testEditorAfterDiffView\]. passed/' test.log | grep -avE "DEBUG|cfprefsd" | cut -c1-330 | head -150
+
+      - name: Build
+        run: |
+          MONACO_BUNDLE="$PWD/monaco-textmate.bundle.zip" sh ./downloadFrameworks.sh > /dev/null
+          xcodebuild build-for-testing -project Code.xcodeproj -scheme "Code UI" \
+            -destination "$TARGET" -derivedDataPath build > build.log 2>&1 || { tail -50 build.log; exit 1; }
+
+      - name: Test and sample
+        run: |
+          for i in 1 2 3; do
+            echo "== RUN $i"
+            : > test.log
+            xcodebuild test-without-building -project Code.xcodeproj -scheme "Code UI" \
+              -destination "$TARGET" -derivedDataPath build -parallel-testing-enabled NO \
+              -only-testing:CodeUITests/MonacoTests/testCommandPaletteAndGoToLine \
+              -only-testing:CodeUITests/MonacoTests/testEditorAfterDiffView > test.log 2>&1 &
+            tests=$!
+            until grep -aq "testCommandPaletteAndGoToLine\]' \(passed\|failed\)" test.log || ! kill -0 $tests 2>/dev/null; do sleep 0.5; done
+            sleep 4
+            echo "$(date -u +%T) $(sysctl -n vm.loadavg)"
+            sudo sample "$(pgrep -x CodeUI | head -1)" 6 50 -mayDie -file "sample$i.txt" || true
+            echo "$(date -u +%T) sample written"
+            wait $tests || true
+            grep -aoE "Editor: [a-z ]+ after [0-9.]+|testEditorAfterDiffView\]' (passed|failed).*" test.log
+            echo "-- main thread"
+            awk '/^Call graph:/{p=1;next} p&&/^    [0-9]+ Thread_/{n++} p&&n==1' "sample$i.txt" | cut -c1-230 | head -230
+          done
