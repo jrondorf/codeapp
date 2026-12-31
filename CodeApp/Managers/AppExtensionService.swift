@@ -157,15 +157,14 @@ class AppExtensionService: NSObject {
                 }
                 task.cancel()
 
-                // In rare cases the system does not report that the process has ended. Nothing
-                // would launch it again then, so do it after about 3 seconds without a server.
+                // In rare cases the system does not report that the process has ended, or whether
+                // it has started. Nothing would launch it again then, so do it after about 3
+                // seconds without a server, or 5 seconds if it may still be starting.
                 let launch = currentLaunch
-                if (error as? URLError)?.code == .cannotConnectToHost, let launch,
-                    launch.isRunning
-                {
+                if (error as? URLError)?.code == .cannotConnectToHost, let launch {
                     refusedAttempts = launch === unreachableLaunch ? refusedAttempts + 1 : 1
                     unreachableLaunch = launch
-                    if refusedAttempts == 12 {
+                    if refusedAttempts == (launch.isRunning ? 12 : 20) {
                         print("Extension is not reachable, starting it again")
                         relaunch(after: launch)
                     }
@@ -173,7 +172,7 @@ class AppExtensionService: NSObject {
                     unreachableLaunch = nil
                 }
 
-                guard attempt < 40 else { throw error }
+                guard attempt < 60 else { throw error }
                 attempt += 1
                 try await Task.sleep(nanoseconds: 250_000_000)
             }
