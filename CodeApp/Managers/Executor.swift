@@ -83,10 +83,7 @@ class Executor {
     /// `ios_system` finds a session by the address of its identifier and may read it at any time, so
     /// this is never freed.
     private let sessionIdentifier: UnsafeMutablePointer<CChar>
-    private var pid: pid_t? = nil
 
-    private var stdin_file: UnsafeMutablePointer<FILE>?
-    private var stdout_file: UnsafeMutablePointer<FILE>?
     private var stdin_file_input: FileHandle? = nil
 
     private var receivedStdout: ((_ data: Data) -> Void)
@@ -229,7 +226,7 @@ class Executor {
         state = isInteractive ? .interactive : .running
 
         var stdin_pipe = Pipe()
-        stdin_file = fdopen(stdin_pipe.fileHandleForReading.fileDescriptor, "r")
+        var stdin_file = fdopen(stdin_pipe.fileHandleForReading.fileDescriptor, "r")
         while stdin_file == nil {
             stdin_pipe = Pipe()
             stdin_file = fdopen(stdin_pipe.fileHandleForReading.fileDescriptor, "r")
@@ -237,7 +234,7 @@ class Executor {
         stdin_file_input = stdin_pipe.fileHandleForWriting
 
         var stdout_pipe = Pipe()
-        stdout_file = fdopen(stdout_pipe.fileHandleForWriting.fileDescriptor, "w")
+        var stdout_file = fdopen(stdout_pipe.fileHandleForWriting.fileDescriptor, "w")
         while stdout_file == nil {
             stdout_pipe = Pipe()
             stdout_file = fdopen(stdout_pipe.fileHandleForWriting.fileDescriptor, "w")
@@ -247,7 +244,8 @@ class Executor {
 
         let queue = DispatchQueue(label: "\(command)", qos: .utility)
 
-        queue.async {
+        // The files belong to this command, even if another one starts before it has finished
+        queue.async { [stdin_pipe, stdout_pipe, stdin_file, stdout_file] in
             self.lastCommand = command
             Thread.current.name = command
 
@@ -256,12 +254,14 @@ class Executor {
             self.activateSession()
             ios_setDirectoryURL(self.currentWorkingDirectory)
             ios_setContext(self.sessionIdentifier)
-            ios_setStreams(self.stdin_file, self.stdout_file, self.stdout_file)
+            ios_setStreams(stdin_file, stdout_file, stdout_file)
 
             let code = self.run(command: command)
 
             try? stdin_pipe.fileHandleForReading.close()
-            self.stdin_file_input = nil
+            if self.stdin_file_input === stdin_pipe.fileHandleForWriting {
+                self.stdin_file_input = nil
+            }
 
             // Wait until all output has been read
             output.commandDidFinish()
@@ -312,11 +312,10 @@ class Executor {
         thread_stdout = nil
         thread_stderr = nil
 
-        pid = ios_fork()
+        let pid = ios_fork()
         let returnCode = ios_system(command)
-        ios_waitpid(pid!)
-        ios_releaseThreadId(pid!)
-        pid = nil
+        ios_waitpid(pid)
+        ios_releaseThreadId(pid)
 
         // Flush pipes to make sure all data is read
         fflush(thread_stdout)
