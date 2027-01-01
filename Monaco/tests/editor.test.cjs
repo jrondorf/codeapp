@@ -159,6 +159,69 @@ const tests = {
     assert.equal(await editor.text(), "pasted two");
   },
 
+  async "tabs or spaces"(editor) {
+    const setIndentation = (mode, tabSize) => editor.run(`(() => {
+      window.codeAppIndentation = { mode: "${mode}", tabSize: ${tabSize} };
+      const apply = (model) => {
+        const { mode, tabSize } = window.codeAppIndentation;
+        if (mode === "automatic") {
+          model.detectIndentation(true, tabSize);
+        } else {
+          model.updateOptions({ insertSpaces: mode === "spaces", tabSize });
+        }
+      };
+      monaco.editor.getModels().forEach(apply);
+      if (!window.codeAppIndentationListener) {
+        window.codeAppIndentationListener = monaco.editor.onDidCreateModel(apply);
+      }
+      return true;
+    })();`);
+    const insertTab = () => editor.run("editor.setPosition({lineNumber: 1, column: 1}); editor.trigger('keyboard', 'tab')");
+    await setIndentation("tabs", 4);
+    await editor.openFile(`${folder}/indent.txt`, "a");
+    await insertTab();
+    assert.equal(await editor.text(), "\ta");
+    await setIndentation("spaces", 2);
+    await insertTab();
+    assert.equal(await editor.text(), "  \ta");
+    await setIndentation("automatic", 4);
+    await editor.openFile(`${folder}/tabs.py`, "def f():\n\treturn 1\n\treturn 2\n");
+    assert.equal(await editor.run("editor.getModel().getOptions().insertSpaces"), false);
+  },
+
+  async "rulers, and suggestions without Enter"(editor) {
+    await editor.openFile(`${folder}/options.txt`, "a");
+    await editor.run("editor.updateOptions({rulers: [80, 100]})");
+    await editor.run("editor.updateOptions({acceptSuggestionOnEnter: 'off'})");
+    await editor.waitFor(() => editor.run("document.querySelectorAll('.view-ruler').length === 2"), "rulers", 5000);
+    assert.equal(await editor.run("editor.getOption(monaco.editor.EditorOption.acceptSuggestionOnEnter)"), "off");
+  },
+
+  async "pastes into the find widget if it is focused"(editor) {
+    const paste = (text) => editor.run(`(() => {
+      const text = decodeURIComponent(escape(window.atob('${base64(text)}')));
+      const focused = document.activeElement;
+      if (focused && focused.closest('.find-widget')) {
+        document.execCommand('insertText', false, text);
+      } else {
+        editor.executeEdits('source', [{
+          identifier: {major: 1, minor: 1}, range: editor.getSelection(),
+          text, forceMoveMarkers: true
+        }]);
+      }
+      return true;
+    })();`);
+    await editor.openFile(`${folder}/paste.txt`, "a");
+    await editor.run("editor.focus(); editor.setPosition({lineNumber: 1, column: 1})");
+    await paste("\u{e9} ");
+    assert.equal(await editor.text(), "\u{e9} a");
+    await editor.run("editor.trigger('', 'actions.find')");
+    await editor.waitFor(() => editor.run("!!document.activeElement.closest('.find-widget')"), "find widget");
+    await paste("b'\u{e9}");
+    assert.equal(await editor.run("document.activeElement.value"), "b'\u{e9}");
+    assert.equal(await editor.text(), "\u{e9} a");
+  },
+
   async "renamed files keep their text and undo history"(editor) {
     const [oldURL, newURL] = [`${folder}/old.txt`, `${folder}/new.js`];
     await editor.openFile(oldURL, "one");

@@ -128,6 +128,130 @@ final class CodeUITests: XCTestCase {
     }
 }
 
+final class EditorOptionsTests: XCTestCase {
+
+    func testRulerColumns() throws {
+        var options = EditorOptions()
+        XCTAssertEqual(options.rulerColumns, [])
+
+        options.rulers = "80, 120"
+        XCTAssertEqual(options.rulerColumns, [80, 120])
+
+        options.rulers = "0,abc,,100]}); 99999999999999999999"
+        XCTAssertEqual(options.rulerColumns, [100])
+    }
+
+    func testDecodesOptionsSavedByOlderVersions() throws {
+        let saved = try JSONEncoder().encode(EditorOptions())
+        var dictionary = try XCTUnwrap(
+            JSONSerialization.jsonObject(with: saved) as? [String: Any])
+        dictionary["indentation"] = nil
+        dictionary["acceptSuggestionOnEnter"] = nil
+        dictionary["rulers"] = nil
+
+        let options = try JSONDecoder().decode(
+            EditorOptions.self, from: JSONSerialization.data(withJSONObject: dictionary))
+
+        XCTAssertNil(options.indentation)
+        XCTAssertEqual(options.fontSize, EditorOptions().fontSize)
+    }
+}
+
+final class NewFileTemplateTests: XCTestCase {
+
+    func testTemplateFileName() throws {
+        XCTAssertEqual(
+            NewFileView.templateFileName(typedName: "", defaultName: "default.py"), "default.py")
+        XCTAssertEqual(
+            NewFileView.templateFileName(typedName: "server", defaultName: "default.py"),
+            "server.py")
+        XCTAssertEqual(
+            NewFileView.templateFileName(typedName: "server.pyw", defaultName: "default.py"),
+            "server.pyw")
+    }
+}
+
+final class ThemeImportTests: XCTestCase {
+
+    func testNormalizesThemeWithCommentsAndMissingFields() throws {
+        let json = """
+            {
+                // A comment
+                "colors": {
+                    "editor.background": "#000000",
+                    "sideBar.background": "#111111",
+                    "focusBorder": null,
+                },
+                "tokenColors": [{"scope": "comment", "settings": {"foreground": "#888888"}},],
+            }
+            """
+        let theme = try ThemeManager.normalizedTheme(
+            from: Data(json.utf8), fallbackName: "Pitch Black")
+        let colors = try XCTUnwrap(theme["colors"] as? [String: String])
+
+        XCTAssertEqual(theme["name"] as? String, "Pitch Black")
+        XCTAssertEqual(theme["type"] as? String, "dark")
+        XCTAssertEqual(colors["sideBar.background"], "#111111")
+        XCTAssertEqual(colors["statusBar.background"], "#000000")
+        XCTAssertNil(colors["focusBorder"])
+    }
+
+    func testDetectsLightTheme() throws {
+        let json = ##"{"colors": {"editor.background": "#FAFAFA"}, "tokenColors": []}"##
+        let theme = try ThemeManager.normalizedTheme(from: Data(json.utf8), fallbackName: "Paper")
+
+        XCTAssertEqual(theme["type"] as? String, "light")
+    }
+
+    func testRejectsOtherFiles() throws {
+        for json in ["", "[]", #"{"name": "package"}"#, #"{"colors": {}, "tokenColors": []}"#] {
+            XCTAssertThrowsError(
+                try ThemeManager.normalizedTheme(from: Data(json.utf8), fallbackName: ""))
+        }
+    }
+}
+
+final class MarkdownLocalImagesTests: XCTestCase {
+
+    private var directory: URL!
+
+    override func setUpWithError() throws {
+        directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(
+            at: directory.appendingPathComponent("my images"), withIntermediateDirectories: true)
+        try Data("image".utf8).write(to: directory.appendingPathComponent("my images/a.png"))
+    }
+
+    override func tearDownWithError() throws {
+        try FileManager.default.removeItem(at: directory)
+    }
+
+    private func embed(_ markdown: String) -> String {
+        MarkdownLocalImages.embed(
+            in: markdown, relativeTo: directory.appendingPathComponent("README.md"))
+    }
+
+    func testEmbedsLocalImages() throws {
+        let dataURL = "data:image/png;base64,\(Data("image".utf8).base64EncodedString())"
+
+        XCTAssertEqual(embed("![a](my%20images/a.png)"), "![a](\(dataURL))")
+        XCTAssertEqual(
+            embed("x ![a](<my images/a.png> \"title\") ![b](./my%20images/a.png) y"),
+            "x ![a](\(dataURL) \"title\") ![b](\(dataURL)) y")
+    }
+
+    func testLeavesEverythingElseAlone() throws {
+        for markdown in [
+            "![a](https://example.com/a.png)", "![a](missing.png)", "[a](my%20images/a.png)",
+            "![a](README.md)", "no images", "`![a](my%20images/a.png)`",
+            "```\n![a](my%20images/a.png)\n```",
+        ] {
+            XCTAssertEqual(embed(markdown), markdown)
+        }
+    }
+}
+
 final class NpmScriptParsingTests: XCTestCase {
 
     func testSplitScriptLineKeepsOperatorsAndQuotedText() {
@@ -716,6 +840,92 @@ final class UnsavedTextTests: XCTestCase {
         XCTAssertTrue(editor.isSaved)
         XCTAssertEqual(editor.content, "\u{e9}")
         XCTAssertEqual(editor.encoding, .isoLatin1)
+    }
+
+    @MainActor
+    func testSavingWithAnotherEncoding() async throws {
+        let app = try await makeApp()
+        let url = directory.appendingPathComponent("a.txt")
+        try "\u{e9}".write(to: url, atomically: false, encoding: .utf8)
+        let editor = openEditor(in: app, url: url, content: "\u{e9}")
+
+        await app.saveCurrentFileWithEncoding(encoding: .isoLatin1)
+        XCTAssertEqual(try Data(contentsOf: url), Data([0xe9]))
+        XCTAssertEqual(editor.encoding, .isoLatin1)
+
+        editor.content = "\u{1f600}"
+        await app.saveCurrentFileWithEncoding(encoding: .ascii)
+        XCTAssertEqual(try Data(contentsOf: url), Data([0xe9]))
+        XCTAssertEqual(editor.encoding, .isoLatin1)
+    }
+
+    /// Waits longer than auto save does.
+    private func waitForAutoSave() async throws {
+        try await Task.sleep(for: .seconds(3))
+    }
+
+    @MainActor
+    func testAutoSave() async throws {
+        let app = try await makeApp()
+        let names = ["a.txt", "b.txt", "deleted.txt", "closed.txt", "conflict.txt"]
+        var editors = [TextEditorInstance]()
+        for name in names {
+            let url = directory.appendingPathComponent(name)
+            try "old".write(to: url, atomically: false, encoding: .utf8)
+            editors.append(openEditor(in: app, url: url, content: "old"))
+        }
+        func change(to text: String, version: Int) {
+            for editor in editors where app.editors.contains(editor) {
+                app.editorImplementation(
+                    contentDidChangeForModelURL: editor.url.absoluteString, content: text,
+                    versionID: version)
+            }
+        }
+        func content(_ index: Int) -> String? {
+            try? String(contentsOf: editors[index].url, encoding: .utf8)
+        }
+
+        // It is off by default
+        XCTAssertFalse(app.autoSaveEnabled)
+        change(to: "1", version: 2)
+        try await waitForAutoSave()
+        XCTAssertEqual(content(0), "old")
+
+        app.autoSaveEnabled = true
+        defer { app.autoSaveEnabled = false }
+        editors[4].lastSavedDate = .distantPast
+        change(to: "2", version: 3)
+        try FileManager.default.removeItem(at: editors[2].url)
+        app.closeEditor(editor: editors[3], force: true)
+        try await waitForAutoSave()
+        // All files are saved, not only the one that changed last
+        XCTAssertEqual(content(0), "2")
+        XCTAssertEqual(content(1), "2")
+        XCTAssertTrue(editors[0].isSaved && editors[1].isSaved)
+        XCTAssertNil(content(2))
+        XCTAssertEqual(content(3), "old")
+        XCTAssertEqual(content(4), "old")
+
+        // The user is only told once about a change by another app
+        XCTAssertTrue(editors[4].isAutoSavePaused)
+        XCTAssertFalse(editors[0].isAutoSavePaused)
+    }
+
+    @MainActor
+    func testNewFolderCanBeNamed() async throws {
+        let app = try await makeApp()
+        try await app.createFolder(at: directory)
+        try await app.createFolder(at: directory)
+        let newFolder = try XCTUnwrap(app.newFolderToRename)
+        var isDirectory: ObjCBool = false
+        XCTAssertTrue(
+            FileManager.default.fileExists(atPath: newFolder.path, isDirectory: &isDirectory))
+        XCTAssertTrue(isDirectory.boolValue)
+        XCTAssertEqual(
+            try FileManager.default.contentsOfDirectory(atPath: directory.path).count, 2)
+        // But not anymore if it shows up much later
+        try await Task.sleep(for: .seconds(4))
+        XCTAssertNil(app.newFolderToRename)
     }
 
     @MainActor
@@ -1382,6 +1592,29 @@ final class LocalFileSystemProviderTests: XCTestCase {
         XCTAssertEqual(try String(contentsOf: url, encoding: .utf8), "new")
     }
 
+    func testDeleting() throws {
+        func delete(_ url: URL) throws {
+            var result: Error?
+            provider.removeItem(at: url) { result = $0 }
+            if let result { throw result }
+        }
+        let target = try makeFile("target.txt")
+        let link = directory.appendingPathComponent("link.txt")
+        try FileManager.default.createSymbolicLink(at: link, withDestinationURL: target)
+        let modules = directory.appendingPathComponent("node_modules", isDirectory: true)
+        try FileManager.default.createDirectory(
+            at: modules.appendingPathComponent("a"), withIntermediateDirectories: true)
+
+        for url in [link, modules] {
+            try delete(url)
+            XCTAssertThrowsError(try FileManager.default.attributesOfItem(atPath: url.path))
+        }
+        XCTAssertEqual(try String(contentsOf: target, encoding: .utf8), "old")
+        try delete(target)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: target.path))
+        XCTAssertThrowsError(try delete(target))
+    }
+
     func testExistingFileIsNotOverwrittenUnlessRequested() throws {
         let url = try makeFile("a.txt")
         XCTAssertThrowsError(try write("new", to: url, overwrite: false))
@@ -1783,6 +2016,62 @@ final class MonacoTests: XCTestCase {
         await editor.createNewModel(url: url, value: "old")
         await editor.setValueForModel(url: url, value: "new")
         XCTAssertEqual(delegate.changes.last?.content, "new")
+    }
+
+    @MainActor
+    func testIndentationAndOtherOptions() async throws {
+        var options = EditorOptions()
+        options.indentation = .tabs
+        options.rulers = "80, 120"
+        options.acceptSuggestionOnEnter = false
+        let editor = try await makeEditor(options: options)
+        try await wait("options") {
+            try await self.evaluate(
+                "editor.getOption(monaco.editor.EditorOption.rulers).length", in: editor)
+                as? Int == 2
+        }
+        let accepts = try await evaluate(
+            "editor.getOption(monaco.editor.EditorOption.acceptSuggestionOnEnter)", in: editor)
+        XCTAssertEqual(accepts as? String, "off")
+
+        await editor.createNewModel(url: "file:///folder/a.txt", value: "a")
+        await editor.insertTab()
+        let tabs = try await text(of: editor)
+        XCTAssertEqual(tabs, "\ta")
+
+        // The options also apply to files that are already open
+        options.indentation = .spaces
+        options.tabRenderSize = 2
+        editor.options = options
+        try await wait("spaces") {
+            try await self.evaluate("editor.getModel().getOptions().insertSpaces", in: editor)
+                as? Bool == true
+        }
+        await editor.createNewModel(url: "file:///folder/b.txt", value: "b")
+        await editor.insertTab()
+        let spaces = try await text(of: editor)
+        XCTAssertEqual(spaces, "  b")
+    }
+
+    @MainActor
+    func testPastingIntoFindWidget() async throws {
+        let editor = try await makeEditor()
+        await editor.createNewModel(url: "file:///folder/a.txt", value: "a")
+        await editor.pasteText(text: "\u{e9} ")
+        let pasted = try await text(of: editor)
+        XCTAssertEqual(pasted, "\u{e9} a")
+
+        _ = try await evaluate(
+            "editor.focus(); editor.trigger('', 'actions.find'); true", in: editor)
+        try await wait("find widget") {
+            try await self.evaluate(
+                "!!document.activeElement.closest('.find-widget')", in: editor) as? Bool == true
+        }
+        await editor.pasteText(text: "b'\u{e9}")
+        let term = try await evaluate("document.activeElement.value", in: editor)
+        XCTAssertEqual(term as? String, "b'\u{e9}")
+        let unchanged = try await text(of: editor)
+        XCTAssertEqual(unchanged, "\u{e9} a")
     }
 
     /// VS Code finds these in a worker, which starts differently in WebKit than in other browsers.
