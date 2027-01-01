@@ -136,7 +136,7 @@ class AppExtensionService: NSObject {
     private func connect(_ call: Call, request: String) async throws -> URLSessionWebSocketTask {
         let url = URL(string: "ws://127.0.0.1:\(String(AppExtensionService.PORT))/websocket")!
         var attempt = 0
-        var unreachableLaunch: Launch? = nil
+        var unreachable: (launch: Launch, isRunning: Bool)? = nil
         var refusedAttempts = 0
         while true {
             let task = URLSession.shared.webSocketTask(with: url)
@@ -159,20 +159,24 @@ class AppExtensionService: NSObject {
 
                 // In rare cases the system does not report that the process has ended, or whether
                 // it has started. Nothing would launch it again then, so do it after about 3
-                // seconds without a server, or 5 seconds if it may still be starting.
+                // seconds without a server. A start can take long if the device is busy, and a second
+                // one would disturb it, so wait for at least 20 seconds before giving up on it.
                 let launch = currentLaunch
                 if (error as? URLError)?.code == .cannotConnectToHost, let launch {
-                    refusedAttempts = launch === unreachableLaunch ? refusedAttempts + 1 : 1
-                    unreachableLaunch = launch
-                    if refusedAttempts == (launch.isRunning ? 12 : 20) {
+                    let isRunning = launch.isRunning
+                    let isSame =
+                        unreachable?.launch === launch && unreachable?.isRunning == isRunning
+                    refusedAttempts = isSame ? refusedAttempts + 1 : 1
+                    unreachable = (launch, isRunning)
+                    if refusedAttempts == (isRunning ? 12 : 80) {
                         print("Extension is not reachable, starting it again")
                         relaunch(after: launch)
                     }
                 } else {
-                    unreachableLaunch = nil
+                    unreachable = nil
                 }
 
-                guard attempt < 60 else { throw error }
+                guard attempt < 240 else { throw error }
                 attempt += 1
                 try await Task.sleep(nanoseconds: 250_000_000)
             }
