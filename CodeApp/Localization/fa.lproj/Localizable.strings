@@ -587,3 +587,18 @@
 "terminal.tab.kill_confirmation.message" = "این ترمینال یک فرایند در حال اجرا دارد. آیا از توقف آن مطمئن هستید؟";
 
 "Based on Code App by thebaselab" = "بر پایهٔ Code App از thebaselab";
+
+"panel.maximize" = "بزرگ کردن پنل";
+"panel.restore" = "بازگرداندن پنل";
+"file.save_with_encoding" = "ذخیره با کدگذاری";
+"settings.editor.indentation" = "تورفتگی";
+"settings.editor.indentation.automatic" = "تشخیص خودکار";
+"settings.editor.indentation.spaces" = "فاصله";
+"settings.editor.indentation.tabs" = "تب";
+"settings.editor.rulers" = "خط‌کش‌های عمودی";
+"settings.editor.auto_save" = "ذخیرهٔ خودکار";
+"settings.editor.accept_suggestion_on_enter" = "پذیرش پیشنهاد با Enter";
+"settings.themes.import" = "وارد کردن تم";
+"settings.themes.import.notes" = "فایل JSON یک تم VS Code را انتخاب کنید. برای حذف تم واردشده، آن را لمس کرده و نگه دارید.";
+"errors.theme.invalid" = "این فایل یک تم رنگی VS Code نیست.";
+"errors.theme.name_taken" = "یک تم داخلی با این نام وجود دارد.";

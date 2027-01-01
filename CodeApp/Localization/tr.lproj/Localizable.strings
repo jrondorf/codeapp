@@ -699,3 +699,18 @@
 "terminal.tab.kill_confirmation.cancel" = "İptal";
 "terminal.tab.kill_confirmation.kill" = "Sonlandır";
 "terminal.tab.kill_confirmation.message" = "Bu terminalde çalışan bir işlem var. Gerçekten sonlandırmak istiyor musunuz?";
+
+"panel.maximize" = "Paneli Büyüt";
+"panel.restore" = "Paneli Geri Yükle";
+"file.save_with_encoding" = "Kodlamayla Kaydet";
+"settings.editor.indentation" = "Girinti";
+"settings.editor.indentation.automatic" = "Otomatik Algıla";
+"settings.editor.indentation.spaces" = "Boşluklar";
+"settings.editor.indentation.tabs" = "Sekmeler";
+"settings.editor.rulers" = "Dikey Çizgiler";
+"settings.editor.auto_save" = "Otomatik Kaydet";
+"settings.editor.accept_suggestion_on_enter" = "Öneriyi Enter ile Kabul Et";
+"settings.themes.import" = "Tema İçe Aktar";
+"settings.themes.import.notes" = "Bir VS Code temasının JSON dosyasını seçin. İçe aktarılan bir temayı silmek için üzerine basılı tutun.";
+"errors.theme.invalid" = "Bu dosya bir VS Code renk teması değil.";
+"errors.theme.name_taken" = "Bu ada sahip yerleşik bir tema zaten var.";

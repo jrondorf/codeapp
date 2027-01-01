@@ -691,3 +691,18 @@
 "terminal.tab.kill_confirmation.message" = "此终端有正在运行的进程。您确定要关闭它吗?";
 
 "Based on Code App by thebaselab" = "基于 thebaselab 的 Code App";
+
+"panel.maximize" = "最大化面板";
+"panel.restore" = "还原面板";
+"file.save_with_encoding" = "以编码保存";
+"settings.editor.indentation" = "缩进";
+"settings.editor.indentation.automatic" = "自动检测";
+"settings.editor.indentation.spaces" = "空格";
+"settings.editor.indentation.tabs" = "制表符";
+"settings.editor.rulers" = "标尺";
+"settings.editor.auto_save" = "自动保存";
+"settings.editor.accept_suggestion_on_enter" = "按 Enter 键接受建议";
+"settings.themes.import" = "导入主题";
+"settings.themes.import.notes" = "请选择 VS Code 主题的 JSON 文件。长按已导入的主题可将其删除。";
+"errors.theme.invalid" = "此文件不是 VS Code 颜色主题。";
+"errors.theme.name_taken" = "已存在同名的内置主题。";

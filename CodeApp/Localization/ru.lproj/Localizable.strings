@@ -730,3 +730,18 @@
 "terminal.tab.kill_confirmation.message" = "Этот терминал имеет запущенный процесс. Вы уверены, что хотите его закрыть?";
 
 "Based on Code App by thebaselab" = "На основе Code App от thebaselab";
+
+"panel.maximize" = "Развернуть панель";
+"panel.restore" = "Восстановить панель";
+"file.save_with_encoding" = "Сохранить в кодировке";
+"settings.editor.indentation" = "Отступы";
+"settings.editor.indentation.automatic" = "Определять автоматически";
+"settings.editor.indentation.spaces" = "Пробелы";
+"settings.editor.indentation.tabs" = "Табуляция";
+"settings.editor.rulers" = "Вертикальные линейки";
+"settings.editor.auto_save" = "Автосохранение";
+"settings.editor.accept_suggestion_on_enter" = "Принимать подсказку клавишей Enter";
+"settings.themes.import" = "Импортировать тему";
+"settings.themes.import.notes" = "Выберите JSON-файл темы VS Code. Чтобы удалить импортированную тему, нажмите на неё и удерживайте.";
+"errors.theme.invalid" = "Этот файл не является цветовой темой VS Code.";
+"errors.theme.name_taken" = "Встроенная тема с таким названием уже существует.";
