@@ -121,9 +121,20 @@ class LocalFileSystemProvider: FileSystemProvider {
         }
     }
 
+    /// Folders that can be created again. Their many files would take up space in the trash.
+    private static let foldersWithoutTrash = ["node_modules", "__pycache__"]
+
     func removeItem(at: URL, completionHandler: @escaping (Error?) -> Void) {
         do {
-            try FileManager.default.removeItem(at: at)
+            let skipsTrash =
+                Self.foldersWithoutTrash.contains(at.lastPathComponent)
+                || at.pathComponents.contains(".Trash")
+            // Not every location has a trash
+            if skipsTrash
+                || (try? FileManager.default.trashItem(at: at, resultingItemURL: nil)) == nil
+            {
+                try FileManager.default.removeItem(at: at)
+            }
             completionHandler(nil)
         } catch {
             completionHandler(error)

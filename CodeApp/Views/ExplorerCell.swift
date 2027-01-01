@@ -54,6 +54,22 @@ private struct FileCell: View {
         }
     }
 
+    private func startRenaming() {
+        isRenaming = true
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) {
+            focusedField = .rename
+        }
+    }
+
+    private func renameIfNewlyCreated() {
+        guard let newFolder = App.newFolderToRename?.resolvingSymlinksInPath(),
+            let url = item._url,
+            url.scheme == newFolder.scheme, url.path == newFolder.path
+        else { return }
+        App.newFolderToRename = nil
+        startRenaming()
+    }
+
     var body: some View {
 
         HStack {
@@ -118,6 +134,7 @@ private struct FileCell: View {
 
         }
         .padding(5)
+        .onAppear(perform: renameIfNewlyCreated)
         .onReceive(
             NotificationCenter.default.publisher(
                 for: Notification.Name("explorer.cell.rename"),
@@ -127,10 +144,7 @@ private struct FileCell: View {
                 print("explorer.cell.rename")
                 guard let target = notification.userInfo?["target"] as? String else { return }
                 if target == item.id {
-                    isRenaming = true
-                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) {
-                        focusedField = .rename
-                    }
+                    startRenaming()
                 }
             }
         )

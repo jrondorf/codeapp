@@ -201,6 +201,7 @@ struct ExplorerFileTree: View {
             Task {
                 guard let url = item._url else { return }
                 try await App.createFolder(at: url)
+                App.workSpaceStorage.expandedCells.insert(item.id)
             }
         }
 
