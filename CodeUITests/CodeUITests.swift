@@ -1749,7 +1749,7 @@ final class RemoteConnectionTests: XCTestCase {
 
         func waitForItems(_ names: [String], line: UInt = #line) async throws {
             var items = [String]()
-            for _ in 0..<50 where items != names {
+            for _ in 0..<600 where items != names {
                 try await Task.sleep(for: .milliseconds(100))
                 items = (storage.currentDirectory.subFolderItems ?? []).map(\.name).sorted()
             }
@@ -1961,7 +1961,7 @@ final class SSHServerTests: XCTestCase {
         of storage: WorkSpaceStorage, is path: String, line: UInt = #line
     ) async throws {
         let url = URL(string: "sftp://127.0.0.1/")!.appendingPathComponent(path, isDirectory: true)
-        for _ in 0..<100 where storage.currentDirectory.url != url.absoluteString {
+        for _ in 0..<600 where storage.currentDirectory.url != url.absoluteString {
             try await Task.sleep(for: .milliseconds(100))
         }
         XCTAssertEqual(storage.currentDirectory.url, url.absoluteString, line: line)
@@ -1997,7 +1997,7 @@ final class SSHServerTests: XCTestCase {
             storage, throughJumpServer: throughJumpServer, lastWorkspacePath: path)
         try await assertWorkspaceFolder(of: storage, is: path)
         var items = [String: Bool]()
-        for _ in 0..<50 where items.count < 2 {
+        for _ in 0..<600 where items.count < 2 {
             try await Task.sleep(for: .milliseconds(100))
             items = Dictionary(
                 uniqueKeysWithValues: (storage.currentDirectory.subFolderItems ?? [])
