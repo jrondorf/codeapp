@@ -1054,6 +1054,8 @@ final class ExecutorTests: XCTestCase {
     @MainActor
     func testExecutorStaysBusyBetweenCommands() async throws {
         let terminal = Terminal(root: directory)
+        // After an installation, the first command waits for the files of the C compiler
+        _ = await terminal.run("echo")
         XCTAssertFalse(terminal.executor.isBusy)
         terminal.executor.evaluateCommands(["echo 1", "echo 2"])
         XCTAssertTrue(terminal.executor.isBusy)
