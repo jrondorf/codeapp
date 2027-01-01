@@ -96,7 +96,13 @@ class Executor {
 
     var currentWorkingDirectory: URL
     var state: State = .idle
+    private var isEvaluatingCommands = false
     var prompt: String
+
+    /// True while a command is running, and between two commands of `evaluateCommands`.
+    var isBusy: Bool {
+        state != .idle || isEvaluatingCommands
+    }
 
     func setNewWorkingDirectory(url: URL) {
         currentWorkingDirectory = url
@@ -137,6 +143,7 @@ class Executor {
         guard !cmds.isEmpty else {
             return
         }
+        isEvaluatingCommands = true
         var commands = cmds
         dispatch(
             command: commands.removeFirst(),
@@ -147,6 +154,7 @@ class Executor {
                     }
                 } else {
                     DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
+                        self.isEvaluatingCommands = false
                         self.prompt = Self.prompt(for: self.currentWorkingDirectory)
                         self.requestInput(self.prompt)
                     }
@@ -217,6 +225,9 @@ class Executor {
             return
         }
 
+        // Not in the queue below, or another command could start until then and replace the pipes
+        state = isInteractive ? .interactive : .running
+
         var stdin_pipe = Pipe()
         stdin_file = fdopen(stdin_pipe.fileHandleForReading.fileDescriptor, "r")
         while stdin_file == nil {
@@ -237,12 +248,6 @@ class Executor {
         let queue = DispatchQueue(label: "\(command)", qos: .utility)
 
         queue.async {
-            if isInteractive {
-                self.state = .interactive
-            } else {
-                self.state = .running
-            }
-
             self.lastCommand = command
             Thread.current.name = command
 

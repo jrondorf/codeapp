@@ -38,6 +38,7 @@ class LocalExecutionExtension: CodeAppExtension {
         contribution.toolBar.registerItem(item: toolbarItem)
     }
 
+    @MainActor
     private func runCodeLocally(app: MainApp) async {
 
         guard let activeTerminal = app.terminalManager.activeTerminal else {
@@ -45,15 +46,15 @@ class LocalExecutionExtension: CodeAppExtension {
             return
         }
 
-        guard let executor = await activeTerminal.executor else {
+        guard let executor = activeTerminal.executor else {
             app.notificationManager.showErrorMessage(
-                "Cannot run: terminal '\(await activeTerminal.name)' has no executor.")
+                "Cannot run: terminal '\(activeTerminal.name)' has no executor.")
             return
         }
 
-        guard executor.state == .idle else {
+        guard !executor.isBusy else {
             app.notificationManager.showWarningMessage(
-                "Cannot run: terminal '\(await activeTerminal.name)' executor is \(executor.state.displayName) (expected idle)."
+                "Cannot run: terminal '\(activeTerminal.name)' executor is \(executor.state.displayName) (expected idle)."
             )
             return
         }
@@ -67,6 +68,9 @@ class LocalExecutionExtension: CodeAppExtension {
         }
 
         await app.saveCurrentFile()
+
+        // Another tap may have started the file while it was being saved
+        guard !executor.isBusy else { return }
 
         let quotedPath = shellQuoted(activeTextEditor.url.path)
         let parsedCommands = commands.map {
