@@ -897,6 +897,11 @@ final class UnsavedTextTests: XCTestCase {
         change(to: "2", version: 3)
         try FileManager.default.removeItem(at: editors[2].url)
         app.closeEditor(editor: editors[3], force: true)
+        for _ in 0..<600
+        where content(0) != "2" || content(1) != "2" || !editors[4].isAutoSavePaused {
+            try await Task.sleep(for: .milliseconds(100))
+        }
+        // Also for the files that must not be saved
         try await waitForAutoSave()
         // All files are saved, not only the one that changed last
         XCTAssertEqual(content(0), "2")
