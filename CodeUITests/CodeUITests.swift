@@ -1690,13 +1690,14 @@ final class RemoteConnectionTests: XCTestCase {
     /// A server with a folder and a file, which accepts or refuses all changes.
     private final class RemoteFolderProvider: LocalFileSystemProvider {
         var error: Error?
+        var names = ["a/", "b.txt"]
 
         override func contentsOfDirectory(
             at url: URL, completionHandler: @escaping ([URL]?, Error?) -> Void
         ) {
             let isRoot = url.lastPathComponent == "root"
             completionHandler(
-                isRoot ? ["a/", "b.txt"].map { URL(string: url.absoluteString + $0)! } : [], nil)
+                isRoot ? names.map { URL(string: url.absoluteString + $0)! } : [], nil)
         }
         override func moveItem(at: URL, to: URL, completionHandler: @escaping (Error?) -> Void) {
             completionHandler(error)
@@ -1704,6 +1705,30 @@ final class RemoteConnectionTests: XCTestCase {
         override func copyItem(at: URL, to: URL, completionHandler: @escaping (Error?) -> Void) {
             completionHandler(error)
         }
+    }
+
+    @MainActor
+    func testReloadingShowsChangesOfServer() async throws {
+        let storage = WorkSpaceStorage(url: FileManager.default.temporaryDirectory)
+        let provider = RemoteFolderProvider()
+        let root = "sftp://host/root/"
+        storage.didConnect(UUID(), provider: provider, name: "SFTP", url: URL(string: root)!)
+
+        func waitForItems(_ names: [String], line: UInt = #line) async throws {
+            var items = [String]()
+            for _ in 0..<50 where items != names {
+                try await Task.sleep(for: .milliseconds(100))
+                items = (storage.currentDirectory.subFolderItems ?? []).map(\.name).sorted()
+            }
+            XCTAssertEqual(items, names, line: line)
+        }
+        try await waitForItems(["a", "b.txt"])
+        provider.names = ["a/", "c.txt"]
+        storage.updateDirectory(name: "SFTP", url: root)
+        try await waitForItems(["a", "c.txt"])
+        provider.names = ["d/"]
+        storage.requestDirectoryUpdateAt(id: root, forceUpdate: true)
+        try await waitForItems(["d"])
     }
 
     @MainActor
@@ -1777,6 +1802,195 @@ final class RemoteConnectionTests: XCTestCase {
         XCTAssertEqual(files.map(\.lastPathComponent), ["a.txt"])
         XCTAssertEqual(
             try String(contentsOf: XCTUnwrap(files.first), encoding: .utf8), "unsaved")
+    }
+}
+
+final class RemoteHostTests: XCTestCase {
+
+    private let url = "sftp://example.com:22"
+
+    private func makeDefaults() throws -> UserDefaults {
+        let suite = UUID().uuidString
+        addTeardownBlock { UserDefaults.standard.removePersistentDomain(forName: suite) }
+        return try XCTUnwrap(UserDefaults(suiteName: suite))
+    }
+
+    func testAccountsOnTheSameServerAreDifferentHosts() throws {
+        let defaults = try makeDefaults()
+        let hosts = ["first", "second"].map {
+            RemoteHost(url: url, useKeyAuth: false, username: $0)
+        }
+        XCTAssertEqual(hosts.map(\.rowDisplayName), ["first@example.com", "second@example.com"])
+        defaults.remoteHosts = hosts
+
+        defaults.setLastWorkspacePath("/home/second", forHost: hosts[1].id)
+        defaults.setLastWorkspacePath("/", forHost: "third@\(url)")
+        XCTAssertEqual(defaults.remoteHosts.map(\.id), hosts.map(\.id))
+        XCTAssertEqual(defaults.remoteHosts.map(\.lastWorkspacePath), [nil, "/home/second"])
+    }
+
+    /// The password in the keychain is found with this identity.
+    func testHostSavedByEarlierVersionKeepsItsIdentity() throws {
+        struct EarlierHost: Codable {
+            var url: String
+            var useKeyAuth: Bool
+            var displayName: String?
+            var jumpServerUrl: String?
+        }
+        let defaults = try makeDefaults()
+        let saved = [
+            EarlierHost(url: url, useKeyAuth: false),
+            EarlierHost(
+                url: "sftp://other:22", useKeyAuth: true, displayName: "Other", jumpServerUrl: url),
+        ]
+        defaults.set(try PropertyListEncoder().encode(saved), forKey: "remote.hosts")
+
+        let hosts = defaults.remoteHosts
+        XCTAssertEqual(hosts.map(\.id), [url, "sftp://other:22"])
+        XCTAssertEqual(hosts.map(\.rowDisplayName), ["example.com", "Other"])
+        XCTAssertEqual(hosts.last?.jumpServerUrl, hosts.first?.id)
+    }
+
+    func testParentFolder() throws {
+        let parents = [
+            "sftp://host/home/u/": "sftp://host/home/", "sftp://host/home/": "sftp://host/",
+            "sftp://host//home/u": "sftp://host//home/", "ftp://host:21/a%20b/": "ftp://host:21/",
+        ]
+        for (url, parent) in parents {
+            XCTAssertEqual(URL(string: url)?.parentFolderOnServer?.absoluteString, parent)
+        }
+        for url in ["sftp://host", "sftp://host/", "sftp://host//"] {
+            XCTAssertNil(URL(string: url)?.parentFolderOnServer)
+        }
+    }
+}
+
+/// Uses the servers of `.github/scripts/start-ssh-servers.sh`.
+final class SSHServerTests: XCTestCase {
+
+    private var authentication: RemoteAuthenticationMode!
+    private var folder: URL!
+
+    override func setUpWithError() throws {
+        guard let path = ProcessInfo.processInfo.environment["SSH_TEST_FOLDER"] else {
+            throw XCTSkip("Needs SSH servers, see start-ssh-servers.sh")
+        }
+        folder = URL(fileURLWithPath: path, isDirectory: true)
+        func read(_ name: String) throws -> String {
+            try String(contentsOf: folder.appendingPathComponent(name), encoding: .utf8)
+        }
+        authentication = .inMemorySSHKey(
+            URLCredential(
+                user: try read("username").trimmingCharacters(in: .whitespacesAndNewlines),
+                password: "", persistence: .none), try read("user_key"))
+    }
+
+    @MainActor
+    private func connect(
+        _ storage: WorkSpaceStorage, throughJumpServer: Bool, lastWorkspacePath: String? = nil
+    ) async throws {
+        let suite = UUID().uuidString
+        addTeardownBlock { UserDefaults.standard.removePersistentDomain(forName: suite) }
+        var store = SSHHostKeyStore()
+        store.defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        let verifier = SSHHostKeyVerifier(store: store) { _, _ in true }
+        let host = URL(string: "sftp://127.0.0.1:50222")!
+
+        try await withCheckedThrowingContinuation {
+            (continuation: CheckedContinuation<Void, Error>) in
+            func finish(_ error: Error?) {
+                if let error {
+                    continuation.resume(throwing: error)
+                } else {
+                    continuation.resume()
+                }
+            }
+            if throughJumpServer {
+                storage.connectToServer(
+                    host: host, authenticationModeForHost: authentication,
+                    jumpServer: URL(string: "sftp://127.0.0.1:50223")!,
+                    authenticationModeForJumpServer: authentication,
+                    lastWorkspacePath: lastWorkspacePath,
+                    onRequestInteractiveKeyboard: { _ in "" }, hostKeyVerifier: verifier,
+                    completionHandler: finish)
+            } else {
+                storage.connectToServer(
+                    host: host, authenticationMode: authentication,
+                    lastWorkspacePath: lastWorkspacePath,
+                    onRequestInteractiveKeyboard: { _ in "" }, hostKeyVerifier: verifier,
+                    completionHandler: finish)
+            }
+        }
+    }
+
+    @MainActor
+    private func assertWorkspaceFolder(
+        of storage: WorkSpaceStorage, is path: String, line: UInt = #line
+    ) async throws {
+        let url = URL(string: "sftp://127.0.0.1/")!.appendingPathComponent(path, isDirectory: true)
+        for _ in 0..<100 where storage.currentDirectory.url != url.absoluteString {
+            try await Task.sleep(for: .milliseconds(100))
+        }
+        XCTAssertEqual(storage.currentDirectory.url, url.absoluteString, line: line)
+    }
+
+    @MainActor
+    private func checkServer(throughJumpServer: Bool) async throws {
+        let storage = WorkSpaceStorage(url: FileManager.default.temporaryDirectory)
+        storage.remoteWorkspacePath = .lastOpened
+        try await connect(storage, throughJumpServer: throughJumpServer)
+        try await assertWorkspaceFolder(of: storage, is: "")
+
+        let path = folder.appendingPathComponent("it's \u{e9} \(UUID().uuidString)").path
+        let root = URL(string: "sftp://127.0.0.1/")!
+            .appendingPathComponent(path, isDirectory: true)
+        let file = root.appendingPathComponent("a.txt")
+        try await storage.createDirectory(at: root, withIntermediateDirectories: false)
+        try await storage.createDirectory(
+            at: root.appendingPathComponent("b"), withIntermediateDirectories: false)
+        try await storage.write(
+            at: file, content: Data("text".utf8), atomically: false, overwrite: true)
+        let content = try await storage.contents(at: file)
+        XCTAssertEqual(String(decoding: content, as: UTF8.self), "text")
+
+        for (name, expected) in [("a.txt", true), ("b", true), ("c", false)] {
+            let exists = try await storage.fileExists(at: root.appendingPathComponent(name))
+            XCTAssertEqual(exists, expected, name)
+        }
+        storage.disconnect()
+
+        // The next connection starts in the last folder
+        try await connect(
+            storage, throughJumpServer: throughJumpServer, lastWorkspacePath: path)
+        try await assertWorkspaceFolder(of: storage, is: path)
+        var items = [String: Bool]()
+        for _ in 0..<50 where items.count < 2 {
+            try await Task.sleep(for: .milliseconds(100))
+            items = Dictionary(
+                uniqueKeysWithValues: (storage.currentDirectory.subFolderItems ?? [])
+                    .map { ($0.name, $0.isFolder) })
+        }
+        XCTAssertEqual(items, ["a.txt": false, "b": true])
+
+        try await storage.removeItem(at: root)
+        storage.disconnect()
+
+        // Unless it was deleted
+        try await connect(
+            storage, throughJumpServer: throughJumpServer, lastWorkspacePath: path)
+        try await assertWorkspaceFolder(of: storage, is: "")
+        storage.disconnect()
+    }
+
+    @MainActor
+    func testServer() async throws {
+        try await checkServer(throughJumpServer: false)
+    }
+
+    /// This one does not offer a shell or SFTP.
+    @MainActor
+    func testJumpServer() async throws {
+        try await checkServer(throughJumpServer: true)
     }
 }
 

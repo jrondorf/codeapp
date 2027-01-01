@@ -60,7 +60,7 @@ Swift drives it by evaluating JS and receives events by name in `userContentCont
 
 ### Files, git and remotes
 
-`WorkSpaceStorage` routes file operations by URL scheme to a `FileSystemProvider` (local, SFTP, FTP). A provider can optionally expose git, search, terminal and port-forward services. Go through `workSpaceStorage` rather than `FileManager` for workspace files, since the workspace may be remote. `MainApp.loadFolder` closes all editors without asking, so UI code must use `confirmAndLoadFolder` or `confirmClosingAllEditors`, which offer to save unsaved text. SSH sessions must check the key of the server with `SSHHostKeyVerifier` before they log in. Local git uses the vendored `SwiftGit2/` package (libgit2). SFTP only deletes empty folders and has no recursive delete; use `removeRemoteItem`.
+`WorkSpaceStorage` routes file operations by URL scheme to a `FileSystemProvider` (local, SFTP, FTP). A provider can optionally expose git, search, terminal and port-forward services. Go through `workSpaceStorage` rather than `FileManager` for workspace files, since the workspace may be remote. `MainApp.loadFolder` closes all editors without asking, so UI code must use `confirmAndLoadFolder` or `confirmClosingAllEditors`, which offer to save unsaved text. SSH sessions must check the key of the server with `SSHHostKeyVerifier` before they log in. `SSHServerTests` need the servers of `.github/scripts/start-ssh-servers.sh` and are skipped without them. Local git uses the vendored `SwiftGit2/` package (libgit2). SFTP only deletes empty folders and has no recursive delete; use `removeRemoteItem`.
 
 ### Terminal and command execution
 

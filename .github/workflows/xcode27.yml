@@ -50,8 +50,14 @@ jobs:
           # The script does not stop on a failed download, so check the Node framework here.
           plutil -p Resources/NodeJS/NodeMobile.xcframework/Info.plist
 
+      - name: Start SSH servers for the tests
+        if: matrix.action == 'test'
+        run: .github/scripts/start-ssh-servers.sh "$RUNNER_TEMP/ssh"
+
       - name: Run xcodebuild
         env:
+          # The tests get this without the prefix
+          TEST_RUNNER_SSH_TEST_FOLDER: ${{ runner.temp }}/ssh
           SCHEME: ${{ matrix.scheme }}
           ACTION: ${{ matrix.action }}
           DESTINATION: ${{ matrix.destination }}
@@ -67,7 +73,9 @@ jobs:
 
       - name: Print test failures
         if: failure() && matrix.action == 'test'
-        run: xcrun xcresulttool get test-results summary --path "$RUNNER_TEMP/result.xcresult"
+        run: |
+          xcrun xcresulttool get test-results summary --path "$RUNNER_TEMP/result.xcresult"
+          tail -n 50 "$RUNNER_TEMP"/ssh/*.log
 
       # The extension is relaunched after every command, which can fail intermittently.
       - name: Repeat Node tests
