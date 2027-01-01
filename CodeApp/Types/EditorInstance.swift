@@ -119,6 +119,9 @@ class TextEditorInstance: EditorInstanceWithURL {
         lastSavedVersionId == currentVersionId
     }
     var isSaving: Bool = false
+    var autoSaveTask: Task<Void, Never>?
+    /// Saving failed, for example because another app changed the file. The user has to save it.
+    var isAutoSavePaused = false
 
     init(
         editor: EditorImplementation,

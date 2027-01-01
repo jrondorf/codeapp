@@ -241,6 +241,9 @@ class MainApp: ObservableObject {
     @Published var isSyncing: Bool = false
     @Published var aheadBehind: (Int, Int)? = nil
 
+    /// The name of this folder can be edited as soon as it shows up in the explorer.
+    var newFolderToRename: URL? = nil
+
     var urlQueue: [URL] = []
     var editorShortcuts: [MonacoEditorAction] = []
     var monacoStateToRestore: String? = nil
@@ -270,6 +273,7 @@ class MainApp: ObservableObject {
     @AppStorage("editorDarkTheme") var selectedTheme: String = "Dark+"
     @AppStorage("stateRestorationEnabled") var stateRestorationEnabled = true
     @AppStorage("languageServiceEnabled") var languageServiceEnabled: Bool = true
+    @AppStorage("autoSaveEnabled") var autoSaveEnabled: Bool = false
 
     init() {
 
@@ -570,12 +574,22 @@ class MainApp: ObservableObject {
         self.objectWillChange.send()
     }
 
+    /// Creates a folder that the user can name in the explorer.
+    @MainActor
     func createFolder(at: URL, named: String = "New Folder") async throws {
         let folderURL = at.appendingPathComponent(named)
         let url = try await workSpaceStorage.urlWithSuffixIfExistingFileExist(url: folderURL)
+        newFolderToRename = url
         do {
             try await workSpaceStorage.createDirectory(at: url, withIntermediateDirectories: true)
+            // The folder may only become visible much later, when nobody expects a text field
+            DispatchQueue.main.asyncAfter(deadline: .now() + 3) { [weak self] in
+                if self?.newFolderToRename == url {
+                    self?.newFolderToRename = nil
+                }
+            }
         } catch {
+            newFolderToRename = nil
             self.notificationManager.showErrorMessage(error.localizedDescription)
             throw error
         }
@@ -772,6 +786,7 @@ class MainApp: ObservableObject {
                             url: activeTextEditor.url.absoluteString, value: string)
                         // The editor has reported the new version by now
                         activeTextEditor.lastSavedVersionId = activeTextEditor.currentVersionId
+                        activeTextEditor.isAutoSavePaused = false
                     }
                 } else {
                     self.notificationManager.showErrorMessage(
@@ -814,6 +829,7 @@ class MainApp: ObservableObject {
             await MainActor.run {
                 editor.lastSavedDate = updatedModificationDate
                 editor.lastSavedVersionId = versionId
+                editor.isAutoSavePaused = false
                 editor.isDeleted = false
                 editor.isSaving = false
             }
@@ -841,9 +857,47 @@ class MainApp: ObservableObject {
         if activeTextEditor.isSaved {
             return
         }
+        await saveAndReportErrors(editor: activeTextEditor)
+    }
+
+    /// Later saves use the same encoding.
+    @MainActor
+    func saveCurrentFileWithEncoding(encoding: String.Encoding) async {
+        guard let activeTextEditor else { return }
+        guard activeTextEditor.content.canBeConverted(to: encoding) else {
+            notificationManager.showErrorMessage(AppError.encodingFailed.localizedDescription)
+            return
+        }
+        activeTextEditor.encoding = encoding
+        await saveAndReportErrors(editor: activeTextEditor)
+    }
+
+    /// Every editor has its own timer, so that a file is also saved if the user switches to another one.
+    private func scheduleAutoSave(editor: TextEditorInstance) {
+        editor.autoSaveTask?.cancel()
+        // A comparison doesn't know whether another app has changed its file
+        guard autoSaveEnabled, editor.url.isFileURL, !(editor is DiffTextEditorInstnace),
+            !editor.isSaved, !editor.isAutoSavePaused
+        else { return }
+        editor.autoSaveTask = Task { @MainActor [weak self, weak editor] in
+            repeat {
+                try? await Task.sleep(for: .seconds(1))
+            } while editor?.isSaving == true && !Task.isCancelled
+            // The editor may have been closed without saving, and a deleted file must not come back
+            guard !Task.isCancelled, let self, let editor, self.autoSaveEnabled,
+                !editor.isSaved, self.editors.contains(where: { $0 === editor }),
+                FileManager.default.fileExists(atPath: editor.url.path)
+            else { return }
+            // In a task of its own, because typing cancels this one
+            Task { await self.saveAndReportErrors(editor: editor) }
+        }
+    }
+
+    private func saveAndReportErrors(editor activeTextEditor: TextEditorInstance) async {
         do {
             try await saveTextEditor(editor: activeTextEditor)
         } catch AppError.fileModifiedByAnotherProcess {
+            activeTextEditor.isAutoSavePaused = true
             self.notificationManager.postActionNotification(
                 title: AppError.fileModifiedByAnotherProcess.localizedDescription,
                 level: .error,
@@ -862,6 +916,7 @@ class MainApp: ObservableObject {
                 secondaryTitle: "common.overwrite",
                 source: "Shibui IDE")
         } catch {
+            activeTextEditor.isAutoSavePaused = true
             self.notificationManager.showErrorMessage(error.localizedDescription)
         }
     }
@@ -1407,6 +1462,7 @@ extension MainApp: EditorImplementationDelegate {
         }
         editor.currentVersionId = versionID
         editor.content = content
+        scheduleAutoSave(editor: editor)
     }
 
     func editorImplementation(cursorPositionDidChange line: Int, column: Int) {

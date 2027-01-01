@@ -78,6 +78,9 @@ private struct Implementation: View {
     @EnvironmentObject var panelManager: PanelManager
     @SceneStorage("panel.focusedId") var currentPanelId: String = DefaultUIState.PANEL_FOCUSED_ID
 
+    let isMaximized: Bool
+    let onToggleMaximized: () -> Void
+
     var currentPanel: Panel? {
         panelManager.panels.first(where: { $0.labelId == currentPanelId })
     }
@@ -100,6 +103,13 @@ private struct Implementation: View {
                     .toolBarView
                     .padding(.horizontal)
                     .environmentObject(panelManager)
+
+                PanelToolbarButton(
+                    systemName: isMaximized ? "chevron.down" : "chevron.up",
+                    onTapGesture: onToggleMaximized
+                )
+                .accessibilityLabel(
+                    Text(LocalizedStringKey(isMaximized ? "panel.restore" : "panel.maximize")))
 
             }.frame(height: 14).padding(.vertical, 5)
 
@@ -127,6 +137,8 @@ struct PanelView: View {
     @SceneStorage("panel.visible") var showsPanel: Bool = DefaultUIState.PANEL_IS_VISIBLE
     @SceneStorage("panel.height") var panelHeight: Double = DefaultUIState.PANEL_HEIGHT
 
+    @SceneStorage("panel.height.restore") var heightToRestore: Double = DefaultUIState.PANEL_HEIGHT
+
     @State var showSheet = false
     @GestureState private var translation: CGFloat?
 
@@ -140,6 +152,22 @@ struct PanelView: View {
     }
     var windowHeight: CGFloat
 
+    var isMaximized: Bool {
+        panelHeight >= maxHeight
+    }
+
+    func toggleMaximized() {
+        withAnimation(.easeInOut(duration: 0.2)) {
+            if isMaximized {
+                panelHeight =
+                    heightToRestore < maxHeight ? heightToRestore : DefaultUIState.PANEL_HEIGHT
+            } else {
+                heightToRestore = panelHeight
+                panelHeight = maxHeight
+            }
+        }
+    }
+
     func evaluateProposedHeight(proposal: CGFloat) {
         if proposal < PANEL_MINIMUM_HEIGHT {
             showsPanel = false
@@ -152,7 +180,7 @@ struct PanelView: View {
     }
 
     var body: some View {
-        Implementation()
+        Implementation(isMaximized: isMaximized, onToggleMaximized: toggleMaximized)
             .frame(height: min(CGFloat(panelHeight), maxHeight))
             .background(Color.init(id: "editor.background"))
             .gesture(
