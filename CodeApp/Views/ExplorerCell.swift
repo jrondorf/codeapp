@@ -41,6 +41,8 @@ private struct FileCell: View {
     func onRename() {
         focusedField = nil
 
+        guard newname != item.name.removingPercentEncoding else { return }
+
         Task {
             do {
                 try await App.renameFile(
