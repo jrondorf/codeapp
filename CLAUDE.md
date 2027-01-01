@@ -81,7 +81,7 @@ Swift drives it by evaluating JS and receives events by name in `userContentCont
 
 - **Localization**: strings are in `CodeApp/Localization/*.lproj/Localizable.strings` (9 languages). Two key styles coexist: English text as the key (not listed in `en`) and symbolic keys such as `errors.fs.unknown`, which must be defined in `en`. Add new keys to every language.
 - **Version bump**: change `MARKETING_VERSION` for Code, CodeUI and `extension` (6 entries in `project.pbxproj`; Apple reports ITMS-90473 if the extension's version differs from the app's) and the version in `"Welcome Message"` in every language. Release notes go in `"Changelog.message"`.
-- **Themes**: VS Code theme JSON files in `Themes/` load automatically, but need top-level `name`, `type` and `colors`, and must be strict JSON (no comments).
+- **Themes**: VS Code theme JSON files in `Themes/` load automatically, but need top-level `name`, `type` and `colors`, and must be strict JSON (no comments). Themes that users import are converted by `ThemeManager.normalizedTheme` and stored in Application Support.
 - **App identity**: bundle ID, app group and signing team are set only in `Signing.xcconfig`. Code reads the app group through `ExtensionCommunicationHelper.appGroupIdentifier`.
 - **Vendored content**: `LanguageResources/` and `Dependencies/` make up nearly all of the ~15,000 tracked files. Exclude them from searches. The files maintained here are `Dependencies/terminal.bundle/index.html`, `Dependencies/npm.bundle/npm-cli.js` (adapts the unmodified npm in `node_modules` to the app extension) and the wasm HTML/JS in `LanguageResources/ClangLib/`.
 - **Commits**: mostly `fix:`, `feat(scope):`, `chore:` prefixes.
