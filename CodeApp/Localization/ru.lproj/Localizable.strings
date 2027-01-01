@@ -719,7 +719,6 @@
 "remote.port_forward.configure_description" = "Настройте переадресацию портов для доступа к порту на удаленной машине.";
 "remote.port_forward.address_example" = "пр. 6000 или 127.0.0.1:6000";
 "remote.settings.ssh_remote" = "SSH-подключение";
-"remote.settings.resolve_home_path" = "Открывать домашний каталог";
 "terminal.tab.accessibility.active" = "Активна";
 "terminal.tab.accessibility.running" = "Выполняется";
 "terminal.tab.accessibility.hint" = "Нажмите, чтобы переключиться на этот терминал";
@@ -745,3 +744,9 @@
 "settings.themes.import.notes" = "Выберите JSON-файл темы VS Code. Чтобы удалить импортированную тему, нажмите на неё и удерживайте.";
 "errors.theme.invalid" = "Этот файл не является цветовой темой VS Code.";
 "errors.theme.name_taken" = "Встроенная тема с таким названием уже существует.";
+"explorer.open_parent_folder" = "Открыть родительскую папку";
+"explorer.refresh_folder" = "Обновить";
+"remote.settings.workspace_path" = "Папка после подключения";
+"remote.settings.workspace_path.server_default" = "По умолчанию на сервере";
+"remote.settings.workspace_path.home" = "Домашняя папка";
+"remote.settings.workspace_path.last_opened" = "Последняя открытая папка";

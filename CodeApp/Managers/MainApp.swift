@@ -143,10 +143,12 @@ class AuthenticationRequestManager: ObservableObject {
     @MainActor
     func requestPasswordAuthentication(
         title: LocalizedStringKey,
+        username: String = "",
         usernameTitleKey: LocalizedStringKey? = nil,
         passwordTitleKey: LocalizedStringKey? = nil
     ) async throws -> (String, String) {
         self.title = title
+        self.username = username
         self.usernameTitleKey = usernameTitleKey
         self.passwordTitleKey = passwordTitleKey
         self.isShowingAlert = true
@@ -241,6 +243,8 @@ class MainApp: ObservableObject {
     @Published var isSyncing: Bool = false
     @Published var aheadBehind: (Int, Int)? = nil
 
+    /// `RemoteHost.id` of the server that was connected last.
+    var connectedRemoteHostId: String? = nil
     /// The name of this folder can be edited as soon as it shows up in the explorer.
     var newFolderToRename: URL? = nil
 
@@ -1197,6 +1201,29 @@ class MainApp: ObservableObject {
             guard await confirmClosingAllEditors() else { return }
             loadFolder(url: url)
             onLoad()
+        }
+    }
+
+    /// For a server, the folder is opened again after the next connection.
+    @MainActor
+    func assignWorkspaceFolder(url: URL) {
+        let hostId = url.scheme == "sftp" ? connectedRemoteHostId : nil
+        confirmAndLoadFolder(url: url) {
+            if let hostId {
+                UserDefaults.standard.setLastWorkspacePath(url.path, forHost: hostId)
+            }
+        }
+    }
+
+    @MainActor
+    func openParentOfWorkspaceFolder() async {
+        guard let url = workSpaceStorage.currentDirectory._url?.parentFolderOnServer else { return }
+        do {
+            // Servers may not allow to read it, and there would be no way back
+            _ = try await workSpaceStorage.contentsOfDirectory(at: url)
+            assignWorkspaceFolder(url: url)
+        } catch {
+            notificationManager.showErrorMessage(error.localizedDescription)
         }
     }
 

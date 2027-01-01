@@ -689,7 +689,6 @@
 "remote.port_forward.configure_description" = "Bir bağlantı noktası yönlendirmesi yapılandırmak için yerel ve uzak adresi girin. Bir adres girerseniz bağlantı noktası 22 kullanılacaktır.";
 "remote.port_forward.address_example" = "örn. 6000 veya 127.0.0.1:6000";
 "remote.settings.ssh_remote" = "SSH Bağlantısı";
-"remote.settings.resolve_home_path" = "Yolu çözümle";
 
 "terminal.tab.accessibility.active" = "Aktif";
 "terminal.tab.accessibility.running" = "Çalışıyor";
@@ -714,3 +713,9 @@
 "settings.themes.import.notes" = "Bir VS Code temasının JSON dosyasını seçin. İçe aktarılan bir temayı silmek için üzerine basılı tutun.";
 "errors.theme.invalid" = "Bu dosya bir VS Code renk teması değil.";
 "errors.theme.name_taken" = "Bu ada sahip yerleşik bir tema zaten var.";
+"explorer.open_parent_folder" = "Üst Klasörü Aç";
+"explorer.refresh_folder" = "Yenile";
+"remote.settings.workspace_path" = "Bağlandıktan Sonraki Klasör";
+"remote.settings.workspace_path.server_default" = "Sunucunun Varsayılanı";
+"remote.settings.workspace_path.home" = "Ana Klasör";
+"remote.settings.workspace_path.last_opened" = "Son Açılan Klasör";

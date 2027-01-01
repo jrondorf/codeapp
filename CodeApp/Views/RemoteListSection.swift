@@ -26,7 +26,7 @@ struct RemoteListSection: View {
                 DescriptionText("You don't have any saved remote.")
             }
 
-            ForEach(hosts, id: \.url) { host in
+            ForEach(hosts, id: \.id) { host in
                 RemoteHostCell(
                     host: host,
                     onRemove: {

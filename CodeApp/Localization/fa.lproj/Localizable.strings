@@ -576,7 +576,6 @@
 "remote.port_forward.configure_description" = "برای دسترسی به درگاهی در دستگاه راه‌دور، فوروارد درگاه را پیکربندی کنید.";
 "remote.port_forward.address_example" = "مانند 6000 یا 127.0.0.1:6000";
 "remote.settings.ssh_remote" = "راه‌دور SSH";
-"remote.settings.resolve_home_path" = "حل مسیر پوشهٔ آغازین (Home)";
 "terminal.tab.accessibility.active" = "فعال";
 "terminal.tab.accessibility.running" = "در حال اجرا";
 "terminal.tab.accessibility.hint" = "برای رفتن به این ترمینال ضربه بزنید";
@@ -602,3 +601,9 @@
 "settings.themes.import.notes" = "فایل JSON یک تم VS Code را انتخاب کنید. برای حذف تم واردشده، آن را لمس کرده و نگه دارید.";
 "errors.theme.invalid" = "این فایل یک تم رنگی VS Code نیست.";
 "errors.theme.name_taken" = "یک تم داخلی با این نام وجود دارد.";
+"explorer.open_parent_folder" = "باز کردن پوشهٔ والد";
+"explorer.refresh_folder" = "تازه‌سازی";
+"remote.settings.workspace_path" = "پوشه پس از اتصال";
+"remote.settings.workspace_path.server_default" = "پیش‌فرض سرور";
+"remote.settings.workspace_path.home" = "پوشهٔ خانه";
+"remote.settings.workspace_path.last_opened" = "آخرین پوشهٔ بازشده";

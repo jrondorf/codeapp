@@ -8,6 +8,11 @@
 import Foundation
 
 extension URL {
+    /// `nil` at the top of the server. Paths may start with more than one slash.
+    var parentFolderOnServer: URL? {
+        path.contains(where: { $0 != "/" }) ? deletingLastPathComponent() : nil
+    }
+
     // shorthand to check if URL is directory
     public var isDirectory: Bool {
         let keys = Set<URLResourceKey>([URLResourceKey.isDirectoryKey])

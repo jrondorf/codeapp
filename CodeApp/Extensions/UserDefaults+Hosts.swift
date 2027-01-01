@@ -24,6 +24,15 @@ extension UserDefaults {
             }
         }
     }
+
+    /// Does nothing if the host was not saved.
+    func setLastWorkspacePath(_ path: String, forHost id: String) {
+        var hosts = remoteHosts
+        guard let index = hosts.firstIndex(where: { $0.id == id }) else { return }
+        hosts[index].lastWorkspacePath = path
+        remoteHosts = hosts
+    }
+
     var gitCredentialsLookupEntries: [GitCredentials] {
         get {
             if let data = self.data(forKey: "git.credentials.entries"),

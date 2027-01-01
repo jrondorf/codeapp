@@ -24,15 +24,15 @@ struct RemoteContainer: View {
 
         KeychainAccessor.shared.storeCredentials(
             username: username, password: password,
-            for: host.url)
+            for: host.id)
     }
 
     func onSaveHost(host: RemoteHost) {
         _ = KeychainAccessor.shared.removeCredentials(
-            for: host.url)
+            for: host.id)
 
         var remoteHosts = UserDefaults.standard.remoteHosts
-        remoteHosts = remoteHosts.filter { $0.url != host.url }
+        remoteHosts = remoteHosts.filter { $0.id != host.id }
         remoteHosts.append(host)
         UserDefaults.standard.remoteHosts = remoteHosts
 
@@ -43,7 +43,7 @@ struct RemoteContainer: View {
 
     func onRemoveHost(host: RemoteHost, confirm: Bool = false) {
         if !confirm
-            && UserDefaults.standard.remoteHosts.contains(where: { $0.jumpServerUrl == host.url })
+            && UserDefaults.standard.remoteHosts.contains(where: { $0.jumpServerUrl == host.id })
         {
             alertManager.showAlert(
                 title: "remote.confirm_delete_are_you_sure_to_delete",
@@ -57,30 +57,41 @@ struct RemoteContainer: View {
                     }
                 ))
         } else {
-            _ = KeychainAccessor.shared.removeCredentials(for: host.url)
+            _ = KeychainAccessor.shared.removeCredentials(for: host.id)
             if let keyChainId = host.privateKeyContentKeychainID {
                 _ = KeychainAccessor.shared.removeObjectForKey(for: keyChainId)
             }
 
             DispatchQueue.main.async {
-                hosts.removeAll(where: { $0.url == host.url })
-                UserDefaults.standard.remoteHosts = hosts
+                updateSavedHosts { $0.removeAll(where: { $0.id == host.id }) }
             }
         }
     }
 
     func onRenameHost(host: RemoteHost, name: String) {
-        guard let hostIndexToModify = hosts.firstIndex(where: { $0.url == host.url }) else {
-            return
+        updateSavedHosts { hosts in
+            guard let index = hosts.firstIndex(where: { $0.id == host.id }) else { return }
+            hosts[index].displayName = name.isEmpty ? nil : name
         }
-        hosts[hostIndexToModify].displayName = name.isEmpty ? nil : name
-        UserDefaults.standard.remoteHosts = hosts
+    }
+
+    /// `hosts` may be outdated, because the last folder of a host changes while this is not visible.
+    private func updateSavedHosts(_ update: (inout [RemoteHost]) -> Void) {
+        var savedHosts = UserDefaults.standard.remoteHosts
+        update(&savedHosts)
+        UserDefaults.standard.remoteHosts = savedHosts
+        hosts = savedHosts
+    }
+
+    private func lastWorkspacePath(of host: RemoteHost) -> String? {
+        UserDefaults.standard.remoteHosts.first { $0.id == host.id }?.lastWorkspacePath
     }
 
     private func requestManualAuthenticationForHost(host: RemoteHost) async throws -> URLCredential
     {
         let hostPasswordPair = try await authenticationRequestManager.requestPasswordAuthentication(
             title: "remote.credentials_for \(host.url)",
+            username: host.username ?? "",
             usernameTitleKey: "common.username",
             passwordTitleKey: (host.useKeyAuth || host.privateKeyContentKeychainID != nil
                 || host.privateKeyPath != nil)
@@ -110,14 +121,14 @@ struct RemoteContainer: View {
             throw WorkSpaceStorage.FSError.AuthFailure
         }
 
-        guard let cred = KeychainAccessor.shared.getCredentials(for: host.url) else {
+        guard let cred = KeychainAccessor.shared.getCredentials(for: host.id) else {
             throw WorkSpaceStorage.FSError.AuthFailure
         }
         return cred
     }
 
     private func requestAuthenticationForHost(host: RemoteHost) async throws -> URLCredential {
-        if KeychainAccessor.shared.hasCredentials(for: host.url) {
+        if KeychainAccessor.shared.hasCredentials(for: host.id) {
             do {
                 return try await requestBiometricAuthenticationForHost(host: host)
             } catch {
@@ -132,7 +143,7 @@ struct RemoteContainer: View {
         if let jumpServerURL = host.jumpServerUrl {
             guard
                 let jumpHost = UserDefaults.standard.remoteHosts.first(where: {
-                    $0.url == jumpServerURL
+                    $0.id == jumpServerURL
                 })
             else {
                 throw WorkSpaceStorage.FSError.MissingJumpingServer
@@ -166,7 +177,7 @@ struct RemoteContainer: View {
     }
 
     private func connectionResultHandler(
-        hostUrl: URL, error: (any Error)?, continuation: CheckedContinuation<Void, Error>
+        host: RemoteHost, error: (any Error)?, continuation: CheckedContinuation<Void, Error>
     ) {
         if let error {
             DispatchQueue.main.async {
@@ -176,6 +187,7 @@ struct RemoteContainer: View {
             continuation.resume(throwing: error)
         } else {
             DispatchQueue.main.async {
+                App.connectedRemoteHostId = host.id
                 App.notificationManager.showInformationMessage(
                     "remote.connected")
                 App.terminalManager.setTerminalServiceProviderForActiveTerminal(
@@ -231,8 +243,7 @@ struct RemoteContainer: View {
         jumpCred: URLCredential
     ) async throws {
         guard let hostUrl = URL(string: host.url),
-            let jumpServerUrlString = host.jumpServerUrl,
-            let jumpHostUrl = URL(string: jumpServerUrlString)
+            let jumpHostUrl = URL(string: jumpHost.url)
         else {
             throw RemoteHostError.invalidUrl
         }
@@ -250,12 +261,13 @@ struct RemoteContainer: View {
                         host: hostUrl, authenticationModeForHost: hostAuthenticationMode,
                         jumpServer: jumpHostUrl,
                         authenticationModeForJumpServer: jumpHostAuthenticationMode,
+                        lastWorkspacePath: lastWorkspacePath(of: host),
                         onRequestInteractiveKeyboard: onRequestInteractiveKeyboard,
                         hostKeyVerifier: makeHostKeyVerifier()
                     ) {
                         error in
                         connectionResultHandler(
-                            hostUrl: hostUrl, error: error, continuation: continuation)
+                            host: host, error: error, continuation: continuation)
                     }
                 }
             }
@@ -269,7 +281,7 @@ struct RemoteContainer: View {
         if host.jumpServerUrl != nil {
             guard
                 let jumpHost = UserDefaults.standard.remoteHosts.first(where: {
-                    $0.url == host.jumpServerUrl
+                    $0.id == host.jumpServerUrl
                 })
             else {
                 throw WorkSpaceStorage.FSError.MissingJumpingServer
@@ -292,12 +304,13 @@ struct RemoteContainer: View {
                     (continuation: CheckedContinuation<Void, Error>) in
                     App.workSpaceStorage.connectToServer(
                         host: hostUrl, authenticationMode: authenticationMode,
+                        lastWorkspacePath: lastWorkspacePath(of: host),
                         onRequestInteractiveKeyboard: onRequestInteractiveKeyboard,
                         hostKeyVerifier: makeHostKeyVerifier()
                     ) {
                         error in
                         connectionResultHandler(
-                            hostUrl: hostUrl, error: error, continuation: continuation)
+                            host: host, error: error, continuation: continuation)
                     }
                 }
             }

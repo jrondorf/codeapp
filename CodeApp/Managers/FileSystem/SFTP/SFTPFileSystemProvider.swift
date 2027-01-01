@@ -452,6 +452,15 @@ extension SFTPFileSystemProvider: FileSystemProvider {
         }
     }
 
+    func directoryExists(atPath: String) async -> Bool {
+        return await withCheckedContinuation { continuation in
+            queue.async {
+                continuation.resume(
+                    returning: self.session.sftp.directoryExists(atPath: atPath))
+            }
+        }
+    }
+
     func resolveSymbolicLink(atPath: String) async -> String? {
         return await withCheckedContinuation { continuation in
             queue.async {

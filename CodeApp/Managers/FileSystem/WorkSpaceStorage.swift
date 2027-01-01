@@ -10,7 +10,8 @@ import Foundation
 import SwiftUI
 
 class WorkSpaceStorage: ObservableObject {
-    @AppStorage("remoteShouldResolveHomePath") var remoteShouldResolveHomePath = false
+    @AppStorage("remote.workspacePath") var remoteWorkspacePath: RemoteWorkspacePath =
+        .defaultValue
 
     @Published var currentDirectory: FileItemRepresentable
     @Published var explorerIsBusy = false
@@ -101,6 +102,7 @@ class WorkSpaceStorage: ObservableObject {
     func connectToServer(
         host: URL, authenticationModeForHost: RemoteAuthenticationMode,
         jumpServer: URL, authenticationModeForJumpServer: RemoteAuthenticationMode,
+        lastWorkspacePath: String?,
         onRequestInteractiveKeyboard: @escaping ((String) async -> String),
         hostKeyVerifier: SSHHostKeyVerifier,
         completionHandler: @escaping (Error?) -> Void
@@ -117,6 +119,7 @@ class WorkSpaceStorage: ObservableObject {
         _connectToServer(
             host: host,
             authenticationMode: authenticationModeForHost,
+            lastWorkspacePath: lastWorkspacePath,
             onRequestInteractiveKeyboard: onRequestInteractiveKeyboard,
             hostKeyVerifier: hostKeyVerifier,
             sftpJumpHost: SFTPJumpHost(
@@ -130,6 +133,7 @@ class WorkSpaceStorage: ObservableObject {
 
     func connectToServer(
         host: URL, authenticationMode: RemoteAuthenticationMode,
+        lastWorkspacePath: String?,
         onRequestInteractiveKeyboard: @escaping ((String) async -> String),
         hostKeyVerifier: SSHHostKeyVerifier,
         completionHandler: @escaping (Error?) -> Void
@@ -141,6 +145,7 @@ class WorkSpaceStorage: ObservableObject {
         isConnecting = true
         _connectToServer(
             host: host, authenticationMode: authenticationMode,
+            lastWorkspacePath: lastWorkspacePath,
             onRequestInteractiveKeyboard: onRequestInteractiveKeyboard,
             hostKeyVerifier: hostKeyVerifier, sftpJumpHost: nil,
             completionHandler: { error in
@@ -151,6 +156,7 @@ class WorkSpaceStorage: ObservableObject {
 
     private func _connectToServer(
         host: URL, authenticationMode: RemoteAuthenticationMode,
+        lastWorkspacePath: String?,
         onRequestInteractiveKeyboard: @escaping ((String) async -> String),
         hostKeyVerifier: SSHHostKeyVerifier,
         sftpJumpHost: SFTPJumpHost?,
@@ -213,14 +219,18 @@ class WorkSpaceStorage: ObservableObject {
 
                 completionHandler(nil)
 
-                var homePath: String? = ""
-                if remoteShouldResolveHomePath {
-                    homePath = await fs.resolveSymbolicLink(atPath: ".")
+                var path: String? = ""
+                if remoteWorkspacePath == .home {
+                    path = await fs.resolveSymbolicLink(atPath: ".")
+                } else if remoteWorkspacePath == .lastOpened, let lastWorkspacePath,
+                    await fs.directoryExists(atPath: lastWorkspacePath)
+                {
+                    path = lastWorkspacePath
                 }
 
-                guard let homePath,
-                    let hostName = host.host,
-                    let baseURL = URL(string: "sftp://\(hostName)/\(homePath)")
+                guard let path, let hostName = host.host,
+                    let baseURL = URL(string: "sftp://\(hostName)/")?
+                        .appendingPathComponent(path, isDirectory: true)
                 else {
                     return
                 }
@@ -304,14 +314,15 @@ class WorkSpaceStorage: ObservableObject {
                 loadURL(
                     url: key,
                     completionHandler: { items, error in
-                        self.directoryStorage[key] = items
+                        // A server takes a while to answer
+                        DispatchQueue.main.async {
+                            guard self.currentDirectory.url == url else { return }
+                            self.directoryStorage[key] = items
+                            withAnimation(.easeInOut) {
+                                self.currentDirectory = self.buildTree(at: url)
+                            }
+                        }
                     })
-            }
-
-            DispatchQueue.main.async {
-                withAnimation(.easeInOut) {
-                    self.currentDirectory = self.buildTree(at: url)
-                }
             }
         }
     }

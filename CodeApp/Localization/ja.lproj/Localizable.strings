@@ -690,7 +690,6 @@
 "remote.port_forward.configure_description" = "ポートフォワーディングを使用すると、リモート ホストのポートをローカル ホストに転送できます。";
 "remote.port_forward.address_example" = "例えば 6000 または 127.0.0.1:6000";
 "remote.settings.ssh_remote" = "SSH リモート";
-"remote.settings.resolve_home_path" = "ホーム パスを解決する";
 
 "terminal.tab.accessibility.active" = "アクティブ";
 "terminal.tab.accessibility.running" = "実行中";
@@ -715,3 +714,9 @@
 "settings.themes.import.notes" = "VS CodeテーマのJSONファイルを選択してください。読み込んだテーマを削除するには長押しします。";
 "errors.theme.invalid" = "このファイルはVS Codeの配色テーマではありません。";
 "errors.theme.name_taken" = "同じ名前の内蔵テーマがすでにあります。";
+"explorer.open_parent_folder" = "親フォルダを開く";
+"explorer.refresh_folder" = "更新";
+"remote.settings.workspace_path" = "接続後のフォルダ";
+"remote.settings.workspace_path.server_default" = "サーバーのデフォルト";
+"remote.settings.workspace_path.home" = "ホームフォルダ";
+"remote.settings.workspace_path.last_opened" = "最後に開いたフォルダ";

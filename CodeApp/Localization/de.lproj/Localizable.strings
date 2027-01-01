@@ -690,7 +690,6 @@
 "remote.port_forward.configure_description" = "Um eine Portweiterleitung zu konfigurieren, geben Sie die lokale und die Remote-Adresse ein. Wenn Sie eine Adresse eingeben, wird der Port 22 verwendet.";
 "remote.port_forward.address_example" = "z.B. 6000 oder 127.0.0.1:6000";
 "remote.settings.ssh_remote" = "SSH Remote";
-"remote.settings.resolve_home_path" = "Pfad auflösen";
 
 "terminal.tab.accessibility.active" = "Aktiv";
 "terminal.tab.accessibility.running" = "Läuft";
@@ -715,3 +714,9 @@
 "settings.themes.import.notes" = "Wähle die JSON-Datei eines VS Code Themes. Halte ein importiertes Theme gedrückt, um es zu löschen.";
 "errors.theme.invalid" = "Diese Datei ist kein VS Code Theme.";
 "errors.theme.name_taken" = "Es gibt bereits ein mitgeliefertes Theme mit diesem Namen.";
+"explorer.open_parent_folder" = "Übergeordneten Ordner öffnen";
+"explorer.refresh_folder" = "Aktualisieren";
+"remote.settings.workspace_path" = "Ordner nach dem Verbinden";
+"remote.settings.workspace_path.server_default" = "Standard des Servers";
+"remote.settings.workspace_path.home" = "Benutzerordner";
+"remote.settings.workspace_path.last_opened" = "Zuletzt geöffneter Ordner";

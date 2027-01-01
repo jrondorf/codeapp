@@ -680,7 +680,6 @@
 "remote.port_forward.configure_description" = "您可以使用端口转发功能将本地端口转发到远程服务器。";
 "remote.port_forward.address_example" = "例如 6000 或 127.0.0.1:6000";
 "remote.settings.ssh_remote" = "SSH 远程";
-"remote.settings.resolve_home_path" = "解析主目录路径";
 "terminal.tab.accessibility.active" = "活跃";
 "terminal.tab.accessibility.running" = "运行中";
 "terminal.tab.accessibility.hint" = "点按以切换到此终端";
@@ -706,3 +705,9 @@
 "settings.themes.import.notes" = "请选择 VS Code 主题的 JSON 文件。长按已导入的主题可将其删除。";
 "errors.theme.invalid" = "此文件不是 VS Code 颜色主题。";
 "errors.theme.name_taken" = "已存在同名的内置主题。";
+"explorer.open_parent_folder" = "打开上级文件夹";
+"explorer.refresh_folder" = "刷新";
+"remote.settings.workspace_path" = "连接后的文件夹";
+"remote.settings.workspace_path.server_default" = "服务器默认";
+"remote.settings.workspace_path.home" = "主文件夹";
+"remote.settings.workspace_path.last_opened" = "上次打开的文件夹";

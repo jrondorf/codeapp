@@ -209,7 +209,24 @@ struct ExplorerFileTree: View {
             title: NSLocalizedString("Assign as workspace folder", comment: ""),
             image: UIImage(systemName: "folder.badge.gear")!
         ) { _ in
-            App.confirmAndLoadFolder(url: URL(string: item.url)!)
+            App.assignWorkspaceFolder(url: URL(string: item.url)!)
+        }
+
+        let ACTION_OPEN_PARENT_FOLDER = UIAction(
+            title: NSLocalizedString("explorer.open_parent_folder", comment: ""),
+            image: UIImage(systemName: "arrow.up.backward")!,
+            attributes: item._url?.parentFolderOnServer == nil ? .hidden : []
+        ) { _ in
+            Task {
+                await App.openParentOfWorkspaceFolder()
+            }
+        }
+
+        let ACTION_REFRESH = UIAction(
+            title: NSLocalizedString("explorer.refresh_folder", comment: ""),
+            image: UIImage(systemName: "arrow.clockwise")!
+        ) { _ in
+            App.workSpaceStorage.requestDirectoryUpdateAt(id: item.id, forceUpdate: true)
         }
 
         let ACTION_SELECT_FOR_COMPARE = UIAction(
@@ -239,7 +256,9 @@ struct ExplorerFileTree: View {
                 return UIMenu(
                     children: [
                         ACTION_NEW_FILE, ACTION_NEW_FOLDER,
-                    ] + (App.workSpaceStorage.remoteConnected ? [ACTION_UPLOAD] : []))
+                    ]
+                        + (App.workSpaceStorage.remoteConnected
+                            ? [ACTION_UPLOAD, ACTION_REFRESH, ACTION_OPEN_PARENT_FOLDER] : []))
             } else if item.subFolderItems == nil {
                 let topActions = UIMenu(
                     title: "", options: .displayInline,
@@ -267,7 +286,9 @@ struct ExplorerFileTree: View {
                         ACTION_DUPLICATE,
                         ACTION_DELETE,
                         ACTION_COPY_DOWNLOAD,
-                    ] + (App.workSpaceStorage.remoteConnected ? [ACTION_UPLOAD] : []))
+                    ]
+                        + (App.workSpaceStorage.remoteConnected
+                            ? [ACTION_UPLOAD, ACTION_REFRESH] : []))
                 return UIMenu(
                     children: [
                         topActions,
