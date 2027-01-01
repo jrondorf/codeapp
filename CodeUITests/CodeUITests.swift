@@ -703,6 +703,22 @@ final class UnsavedTextTests: XCTestCase {
     }
 
     @MainActor
+    func testFileIsSavedAfterItWasOpenedWithAnotherEncoding() async throws {
+        let app = try await makeApp()
+        let url = directory.appendingPathComponent("a.txt")
+        try Data([0xe9]).write(to: url)
+        let editor = openEditor(in: app, url: url, content: "?", isSaved: false)
+
+        app.reloadCurrentFileWithEncoding(encoding: .isoLatin1)
+        for _ in 0..<100 where !editor.isSaved {
+            try await Task.sleep(for: .milliseconds(100))
+        }
+        XCTAssertTrue(editor.isSaved)
+        XCTAssertEqual(editor.content, "\u{e9}")
+        XCTAssertEqual(editor.encoding, .isoLatin1)
+    }
+
+    @MainActor
     func testEditorsStayOpenUntilTheUserConfirms() async throws {
         let app = try await makeApp()
         _ = openEditor(in: app, url: URL(string: "file:///saved.txt")!, content: "")
@@ -1033,6 +1049,54 @@ final class ExecutorTests: XCTestCase {
             try await Task.sleep(for: .milliseconds(100))
             XCTAssertEqual(terminal.executor.prompt, "\(name) $ ")
         }
+    }
+
+    @MainActor
+    func testExecutorStaysBusyBetweenCommands() async throws {
+        let terminal = Terminal(root: directory)
+        XCTAssertFalse(terminal.executor.isBusy)
+        terminal.executor.evaluateCommands(["echo 1", "echo 2"])
+        XCTAssertTrue(terminal.executor.isBusy)
+
+        // There is a pause after the first command, in which nothing runs
+        var hasPaused = false
+        for _ in 0..<1000 where !terminal.output.contains("2\n") {
+            hasPaused = hasPaused || terminal.executor.state == .idle
+            XCTAssertTrue(terminal.executor.isBusy)
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        XCTAssertTrue(hasPaused)
+        XCTAssertTrue(terminal.output.contains("2\n"))
+        for _ in 0..<50 where terminal.executor.isBusy {
+            try await Task.sleep(for: .milliseconds(100))
+        }
+        XCTAssertFalse(terminal.executor.isBusy)
+    }
+
+    @MainActor
+    func testTerminalFont() async throws {
+        let terminal = TerminalInstance(root: directory, options: TerminalOptions())
+        for _ in 0..<300 where !terminal.isReady {
+            try await Task.sleep(for: .milliseconds(100))
+        }
+        XCTAssertTrue(terminal.isReady)
+
+        let fonts = [
+            ("Courier New", #""Courier New", Menlo, monospace"#),
+            (#"Bob's "font""#, #""Bob's \"font\"", Menlo, monospace"#),
+        ]
+        for (name, expected) in fonts {
+            terminal.options.fontFamily = name
+            var font: String?
+            for _ in 0..<100 where font != expected {
+                try await Task.sleep(for: .milliseconds(100))
+                font =
+                    try await terminal.webView.evaluateJavaScript("term.options.fontFamily")
+                    as? String
+            }
+            XCTAssertEqual(font, expected)
+        }
+        terminal.cleanup()
     }
 
     @MainActor
@@ -1390,6 +1454,67 @@ final class RemoteConnectionTests: XCTestCase {
         XCTAssertEqual(disconnects, [true])
     }
 
+    /// A server with a folder and a file, which accepts or refuses all changes.
+    private final class RemoteFolderProvider: LocalFileSystemProvider {
+        var error: Error?
+
+        override func contentsOfDirectory(
+            at url: URL, completionHandler: @escaping ([URL]?, Error?) -> Void
+        ) {
+            let isRoot = url.lastPathComponent == "root"
+            completionHandler(
+                isRoot ? ["a/", "b.txt"].map { URL(string: url.absoluteString + $0)! } : [], nil)
+        }
+        override func moveItem(at: URL, to: URL, completionHandler: @escaping (Error?) -> Void) {
+            completionHandler(error)
+        }
+        override func copyItem(at: URL, to: URL, completionHandler: @escaping (Error?) -> Void) {
+            completionHandler(error)
+        }
+    }
+
+    @MainActor
+    func testRemoteFoldersStayFolders() async throws {
+        let storage = WorkSpaceStorage(url: FileManager.default.temporaryDirectory)
+        let provider = RemoteFolderProvider()
+        let root = "sftp://host/root/"
+        storage.didConnect(
+            UUID(), provider: provider, name: "SFTP", url: URL(string: root)!)
+
+        func assertItems(_ items: [String], line: UInt = #line) async throws {
+            var urls = [String]()
+            for _ in 0..<50 where urls != items {
+                try await Task.sleep(for: .milliseconds(100))
+                urls = (storage.currentDirectory.subFolderItems ?? [])
+                    .map { ($0.isFolder ? "folder " : "file ") + $0.url.dropFirst(root.count) }
+                    .sorted()
+            }
+            XCTAssertEqual(urls, items, line: line)
+        }
+        func url(_ path: String) -> URL { URL(string: root + path)! }
+
+        try await assertItems(["file b.txt", "folder a/"])
+        // The explorer uses this URL
+        let folder = try XCTUnwrap(
+            storage.currentDirectory.subFolderItems?.first { $0.isFolder }?._url)
+        try await storage.moveItem(at: folder, to: url("c"))
+        try await assertItems(["file b.txt", "folder c/"])
+        // The new item can be used like one from the list of the server
+        try await storage.moveItem(at: url("c/"), to: url("d"))
+        try await storage.moveItem(at: url("b.txt"), to: url("e.txt"))
+        try await assertItems(["file e.txt", "folder d/"])
+        try await storage.copyItem(at: url("d/"), to: url("f"))
+        try await storage.copyItem(at: url("e.txt"), to: url("g.txt"))
+        try await assertItems(["file e.txt", "file g.txt", "folder d/", "folder f/"])
+
+        provider.error = WorkSpaceStorage.FSError.Unknown
+        do {
+            try await storage.moveItem(at: url("d/"), to: url("h"))
+            XCTFail("The server refused this")
+        } catch WorkSpaceStorage.FSError.Unknown {}
+        try await assertItems(["file e.txt", "file g.txt", "folder d/", "folder f/"])
+    }
+
     @MainActor
     func testUnsavedTextIsRecoveredWhenConnectionIsLost() async throws {
         let recoveredFiles = getRootDirectory().appendingPathComponent("Recovered Files")
@@ -1648,6 +1773,16 @@ final class MonacoTests: XCTestCase {
         try await wait("redo") { self.delegate.changes.last?.content == "new\u{e9}\u{1f600}" }
         XCTAssertEqual(delegate.changes.last?.versionID, version)
         XCTAssertTrue(delegate.changes.last?.url.hasSuffix("/b.txt") == true)
+    }
+
+    /// `reloadCurrentFileWithEncoding` relies on this.
+    @MainActor
+    func testNewValueIsReportedBeforeItsCallReturns() async throws {
+        let editor = try await makeEditor()
+        let url = "file:///folder/a.txt"
+        await editor.createNewModel(url: url, value: "old")
+        await editor.setValueForModel(url: url, value: "new")
+        XCTAssertEqual(delegate.changes.last?.content, "new")
     }
 
     /// VS Code finds these in a worker, which starts differently in WebKit than in other browsers.
