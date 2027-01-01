@@ -115,8 +115,10 @@ jobs:
   app-tests:
     name: App tests with new framework
     needs: combine
-    runs-on: macos-26
+    runs-on: xcode-27
     timeout-minutes: 90
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
     steps:
       - uses: actions/checkout@v4
 
@@ -136,7 +138,7 @@ jobs:
           xcodebuild test \
             -project Code.xcodeproj \
             -scheme "Code UI" \
-            -destination "platform=iOS Simulator,name=iPad (A16),OS=26.2" \
+            -destination "platform=iOS Simulator,name=iPad (A16),OS=27.2" \
             -parallel-testing-enabled NO \
             -resultBundlePath "$RUNNER_TEMP/result.xcresult"
 

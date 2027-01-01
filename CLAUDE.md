@@ -2,11 +2,11 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-Code App is a VS Code-like editor for iPad/iPhone (Swift 5, SwiftUI, iOS 16+). It wraps a Monaco editor in a web view and ships on-device runtimes: Python, Node, clang/WebAssembly and PHP.
+Code App is a VS Code-like editor for iPad/iPhone (Swift 5, SwiftUI, iOS 27+). It wraps a Monaco editor in a web view and ships on-device runtimes: Python, Node, clang/WebAssembly and PHP.
 
 ## Build, lint, test
 
-Building and testing require macOS with Xcode (CI uses Xcode 26.2). On Linux, only editing and, if installed, `swift-format` are possible.
+Building and testing require macOS with Xcode (CI uses Xcode 27.2). On Linux, only editing and, if installed, `swift-format` are possible.
 
 ```sh
 ./downloadFrameworks.sh   # required before the first build; deletes and re-downloads ./Resources and SwiftGit2/Clibgit2.xcframework (gitignored)
@@ -20,10 +20,10 @@ xcodebuild test -project Code.xcodeproj -scheme "Code UI" -destination 'platform
 xcodebuild test ... -only-testing:CodeUITests/CodeUITests/testAppendAndFocusNewEditor
 ```
 
-- `fastlane tests` is what PR CI runs. It re-runs `downloadFrameworks.sh` and needs `XCODE_PATH` set.
+- `xcode27.yml` runs the tests and a device build for every push to a branch; `test.yml` only lints pull requests. GitHub cancels jobs that got no Mac within 15 minutes, so requeue those.
 - App builds run `swift-format format -i` on the source tree when it is installed, so building can modify files. `NodeExtension/` is not formatted or linted.
 - Despite its name, `CodeUITests` is a unit test bundle (`@testable import CodeUI`). All tests are in `CodeUITests/CodeUITests.swift`.
-- Xcode Cloud builds the app for TestFlight. It runs `ci_scripts/ci_post_clone.sh` before building, which downloads the frameworks and sets the signing team.
+- Xcode Cloud builds the app for TestFlight. Its workflow has to use Xcode 27 or later. It runs `ci_scripts/ci_post_clone.sh` before building, which downloads the frameworks and sets the signing team.
 
 ### Targets
 
@@ -49,7 +49,12 @@ Features in `Extensions/` subclass `CodeAppExtension` and, in `onInitialize(app:
 
 `EditorImplementation` is the protocol; `MonacoImplementation` (WKWebView) is its only implementation. `MainApp.monacoInstance` holds the one instance, which all text tabs share by switching models by URL.
 
-Monaco's web bundle is built in a separate repo (`thebaselab/codeapp-monaco`) and downloaded into `Resources/`; its JS can't be changed here. Swift drives it by evaluating JS and receives events by name in `userContentController`. Some event names are misspelled (`"Crusor Position changed"`) and must match the bundle.
+Monaco's web bundle is built from `Monaco/` (TypeScript, Vite, `@codingame/monaco-vscode-api`: Monaco with the services and extensions of VS Code) and downloaded into `Resources/` as a release of this repository, so a change there reaches the app only after a new release and a new URL in `downloadFrameworks.sh`:
+
+- `cd Monaco && npm ci --ignore-scripts && npm run build && npm test` works on Linux. The test runs the calls of `MonacoImplementation.swift` in a browser, so extend both together. `monaco.yml` also runs it in WebKit, and tests the app with the new bundle; `publish-monaco.yml` publishes it.
+- All `@codingame` packages must have the same version. `window.editor` is the visible editor, which in the diff view is the one with the changed text.
+
+Swift drives it by evaluating JS and receives events by name in `userContentController`. Some event names are misspelled (`"Crusor Position changed"`) and must match the bundle.
 
 `EditorOptions` and `TerminalOptions` are persisted as JSON: new fields must be optional or existing users' settings fail to decode.
 

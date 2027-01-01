@@ -1,0 +1,50 @@
+name: Publish Monaco editor
+# Publishes a bundle that was built and tested by monaco.yml as a GitHub release, so that
+# downloadFrameworks.sh has a permanent URL.
+# To publish another build, update the values under `env`. An existing release is never replaced.
+on:
+  push:
+    branches-ignore: [main]
+    paths: [".github/workflows/publish-monaco.yml"]
+
+permissions:
+  actions: read
+  contents: write
+
+env:
+  MONACO_VERSION: 0.58.0
+  # The "Monaco editor" run that built and tested the bundle, and the checksum it printed.
+  RUN_ID: 52903820431
+  SHA256: 293f8eef4a3f95527c5babdd1f2eb2508171eb4562af8a2d04b80fea60c4d711
+
+jobs:
+  publish:
+    name: Publish release
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Download and verify
+        run: |
+          gh run download "$RUN_ID" --name monaco-textmate.bundle
+          echo "$SHA256  monaco-textmate.bundle.zip" | sha256sum --check
+
+      - name: Create release
+        run: |
+          cat > notes.md <<EOF
+          The page of the editor: Monaco $MONACO_VERSION with services and extensions of VS Code 1.148.
+
+          - Built from Monaco/ in this repository, which is based on thebaselab/codeapp-monaco (MIT License)
+          - Build log: https://github.com/$GH_REPO/actions/runs/$RUN_ID
+          - SHA-256: \`$SHA256\`
+
+          Tested in Chromium, WebKit and with the app's tests in the iOS 27.2 simulator.
+          Not yet tested on a physical device.
+          EOF
+          gh release create "monaco-$MONACO_VERSION" monaco-textmate.bundle.zip \
+            --target "$GITHUB_SHA" \
+            --title "Editor with Monaco $MONACO_VERSION" \
+            --notes-file notes.md \
+            --latest=false

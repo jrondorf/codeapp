@@ -146,18 +146,12 @@ struct TopBar: View {
                     .padding()
             }
             .sheet(isPresented: $stateManager.showsSettingsSheet) {
-                if #available(iOS 16.4, *) {
-                    SettingsView()
-                        .presentationBackground {
-                            Color(id: "sideBar.background")
-                        }
-
-                        .scrollContentBackground(.hidden)
-                        .environmentObject(themeManager)
-                } else {
-                    SettingsView()
-                        .environmentObject(App)
-                }
+                SettingsView()
+                    .presentationBackground {
+                        Color(id: "sideBar.background")
+                    }
+                    .scrollContentBackground(.hidden)
+                    .environmentObject(themeManager)
             }
 
         }

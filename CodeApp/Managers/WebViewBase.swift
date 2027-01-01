@@ -45,9 +45,7 @@ class WebViewBase: KBWebViewBase {
         config.preferences.setValue(true, forKey: "shouldAllowUserInstalledFonts")
         config.setURLSchemeHandler(schemeHandler, forURLScheme: "fonts")
         super.init(frame: .zero, configuration: config)
-        if #available(iOS 16.4, *) {
-            self.isInspectable = true
-        }
+        self.isInspectable = true
     }
 
     required init?(coder: NSCoder) {

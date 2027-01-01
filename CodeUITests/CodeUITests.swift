@@ -7,6 +7,7 @@
 
 import SwiftGit2
 import SwiftUI
+import WebKit
 import XCTest
 
 @testable import CodeUI
@@ -1558,6 +1559,145 @@ final class PrivacyTests: XCTestCase {
                 address, socklen_t(address.pointee.sa_len), &name, socklen_t(name.count), nil, 0,
                 NI_NUMERICHOST)
             return String(cString: name)
+        }
+    }
+}
+
+/// Uses the editor in the same way as the app. More tests of its page are in `Monaco/tests`.
+final class MonacoTests: XCTestCase {
+
+    private class Delegate: EditorImplementationDelegate {
+        var isInitialised = false
+        var changes = [(url: String, content: String, versionID: Int)]()
+        var markers = [MonacoEditorMarker]()
+
+        func didEnterFocus() {}
+        func didFinishInitialising() { isInitialised = true }
+        func editorImplementation(requestTextForDiffForModelURL url: String, ignoreCache: Bool)
+            async -> String?
+        { nil }
+        func editorImplementation(
+            contentDidChangeForModelURL url: String, content: String, versionID: Int
+        ) { changes.append((url, content, versionID)) }
+        func editorImplementation(cursorPositionDidChange line: Int, column: Int) {}
+        func editorImplementation(onOpenURL url: String) {}
+        func editorImplementation(languageServerDidDisconnect languageIdentifier: String) {}
+        func editorImplementation(markersDidUpdate markers: [MonacoEditorMarker]) {
+            self.markers = markers
+        }
+        func editorImplementation(vimModeEvent id: String, userInfo: [String: Any]) {}
+    }
+
+    private let delegate = Delegate()
+
+    /// The app that hosts the tests runs the server of the editor.
+    @MainActor
+    private func makeEditor(options: EditorOptions = EditorOptions()) async throws
+        -> MonacoImplementation
+    {
+        let editor = MonacoImplementation(options: options, theme: EditorTheme())
+        editor.delegate = delegate
+        editor.view.frame = CGRect(x: 0, y: 0, width: 800, height: 600)
+        let window = UIApplication.shared.connectedScenes
+            .compactMap { ($0 as? UIWindowScene)?.windows.first }.first
+        window?.addSubview(editor.view)
+        addTeardownBlock { @MainActor in editor.view.removeFromSuperview() }
+        try await wait("start of the editor") { self.delegate.isInitialised }
+        return editor
+    }
+
+    @MainActor
+    private func wait(_ name: String, until condition: () async throws -> Bool) async throws {
+        let start = Date()
+        for _ in 0..<300 {
+            if try await condition() {
+                print("Editor: \(name) after \(Date().timeIntervalSince(start)) seconds")
+                return
+            }
+            try await Task.sleep(for: .milliseconds(100))
+        }
+        XCTFail("Timeout: \(name)")
+    }
+
+    @MainActor
+    private func evaluate(_ script: String, in editor: MonacoImplementation) async throws -> Any? {
+        try await (editor.view as! WKWebView).evaluateJavaScriptAsync(script)
+    }
+
+    @MainActor
+    private func text(of editor: MonacoImplementation) async throws -> String? {
+        try await evaluate("editor.getValue()", in: editor) as? String
+    }
+
+    @MainActor
+    func testTypingAndRenaming() async throws {
+        let editor = try await makeEditor()
+        let (url, renamedURL) = ("file:///Bob's%20project/a.txt", "file:///Bob's%20project/b.txt")
+        await editor.createNewModel(url: url, value: "\u{e9}\u{1f600}")
+        await editor.insertTextAtCurrentCursor(text: "new".base64Encoded()!)
+        try await wait("change") { self.delegate.changes.last?.content == "new\u{e9}\u{1f600}" }
+        let version = try XCTUnwrap(delegate.changes.last?.versionID)
+
+        // The history and the versions stay, so that the app knows which text was saved
+        await editor.renameModel(oldURL: url, updatedURL: renamedURL)
+        await editor.setModel(url: renamedURL)
+        await editor.undo()
+        try await wait("undo") { self.delegate.changes.last?.content == "\u{e9}\u{1f600}" }
+        XCTAssertEqual(delegate.changes.last?.versionID, 1)
+        await editor.redo()
+        try await wait("redo") { self.delegate.changes.last?.content == "new\u{e9}\u{1f600}" }
+        XCTAssertEqual(delegate.changes.last?.versionID, version)
+        XCTAssertTrue(delegate.changes.last?.url.hasSuffix("/b.txt") == true)
+    }
+
+    /// VS Code finds these in a worker, which starts differently in WebKit than in other browsers.
+    @MainActor
+    func testProblemsAndHighlighting() async throws {
+        let editor = try await makeEditor()
+        await editor.createNewModel(url: "file:///folder/a.json", value: #"{"a": }"#)
+        try await wait("problems") {
+            self.delegate.markers.contains { $0.resource.path == "/folder/a.json" }
+        }
+        await editor.createNewModel(url: "file:///folder/a.py", value: "def f():\n    return 'a'")
+        try await wait("highlighting") {
+            try await self.evaluate(
+                "new Set([...document.querySelectorAll('.view-line span span')].map(s => s.className)).size",
+                in: editor) as? Int ?? 0 >= 3
+        }
+    }
+
+    @MainActor
+    func testEditorAfterDiffView() async throws {
+        var options = EditorOptions()
+        options.fontSize = 21
+        let editor = try await makeEditor(options: options)
+        await editor.switchToDiffMode(
+            originalContent: "a\nb", modifiedContent: "a\nc", originalUrl: "git:///folder/a.txt",
+            modifiedUrl: "file:///folder/a.txt")
+        let isDiff = await editor.isEditorInDiffMode()
+        XCTAssertTrue(isDiff)
+        await editor.switchToNormalMode()
+        await editor.createNewModel(url: "file:///folder/b.txt", value: "text")
+        let shownText = try await text(of: editor)
+        XCTAssertEqual(shownText, "text")
+        try await wait("options") {
+            try await self.evaluate(
+                "editor.getOption(monaco.editor.EditorOption.fontSize)", in: editor) as? Int == 21
+        }
+    }
+
+    @MainActor
+    func testCommandPaletteAndGoToLine() async throws {
+        let editor = try await makeEditor()
+        await editor.createNewModel(url: "file:///folder/a.txt", value: "a\nb")
+        let actions = await editor._getMonacoActions()
+        XCTAssertGreaterThan(actions.count, 100)
+        let isVisible =
+            "[...document.querySelectorAll('.quick-input-widget')].some(e => e.style.display !== 'none')"
+        await editor.focus()
+        await editor._toggleCommandPalatte()
+        try await wait("command palette") {
+            try await self.evaluate(isVisible, in: editor) as? Bool == true
         }
     }
 }

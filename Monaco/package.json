@@ -1,0 +1,37 @@
+{
+  "name": "monaco-textmate",
+  "version": "0.58.0",
+  "description": "Editor of the app: Monaco with TextMate highlighting and language features of VS Code",
+  "license": "MIT",
+  "type": "module",
+  "dependencies": {
+    "@codingame/monaco-vscode-all-language-default-extensions": "41.0.0",
+    "@codingame/monaco-vscode-api": "41.0.0",
+    "@codingame/monaco-vscode-configuration-service-override": "41.0.0",
+    "@codingame/monaco-vscode-css-language-features-default-extension": "41.0.0",
+    "@codingame/monaco-vscode-extensions-service-override": "41.0.0",
+    "@codingame/monaco-vscode-html-language-features-default-extension": "41.0.0",
+    "@codingame/monaco-vscode-json-language-features-default-extension": "41.0.0",
+    "@codingame/monaco-vscode-languages-service-override": "41.0.0",
+    "@codingame/monaco-vscode-quickaccess-service-override": "41.0.0",
+    "@codingame/monaco-vscode-textmate-service-override": "41.0.0",
+    "@codingame/monaco-vscode-theme-defaults-default-extension": "41.0.0",
+    "@codingame/monaco-vscode-theme-service-override": "41.0.0",
+    "@codingame/monaco-vscode-typescript-language-features-default-extension": "41.0.0",
+    "monaco-editor": "npm:@codingame/monaco-vscode-editor-api@41.0.0",
+    "monaco-vim": "0.4.4",
+    "vscode": "npm:@codingame/monaco-vscode-extension-api@41.0.0",
+    "vscode-languageclient": "~12.0.0",
+    "vscode-ws-jsonrpc": "~4.1.0"
+  },
+  "devDependencies": {
+    "@codingame/monaco-vscode-rollup-vsix-plugin": "41.0.0",
+    "typescript": "~7.1.2",
+    "vite": "~8.4.6"
+  },
+  "scripts": {
+    "build": "tsc --noEmit && vite build",
+    "test": "node tests/editor.test.cjs"
+  },
+  "private": true
+}

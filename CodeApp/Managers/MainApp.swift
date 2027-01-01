@@ -608,10 +608,6 @@ class MainApp: ObservableObject {
                 oldURL: textEditor.url.absoluteString, updatedURL: newURL.absoluteString)
             textEditor.url = newURL
             textEditor.isDeleted = false
-            // The versions of the renamed model start from 1 again
-            let isSaved = textEditor.isSaved
-            textEditor.currentVersionId = 1
-            textEditor.lastSavedVersionId = isSaved ? 1 : 0
         }
 
         guard let activeEditor = activeEditor as? EditorInstanceWithURL,

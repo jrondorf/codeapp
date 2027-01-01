@@ -8,7 +8,6 @@ on:
     paths:
       - .github/workflows/openssl-libraries.yml
       - .github/scripts/build-openssl.sh
-      - downloadFrameworks.sh
 
 permissions:
   contents: read
@@ -48,8 +47,10 @@ jobs:
   app-tests:
     name: ${{ matrix.name }}
     needs: build
-    runs-on: macos-26
+    runs-on: xcode-27
     timeout-minutes: 90
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
     strategy:
       fail-fast: false
       matrix:
@@ -57,7 +58,7 @@ jobs:
           - name: App tests with new libraries
             scheme: Code UI
             action: test
-            destination: platform=iOS Simulator,name=iPad (A16),OS=26.2
+            destination: platform=iOS Simulator,name=iPad (A16),OS=27.2
             flags: -parallel-testing-enabled NO
           - name: Device build with new libraries
             scheme: Code App

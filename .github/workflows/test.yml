@@ -1,29 +1,22 @@
 name: Tests
+# The tests of the app are in xcode27.yml.
 on:
   pull_request:
     branches:
       - "*"
       - "!gitbook"
 
+permissions:
+  contents: read
+
 jobs:
   Linting:
-    runs-on: macOS-26
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    container: swift:6.0-jammy
     steps:
-      - uses: actions/checkout@v3
-      - name: Install swift-format
-        run: brew install swift-format
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - name: Linting
-        run: swift-format lint -r -s ./CodeApp ./Extensions ./CodeUITests
-      - name: Unit Tests
-        run: fastlane tests
-        env:
-          XCODE_PATH: "/Applications/Xcode_26.2.app"
-      - name: Print test failures
-        if: failure()
-        run: |
-          for result in ~/Library/Developer/Xcode/DerivedData/Code-*/Logs/Test/*.xcresult; do
-            xcrun xcresulttool get test-results summary --path "$result"
-          done
-          # fastlane hides the output of the app, which shows how the extension was launched
-          grep -hE "Test Case .*NodeExtensionTests|Extension (process|failed|server)|Started extension|NSExtension|node output|Code=-1001" \
-            ~/Library/Logs/scan/*.log | cut -c1-400
+        run: swift format lint -r -s ./CodeApp ./Extensions ./CodeUITests
