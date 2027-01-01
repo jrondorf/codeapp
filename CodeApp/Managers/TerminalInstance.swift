@@ -102,20 +102,9 @@ class TerminalInstance: NSObject, WKScriptMessageHandler, WKNavigationDelegate, 
         else {
             return
         }
-        let js = """
-            var styles = `
-                @font-face {
-                font-family: "\(fontFamily)";
-                src: local("\(fontFamily)"),
-                  url("fonts://\(percentEncoded).ttf") format("truetype");
-              }
-            `
-            var styleSheet = document.createElement("style")
-            styleSheet.innerHTML = styles
-            document.head.appendChild(styleSheet)
-            """
-        executeScript(js)
-        executeScript("term.options.fontFamily = '\(fontFamily)'")
+        executeScript(
+            "applyFont(\(Self.javaScript(fontFamily)), \(Self.javaScript("fonts://\(percentEncoded).ttf")))"
+        )
     }
 
     private func configureCustomOptions() {
