@@ -63,13 +63,18 @@ class SFTPFileSystemProvider: NSObject {
     private var session: NMSSHSession!
     private let queue = DispatchQueue(label: "sftp.serial.queue")
     private var jumpHostFSS: [SFTPFileSystemProvider] = []
+    private let isForwardingOnly: Bool
 
+    /// - Parameter isForwardingOnly: Only log in, without a shell or SFTP. Jump servers often permit
+    ///   nothing but the forwarding of ports.
     init?(
         baseURL: URL, username: String, didDisconnect: @escaping (Error) -> Void,
         onRequestInteractiveKeyboard: @escaping ((String) async -> String),
         hostKeyVerifier: SSHHostKeyVerifier,
-        onTerminalData: ((Data) -> Void)?
+        onTerminalData: ((Data) -> Void)?,
+        isForwardingOnly: Bool = false
     ) {
+        self.isForwardingOnly = isForwardingOnly
         self.baseURL = baseURL
         self.hostKeyVerifier = hostKeyVerifier
         self.didDisconnect = didDisconnect
@@ -79,7 +84,9 @@ class SFTPFileSystemProvider: NSObject {
 
         do {
             try configureSession(baseURL: baseURL, username: username)
-            try configureTerminalSession(baseURL: baseURL, username: username)
+            if !isForwardingOnly {
+                try configureTerminalSession(baseURL: baseURL, username: username)
+            }
         } catch {
             return nil
         }
@@ -88,7 +95,9 @@ class SFTPFileSystemProvider: NSObject {
     deinit {
         sockets.forEach { try? $0.closeSocket() }
         self._terminalServiceProvider?.disconnect()
-        self.session.sftp.disconnect()
+        if !isForwardingOnly {
+            self.session.sftp.disconnect()
+        }
         self.session.disconnect()
     }
 
@@ -147,6 +156,7 @@ class SFTPFileSystemProvider: NSObject {
             try self.session.logIn(authentication: authentication)
             self.fingerPrint = hostKey.fingerprint
         }
+        guard !isForwardingOnly else { return }
         queue.async {
             // This might blocks for 10 seconds on servers without SFTP support
             // Do not wait for it to prevent prolonged connection
@@ -162,7 +172,8 @@ class SFTPFileSystemProvider: NSObject {
                 didDisconnect: didDisconnect,
                 onRequestInteractiveKeyboard: self.onRequestInteractiveKeyboard,
                 hostKeyVerifier: self.hostKeyVerifier,
-                onTerminalData: nil
+                onTerminalData: nil,
+                isForwardingOnly: true
             ),
             let secondaryJumpServerFS = SFTPFileSystemProvider(
                 baseURL: jumpHost.url,
@@ -170,7 +181,8 @@ class SFTPFileSystemProvider: NSObject {
                 didDisconnect: didDisconnect,
                 onRequestInteractiveKeyboard: self.onRequestInteractiveKeyboard,
                 hostKeyVerifier: self.hostKeyVerifier,
-                onTerminalData: nil
+                onTerminalData: nil,
+                isForwardingOnly: true
             )
         else {
             throw SFTPError.InvalidJumpHostURL
@@ -303,7 +315,10 @@ extension SFTPFileSystemProvider: FileSystemProvider {
 
     func fileExists(at url: URL, completionHandler: @escaping (Bool) -> Void) {
         queue.async {
-            completionHandler(self.session.sftp.fileExists(atPath: url.path))
+            // The first one is false for folders
+            completionHandler(
+                self.session.sftp.fileExists(atPath: url.path)
+                    || self.session.sftp.directoryExists(atPath: url.path))
         }
     }
 

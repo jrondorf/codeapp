@@ -243,7 +243,7 @@ class LocalGitServiceProvider: GitServiceProvider {
             let repository = try self.checkedRepository()
             try paths.forEach {
                 let path = try $0.replacingOccurrences(of: self.workingURL.absoluteString, with: "")
-                    .removingPercentEncoding
+                    .removingPercentEncodingThrowing
                 try repository.unstage(path: path).get()
             }
         }
@@ -254,7 +254,7 @@ class LocalGitServiceProvider: GitServiceProvider {
             let repository = try self.checkedRepository()
             try paths.forEach {
                 let path = try $0.replacingOccurrences(of: self.workingURL.absoluteString, with: "")
-                    .removingPercentEncoding
+                    .removingPercentEncodingThrowing
                 try repository.add(path: path).get()
             }
         }
@@ -268,7 +268,7 @@ class LocalGitServiceProvider: GitServiceProvider {
                 let path =
                     try $0
                     .replacingOccurrences(of: self.workingURL.absoluteString, with: "")
-                    .removingPercentEncoding
+                    .removingPercentEncodingThrowing
                 try repository.checkout(path: path, strategy: .Force).get()
             }
         }
@@ -382,7 +382,7 @@ class LocalGitServiceProvider: GitServiceProvider {
             let path =
                 try path
                 .replacingOccurrences(of: self.workingURL.absoluteString, with: "")
-                .removingPercentEncoding
+                .removingPercentEncodingThrowing
 
             if let cached = self.contentCache.object(forKey: path as NSString) {
                 return (cached as String)

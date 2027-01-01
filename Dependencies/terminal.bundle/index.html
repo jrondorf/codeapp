@@ -344,6 +344,35 @@
         term.input(applyModifierStates(data));
       }
 
+      var requestedFontFamily = "Menlo";
+
+      function applyFont(fontFamily, url) {
+        requestedFontFamily = fontFamily;
+        const name = JSON.stringify(fontFamily);
+        var styleSheet = document.getElementById("terminal-font");
+        if (!styleSheet) {
+          styleSheet = document.createElement("style");
+          styleSheet.id = "terminal-font";
+          document.head.appendChild(styleSheet);
+        }
+        styleSheet.textContent = `
+          @font-face {
+            font-family: ${name};
+            src: local(${name}), url(${JSON.stringify(url)}) format("truetype");
+          }
+        `;
+        // xterm only measures the characters when the font changes. If the font was not loaded by
+        // then, they would keep the width of the fallback font.
+        document.fonts
+          .load(term.options.fontSize + "px " + name)
+          .catch((error) => console.error(error))
+          .then(() => {
+            if (requestedFontFamily !== fontFamily) return;
+            term.options.fontFamily = name + ", Menlo, monospace";
+            window.onresize();
+          });
+      }
+
       function startInteractive() {
         localEcho.detach();
       }

@@ -20,6 +20,11 @@ class TextSearchManager: ObservableObject {
 
     private var tempResponse = ""
 
+    private(set) var isSearching = false
+    /// Set if the results of the running search are no longer wanted.
+    private var isRunningSearchOutdated = false
+    private var nextSearch: (term: String, path: String)?
+
     init() {
         executor = Executor(
             root: URL(fileURLWithPath: FileManager().currentDirectoryPath),
@@ -65,13 +70,22 @@ class TextSearchManager: ObservableObject {
     }
 
     func removeAllResults() {
+        isRunningSearchOutdated = true
+        nextSearch = nil
         results.removeAll()
         message.removeAll()
     }
 
+    /// Only the latest search shows results. It starts once the previous one has ended, because
+    /// stopping `grep` while it writes can block the output of all commands.
     func search(str: String, path: String) {
-        results = [:]
+        removeAllResults()
         resultCount = 0
+        guard !isSearching else {
+            nextSearch = (str, path)
+            return
+        }
+        isRunningSearchOutdated = false
         // In a file, because ios_system changes some characters even in quotes
         let patternFile = FileManager.default.temporaryDirectory
             .appendingPathComponent("search-\(UUID().uuidString)")
@@ -81,14 +95,22 @@ class TextSearchManager: ObservableObject {
             message = error.localizedDescription
             return
         }
+        isSearching = true
         executor?.dispatch(
             command:
                 "grep -rin --null --exclude-dir=node_modules --exclude-dir=.git -m 1000 -f \(shellQuoted(patternFile.path)) \(shellQuoted(path))"
         ) { _ in
             try? FileManager.default.removeItem(at: patternFile)
             DispatchQueue.main.async {
-                self.parseResult()
+                self.isSearching = false
+                if !self.isRunningSearchOutdated {
+                    self.parseResult()
+                }
                 self.tempResponse = ""
+                if let (term, path) = self.nextSearch {
+                    self.nextSearch = nil
+                    self.search(str: term, path: path)
+                }
             }
         }
     }

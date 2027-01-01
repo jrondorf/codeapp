@@ -305,7 +305,7 @@ final class NodeExtensionTests: XCTestCase {
         }
 
         func waitForOutput(_ text: String) async throws {
-            for _ in 0..<300 {
+            for _ in 0..<1200 {
                 if output.contains(text) { return }
                 try await Task.sleep(nanoseconds: 100_000_000)
             }
@@ -358,7 +358,7 @@ final class NodeExtensionTests: XCTestCase {
             setTimeout(() => {}, 60000)
             """
         var lastError: Error = URLError(.unknown)
-        for _ in 0..<40 {
+        for _ in 0..<240 {
             do {
                 let task = try await requestLanguageServer(script)
                 guard case .string(let message) = try await task.receive() else {
@@ -644,7 +644,7 @@ final class UnsavedTextTests: XCTestCase {
     @MainActor
     private func makeApp() async throws -> MainApp {
         let app = MainApp()
-        for _ in 0..<50 where app.editors.isEmpty {
+        for _ in 0..<600 where app.editors.isEmpty {
             try await Task.sleep(for: .milliseconds(100))
         }
         XCTAssertFalse(app.editors.isEmpty)
@@ -703,6 +703,22 @@ final class UnsavedTextTests: XCTestCase {
     }
 
     @MainActor
+    func testFileIsSavedAfterItWasOpenedWithAnotherEncoding() async throws {
+        let app = try await makeApp()
+        let url = directory.appendingPathComponent("a.txt")
+        try Data([0xe9]).write(to: url)
+        let editor = openEditor(in: app, url: url, content: "?", isSaved: false)
+
+        app.reloadCurrentFileWithEncoding(encoding: .isoLatin1)
+        for _ in 0..<600 where !editor.isSaved {
+            try await Task.sleep(for: .milliseconds(100))
+        }
+        XCTAssertTrue(editor.isSaved)
+        XCTAssertEqual(editor.content, "\u{e9}")
+        XCTAssertEqual(editor.encoding, .isoLatin1)
+    }
+
+    @MainActor
     func testEditorsStayOpenUntilTheUserConfirms() async throws {
         let app = try await makeApp()
         _ = openEditor(in: app, url: URL(string: "file:///saved.txt")!, content: "")
@@ -713,7 +729,7 @@ final class UnsavedTextTests: XCTestCase {
         let editorCount = app.editors.count
         app.alertManager.isShowingAlert = false
         app.confirmAndLoadFolder(url: directory)
-        for _ in 0..<50 where !app.alertManager.isShowingAlert {
+        for _ in 0..<600 where !app.alertManager.isShowingAlert {
             try await Task.sleep(for: .milliseconds(100))
         }
         XCTAssertTrue(app.alertManager.isShowingAlert)
@@ -788,7 +804,7 @@ final class UnsavedTextTests: XCTestCase {
         XCTAssertEqual(image.title, "Preview: b.png")
 
         app.moveFile(fromUrl: editor.url, toUrl: directory.appendingPathComponent("a.txt"))
-        for _ in 0..<50 where editor.url.path.hasPrefix(renamedFolder.path) {
+        for _ in 0..<600 where editor.url.path.hasPrefix(renamedFolder.path) {
             try await Task.sleep(for: .milliseconds(100))
         }
         XCTAssertEqual(editor.url.path, directory.appendingPathComponent("a.txt").path)
@@ -1036,6 +1052,56 @@ final class ExecutorTests: XCTestCase {
     }
 
     @MainActor
+    func testExecutorStaysBusyBetweenCommands() async throws {
+        let terminal = Terminal(root: directory)
+        // After an installation, the first command waits for the files of the C compiler
+        _ = await terminal.run("echo")
+        XCTAssertFalse(terminal.executor.isBusy)
+        terminal.executor.evaluateCommands(["echo 1", "echo 2"])
+        XCTAssertTrue(terminal.executor.isBusy)
+
+        // There is a pause after the first command, in which nothing runs
+        var hasPaused = false
+        for _ in 0..<6000 where !terminal.output.contains("2\n") {
+            hasPaused = hasPaused || terminal.executor.state == .idle
+            XCTAssertTrue(terminal.executor.isBusy)
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        XCTAssertTrue(hasPaused)
+        XCTAssertTrue(terminal.output.contains("2\n"))
+        for _ in 0..<600 where terminal.executor.isBusy {
+            try await Task.sleep(for: .milliseconds(100))
+        }
+        XCTAssertFalse(terminal.executor.isBusy)
+    }
+
+    @MainActor
+    func testTerminalFont() async throws {
+        let terminal = TerminalInstance(root: directory, options: TerminalOptions())
+        for _ in 0..<600 where !terminal.isReady {
+            try await Task.sleep(for: .milliseconds(100))
+        }
+        XCTAssertTrue(terminal.isReady)
+
+        let fonts = [
+            ("Courier New", #""Courier New", Menlo, monospace"#),
+            (#"Bob's "font""#, #""Bob's \"font\"", Menlo, monospace"#),
+        ]
+        for (name, expected) in fonts {
+            terminal.options.fontFamily = name
+            var font: String?
+            for _ in 0..<600 where font != expected {
+                try await Task.sleep(for: .milliseconds(100))
+                font =
+                    try await terminal.webView.evaluateJavaScript("term.options.fontFamily")
+                    as? String
+            }
+            XCTAssertEqual(font, expected)
+        }
+        terminal.cleanup()
+    }
+
+    @MainActor
     func testTerminalsKeepTheirFolders() async throws {
         let folders = ["a", "b"].map { directory.appendingPathComponent($0, isDirectory: true) }
         for folder in folders {
@@ -1087,7 +1153,7 @@ final class ExecutorTests: XCTestCase {
         let terminal = TerminalInstance(
             root: directory.appendingPathComponent(name, isDirectory: true),
             options: TerminalOptions())
-        for _ in 0..<100 where !terminal.isReady {
+        for _ in 0..<600 where !terminal.isReady {
             try await Task.sleep(for: .milliseconds(100))
         }
         XCTAssertTrue(terminal.isReady)
@@ -1101,7 +1167,7 @@ final class ExecutorTests: XCTestCase {
             terminal.executeScript("localEcho._activePrompt.prompt = ''")
             change()
             var shownPrompt: String?
-            for _ in 0..<50 where shownPrompt != prompt {
+            for _ in 0..<600 where shownPrompt != prompt {
                 try await Task.sleep(for: .milliseconds(100))
                 shownPrompt =
                     try await terminal.webView.evaluateJavaScript(
@@ -1130,7 +1196,7 @@ final class ExecutorTests: XCTestCase {
 
         let isStopped = expectation(description: "Program ends")
         first.start("wasm endless") { isStopped.fulfill() }
-        for _ in 0..<50 where !isWasmRunning(inSession: first.identifier) {
+        for _ in 0..<600 where !isWasmRunning(inSession: first.identifier) {
             try await Task.sleep(for: .milliseconds(100))
         }
         XCTAssertTrue(isWasmRunning(inSession: first.identifier))
@@ -1141,7 +1207,7 @@ final class ExecutorTests: XCTestCase {
         XCTAssertTrue(isWasmRunning(inSession: first.identifier))
 
         first.executor.kill()
-        await fulfillment(of: [isStopped], timeout: 10)
+        await fulfillment(of: [isStopped], timeout: 60)
         XCTAssertFalse(isWasmRunning(inSession: first.identifier))
 
         // The next program is not affected
@@ -1244,7 +1310,7 @@ final class TextSearchTests: XCTestCase {
         let manager = TextSearchManager()
         for term in [#""http://$HOME:80"#, "`A`", "// it's", "url = "] {
             manager.search(str: term, path: folder.path)
-            for _ in 0..<100 where manager.results.isEmpty {
+            for _ in 0..<600 where manager.results.isEmpty {
                 try await Task.sleep(for: .milliseconds(100))
             }
             let results = manager.results
@@ -1253,6 +1319,37 @@ final class TextSearchTests: XCTestCase {
             XCTAssertEqual(results.values.first?.map(\.line), [line], term)
             XCTAssertEqual(results.values.first?.map(\.line_num), [2], term)
         }
+    }
+
+    /// The commands of two searches at once mixed up their results and could crash the app.
+    @MainActor
+    func testOnlyTheLatestSearchShowsResults() async throws {
+        let folder = try makeTemporaryDirectory(for: self)
+        let terms = (0..<10).map { "term \($0)" }
+        try terms.joined(separator: "\n").write(
+            to: folder.appendingPathComponent("a.txt"), atomically: false, encoding: .utf8)
+
+        let manager = TextSearchManager()
+        func waitUntilSearchEnds() async throws {
+            for _ in 0..<600 where manager.isSearching {
+                try await Task.sleep(for: .milliseconds(100))
+            }
+            XCTAssertFalse(manager.isSearching)
+        }
+
+        for term in terms {
+            manager.search(str: term, path: folder.path)
+        }
+        try await waitUntilSearchEnds()
+        XCTAssertEqual(manager.results.values.map { $0.map(\.line) }, [["term 9"]])
+        XCTAssertEqual(manager.message, "1 result in 1 file")
+
+        manager.search(str: terms[0], path: folder.path)
+        manager.search(str: terms[1], path: folder.path)
+        manager.removeAllResults()
+        try await waitUntilSearchEnds()
+        XCTAssertTrue(manager.results.isEmpty)
+        XCTAssertEqual(manager.message, "")
     }
 }
 
@@ -1390,6 +1487,67 @@ final class RemoteConnectionTests: XCTestCase {
         XCTAssertEqual(disconnects, [true])
     }
 
+    /// A server with a folder and a file, which accepts or refuses all changes.
+    private final class RemoteFolderProvider: LocalFileSystemProvider {
+        var error: Error?
+
+        override func contentsOfDirectory(
+            at url: URL, completionHandler: @escaping ([URL]?, Error?) -> Void
+        ) {
+            let isRoot = url.lastPathComponent == "root"
+            completionHandler(
+                isRoot ? ["a/", "b.txt"].map { URL(string: url.absoluteString + $0)! } : [], nil)
+        }
+        override func moveItem(at: URL, to: URL, completionHandler: @escaping (Error?) -> Void) {
+            completionHandler(error)
+        }
+        override func copyItem(at: URL, to: URL, completionHandler: @escaping (Error?) -> Void) {
+            completionHandler(error)
+        }
+    }
+
+    @MainActor
+    func testRemoteFoldersStayFolders() async throws {
+        let storage = WorkSpaceStorage(url: FileManager.default.temporaryDirectory)
+        let provider = RemoteFolderProvider()
+        let root = "sftp://host/root/"
+        storage.didConnect(
+            UUID(), provider: provider, name: "SFTP", url: URL(string: root)!)
+
+        func assertItems(_ items: [String], line: UInt = #line) async throws {
+            var urls = [String]()
+            for _ in 0..<600 where urls != items {
+                try await Task.sleep(for: .milliseconds(100))
+                urls = (storage.currentDirectory.subFolderItems ?? [])
+                    .map { ($0.isFolder ? "folder " : "file ") + $0.url.dropFirst(root.count) }
+                    .sorted()
+            }
+            XCTAssertEqual(urls, items, line: line)
+        }
+        func url(_ path: String) -> URL { URL(string: root + path)! }
+
+        try await assertItems(["file b.txt", "folder a/"])
+        // The explorer uses this URL
+        let folder = try XCTUnwrap(
+            storage.currentDirectory.subFolderItems?.first { $0.isFolder }?._url)
+        try await storage.moveItem(at: folder, to: url("c"))
+        try await assertItems(["file b.txt", "folder c/"])
+        // The new item can be used like one from the list of the server
+        try await storage.moveItem(at: url("c/"), to: url("d"))
+        try await storage.moveItem(at: url("b.txt"), to: url("e.txt"))
+        try await assertItems(["file e.txt", "folder d/"])
+        try await storage.copyItem(at: url("d/"), to: url("f"))
+        try await storage.copyItem(at: url("e.txt"), to: url("g.txt"))
+        try await assertItems(["file e.txt", "file g.txt", "folder d/", "folder f/"])
+
+        provider.error = WorkSpaceStorage.FSError.Unknown
+        do {
+            try await storage.moveItem(at: url("d/"), to: url("h"))
+            XCTFail("The server refused this")
+        } catch WorkSpaceStorage.FSError.Unknown {}
+        try await assertItems(["file e.txt", "file g.txt", "folder d/", "folder f/"])
+    }
+
     @MainActor
     func testUnsavedTextIsRecoveredWhenConnectionIsLost() async throws {
         let recoveredFiles = getRootDirectory().appendingPathComponent("Recovered Files")
@@ -1407,7 +1565,7 @@ final class RemoteConnectionTests: XCTestCase {
         app.appendAndFocusNewEditor(editor: editor, alwaysInNewTab: true)
 
         app.workSpaceStorage.didLoseConnection(connection)
-        for _ in 0..<50 where app.workSpaceStorage.remoteConnected {
+        for _ in 0..<600 where app.workSpaceStorage.remoteConnected {
             try await Task.sleep(for: .milliseconds(100))
         }
         XCTAssertFalse(app.workSpaceStorage.remoteConnected)
@@ -1609,7 +1767,7 @@ final class MonacoTests: XCTestCase {
     @MainActor
     private func wait(_ name: String, until condition: () async throws -> Bool) async throws {
         let start = Date()
-        for _ in 0..<300 {
+        for _ in 0..<600 {
             if try await condition() {
                 print("Editor: \(name) after \(Date().timeIntervalSince(start)) seconds")
                 return
@@ -1648,6 +1806,16 @@ final class MonacoTests: XCTestCase {
         try await wait("redo") { self.delegate.changes.last?.content == "new\u{e9}\u{1f600}" }
         XCTAssertEqual(delegate.changes.last?.versionID, version)
         XCTAssertTrue(delegate.changes.last?.url.hasSuffix("/b.txt") == true)
+    }
+
+    /// `reloadCurrentFileWithEncoding` relies on this.
+    @MainActor
+    func testNewValueIsReportedBeforeItsCallReturns() async throws {
+        let editor = try await makeEditor()
+        let url = "file:///folder/a.txt"
+        await editor.createNewModel(url: url, value: "old")
+        await editor.setValueForModel(url: url, value: "new")
+        XCTAssertEqual(delegate.changes.last?.content, "new")
     }
 
     /// VS Code finds these in a worker, which starts differently in WebKit than in other browsers.

@@ -767,9 +767,11 @@ class MainApp: ObservableObject {
                 if let string = String(data: data, encoding: encoding) {
                     activeTextEditor.encoding = encoding
                     activeTextEditor.content = string
-                    Task {
+                    Task { @MainActor in
                         await self.monacoInstance.setValueForModel(
                             url: activeTextEditor.url.absoluteString, value: string)
+                        // The editor has reported the new version by now
+                        activeTextEditor.lastSavedVersionId = activeTextEditor.currentVersionId
                     }
                 } else {
                     self.notificationManager.showErrorMessage(
