@@ -362,6 +362,11 @@ class WorkSpaceStorage: ObservableObject {
     }
 
     private func insertToTree(file: FileItemRepresentable) {
+        var file = file
+        // Same as in the list of a folder
+        if file.isFolder, !file.url.hasSuffix("/") {
+            file.url += "/"
+        }
         guard var urlToInsert = URL(string: file.url) else {
             return
         }
@@ -597,16 +602,18 @@ extension WorkSpaceStorage: FileSystemProvider {
             return
         }
 
-        if to.scheme != "file" {
-            let fileToInsert = FileItemRepresentable(
-                url: to.absoluteString, isDirectory: to.isDirectory)
-            insertToTree(file: fileToInsert)
-        }
+        // `to` does not exist yet, so the type has to come from the item that is copied
+        let isDirectory = at.isFileURL ? at.isDirectory : at.hasDirectoryPath
         DispatchQueue.main.async {
             self.explorerIsBusy = true
         }
         return fs.copyItem(at: at, to: to) { error in
             DispatchQueue.main.async {
+                if to.scheme != "file" && error == nil {
+                    self.insertToTree(
+                        file: FileItemRepresentable(
+                            url: to.absoluteString, isDirectory: isDirectory))
+                }
                 completionHandler(error)
             }
             DispatchQueue.main.async {
@@ -620,17 +627,17 @@ extension WorkSpaceStorage: FileSystemProvider {
             completionHandler(FSError.SchemeNotRegistered)
             return
         }
-        if scheme != "file" {
-            let fileToInsert = FileItemRepresentable(
-                url: to.absoluteString, isDirectory: to.isDirectory)
-            insertToTree(file: fileToInsert)
-            removeFromTree(url: at)
-        }
         DispatchQueue.main.async {
             self.explorerIsBusy = true
         }
         return fs.moveItem(at: at, to: to) { error in
             DispatchQueue.main.async {
+                if scheme != "file" && error == nil {
+                    self.insertToTree(
+                        file: FileItemRepresentable(
+                            url: to.absoluteString, isDirectory: at.hasDirectoryPath))
+                    self.removeFromTree(url: at)
+                }
                 completionHandler(error)
             }
             DispatchQueue.main.async {
